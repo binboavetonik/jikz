@@ -53,11 +53,11 @@ export interface SpyOptions {
 }
 
 /** TikZ `every spy on node`: `very thin, draw`. */
-export const SPY_ON_STYLE: Readonly<StyleSpec> = Object.freeze({ stroke: '#000000', strokeWidth: 0.2 })
+export const SPY_ON_STYLE: Readonly<StyleSpec> = Object.freeze({ stroke: '#000000', strokeWidth: 0.5 })
 /** TikZ `every spy in node`: `thick, draw`. */
-export const SPY_IN_STYLE: Readonly<StyleSpec> = Object.freeze({ stroke: '#000000', strokeWidth: 0.8 })
+export const SPY_IN_STYLE: Readonly<StyleSpec> = Object.freeze({ stroke: '#000000', strokeWidth: 2 })
 /** TikZ `spy connection path`: `thin`. */
-export const SPY_CONNECTION_STYLE: Readonly<StyleSpec> = Object.freeze({ stroke: '#000000', strokeWidth: 0.4 })
+export const SPY_CONNECTION_STYLE: Readonly<StyleSpec> = Object.freeze({ stroke: '#000000', strokeWidth: 1 })
 
 /**
  * Magnify the picture around `on` into a lens at `in`. Everything in

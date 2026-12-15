@@ -8,7 +8,7 @@
  * every `draw` unfilled, as `\begin{scope}[fill=red]` does. Everything
  * else — widths, dashes, opacity — simply cascades.
  */
-import type { StyleSpec, RenderStyle } from '../render/StyleMapper'
+import { layStyles, type StyleSpec, type RenderStyle } from '../render/StyleMapper'
 import type { TextStyle } from '../text/Label'
 
 /**
@@ -98,9 +98,7 @@ export class Paint {
       const wash = Boolean(rest.gradient || rest.fillPattern)
       // A colour replaces a gradient that came with a scope.
       if (fill !== undefined && fill !== 'none' && fill !== 'inherit' && !wash && !this.washed) dry(this.style)
-      // Later wins between the two spellings of a dash, too.
-      if (rest.dash !== undefined && rest.strokeDasharray === undefined) delete this.style.strokeDasharray
-      Object.assign(this.style, rest)
+      layStyles(this.style, [rest])
       this.colour('stroke', stroke, own)
       this.colour('fill', fill, own)
       if (own && wash) this.washed = true

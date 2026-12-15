@@ -28,7 +28,7 @@ import {
   type PictureTextOptions,
   type Scope,
 } from './Container'
-import { mergeStyles, styleList } from '../render/StyleMapper'
+import { layStyles, mergeStyles, styleList } from '../render/StyleMapper'
 import { everyText, Paint, type StyleLevel } from './cascade'
 import { pathFromSVG } from '../path/svgPath'
 import { Frame, type FrameOptions } from './Frame'
@@ -376,10 +376,7 @@ export class Picture<S extends ShapeSet = {}>
       if (depth > 32) {
         throw new JikzError('invalid-argument', `Picture: style "${name}" refers to itself.`)
       }
-      return Object.assign(
-        {},
-        ...styleList(recipe, (inner) => lookup(inner, depth + 1))
-      ) as Partial<RenderStyle>
+      return layStyles({}, styleList(recipe, (inner) => lookup(inner, depth + 1)))
     }
     return styleList(spec, (name) => lookup(name))
   }

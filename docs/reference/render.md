@@ -15,12 +15,12 @@ Every `style` option across the library resolves to this shape
 | `stroke` | `Color` | stroke paint |
 | `strokeWidth` | `number` | px |
 | `strokeOpacity` | `number` | |
-| `strokeDasharray` | `string \| number[]` | raw SVG; beats `dash` when both set |
+| `strokeDasharray` | `string \| number[]` | raw SVG; beats `dash` in the same style object, otherwise the later one wins |
 | `strokeDashoffset` | `number` | |
 | `strokeLinecap` | `'butt' \| 'round' \| 'square'` | |
 | `strokeLinejoin` | `'miter' \| 'round' \| 'bevel'` | |
 | `strokeMiterlimit` | `number` | |
-| `dash` | `DashPatternName` | TikZ names: `'dashed'`, `'dotted'`, `'dashdotted'`, `'densely dashed'`, `'loosely dashed'`, `'densely dotted'`, `'loosely dotted'` — sugar for `strokeDasharray` |
+| `dash` | `DashPatternName` | TikZ names: `'dashed'`, `'dotted'`, `'dashdotted'`, `'densely dashed'`, `'loosely dashed'`, `'densely dotted'`, `'loosely dotted'`, `'dashdotdotted'`, and the densely/loosely `dashdotted` and `dashdotdotted` — fitted to the line's width and caps |
 | `fill` | `Color` | |
 | `fillOpacity` | `number` | |
 | `fillRule` | `'nonzero' \| 'evenodd'` | TikZ `even odd rule` |
@@ -56,18 +56,34 @@ pic.draw(e, { style: [thick, dashed, red] })
 pic.draw(e, { style: [thick, { stroke: '#2563eb' }] })   // override
 ```
 
-All 53 presets (`src/render/presets.ts`): line widths
-(`ultraThin`…`ultraThick`), dashes (`dashed`, `denselyDotted`, …),
+All 58 presets (`src/render/presets.ts`): line widths
+(`ultraThin`…`ultraThick`, below), dashes (`dashed`, `denselyDotted`, …),
 stroke colors (`red`, `blue`, …), fill colors (`fillRed`, …), patterns
 (`patternNorthEastLines`, …), shadows (`shadow`, `shadowSm`,
 `shadowLg`), radii (`rounded`, …`roundedFull`), `double`. Frozen
 objects; introspect via `PRESET_OBJECTS`.
 
+**Line widths** keep TikZ's ratios on a 1px default:
+
+| `ultra thin` | `very thin` | `thin` (the default) | `semithick` | `thick` | `very thick` | `ultra thick` |
+|---|---|---|---|---|---|---|
+| 0.25 | 0.5 | 1 | 1.5 | 2 | 3 | 4 |
+
+**Dashes** are TikZ's patterns, in px on a 1px line: `dashed` is 3 on,
+3 off. On a wider line they grow with it, so `['thick', 'dashed']` is 6
+on, 6 off (TikZ keeps 3pt whatever the width). Round caps are allowed
+for: the dashes you see have the pattern's lengths.
+
+**Colours** are xcolor's, the same `color('red')` gives:
+`style: 'green'` is `#00ff00`. A name in a colour field is read by the
+browser instead, so `{ stroke: 'green' }` is CSS's `#008000`. See
+[Colours](./core.md#colours).
+
 ### Naming your own — the style registry
 
 `registerStyle(name, recipe)` is TikZ's `\tikzset{name/.style={…}}`.
 The recipe is resolved once, at registration, and the call hands back
-the frozen preset object — so one registration serves both the typed
+the frozen preset object, holding only the keys the recipe sets — so one registration serves both the typed
 array form and the string form:
 
 ```ts
@@ -92,7 +108,7 @@ that exist — a typo never renders as a silently-default line.
 'dashed', { stroke }]`. A name resolves against the picture's own
 `styles` (`picture({ styles })`) first, then the registry, then the
 built-in presets. `parseStyleString` is the bridge from a comma
-string (`'thick, dashed, red'`) to a resolved `RenderStyle`. Unlike
+string (`'thick, dashed, red'`) to one style object. Unlike
 shapes and fill patterns — which became plain values in 0.7.0 — arrow
 tips, decorations and styles keep a global registry as a convenience;
 since 0.9 a picture can carry its own `styles` and `arrowTips`, which

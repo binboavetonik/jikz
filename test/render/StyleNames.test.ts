@@ -12,7 +12,7 @@ import { thick } from '../../src/render/presets'
 
 describe('style names', () => {
   it('a bare string resolves to the built-in preset', () => {
-    expect(mergeStyles('thick').strokeWidth).toBe(0.8)
+    expect(mergeStyles('thick').strokeWidth).toBe(2)
     expect(styleList(['thick', { stroke: 'red' }])).toEqual([thick, { stroke: 'red' }])
   })
 
@@ -38,7 +38,7 @@ describe('style names', () => {
       .draw(circle(point(20, 20), 10), { style: 'soft' })
       .draw(circle(point(60, 20), 10), { style: ['brand', { strokeWidth: 5 }] })
       .toSVG({ width: 100, height: 40 })
-    expect(svg).toMatch(/stroke="#2563eb" stroke-dasharray="3 3"[^>]*stroke-width="2"/)
+    expect(svg).toMatch(/stroke="#2563eb" stroke-dasharray="4 8"[^>]*stroke-width="2"/)
     expect(svg).toMatch(/stroke="#2563eb"[^>]*stroke-width="5"/)
   })
 

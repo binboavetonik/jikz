@@ -796,7 +796,7 @@ TikZ decorations.text via SVG textPath: the guide goes into defs (never painted)
 
 ![Dash patterns](img/dash-patterns.svg)
 
-TikZ dash vocabulary: dashed, dotted, dashdotted, and the densely/loosely variants. Each style name is a node label on an invisible zero-size anchor node at the line's end — TikZ's `\draw[dashed] ... node[right] {dashed}` — not absolute text coordinates.
+TikZ dash vocabulary: dashed, dotted, dashdotted, dashdotdotted, and the densely/loosely variants. Each style name is a node label on an invisible zero-size anchor node at the line's end — TikZ's `\draw[dashed] ... node[right] {dashed}` — not absolute text coordinates.
 
 **Source:** [`examples/dash-patterns.ts`](../../examples/dash-patterns.ts)
 

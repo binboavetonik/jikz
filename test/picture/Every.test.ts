@@ -90,6 +90,6 @@ describe('every', () => {
     })
       .draw(circle(point(20, 20), 10))
       .toSVG({ width: 40, height: 40 })
-    expect(svg).toMatch(/stroke="#dc2626"[^>]*stroke-width="0.8"/)
+    expect(svg).toMatch(/stroke="#dc2626"[^>]*stroke-width="2"/)
   })
 })

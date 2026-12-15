@@ -23,6 +23,11 @@
 | a scope's `style` beat its own `every` | its `every` beats its `style`; a scope further in still beats both |
 | a postaction started from the scope's style | from the item's: `[{ stroke: '#fff' }]` on a 4px dashed line is now 4px and dashed; say `strokeWidth` and `dash: 'solid'` to change that |
 | `mergePathModeIn()`, `scope.styleChain`, `scope.everyChain` | gone; `scope.cascade` lists the levels in force |
+| line-width presets were TikZ's pt numbers: `thin` 0.4px, `thick` 0.8px, `ultra thick` 1.6px | TikZ's ratios on the 1px default: 0.25, 0.5, 1, 1.5, 2, 3, 4px from `ultra thin` to `ultra thick`; write `strokeWidth: 0.8` for the old `thick` |
+| `dash: 'dashed'` was always `3 3`, so round caps ate the gaps | 3 on and 3 off as seen, growing with lines wider than 1px; write `strokeDasharray: '3 3'` for the old array |
+| the `dashed`, `dotted`, … presets held a `strokeDasharray` | they hold `dash` |
+| the colour presets were a flat-UI palette: `red` `#e74c3c`, `blue` `#3498db`, `green` `#2ecc71`, `orange` `#e67e22`, `purple` `#9b59b6`, `gray` `#7f8c8d`, and `fill red` … | xcolor's, as `color('red')`: `#ff0000`, `#0000ff`, `#00ff00`, `#ff8000`, `#bf0040`, `#808080` |
+| `registerStyle()`, `resolveStyle()`, `parseStyleString()` and `applyPresets()` returned every default key | only the keys the style sets; `mergeStyles()` fills in defaults |
 | `pen.position` was in screen px | in the coordinates the pen is written in |
 | `pen.grid()` drew lines from the box's corner | at multiples of `step`, so through the origin |
 
@@ -59,6 +64,15 @@
 - **A postaction starts from the item's own style**, as TikZ's does:
   its colours, widths, dashes and opacity, but not its shadow, fading or
   double line. It still paints only what it names.
+- **Line widths keep TikZ's ratios.** The presets were TikZ's pt
+  numbers under a 1px default, so `thick` drew a thinner line than no
+  style at all. `thin` is now the default 1px, `thick` twice that. The
+  outlines `spy()` draws follow.
+- **Dashes look like their pattern.** They allow for the line's caps
+  and grow with a line wider than 1px. `densely dotted` used to come
+  out solid, and any dashed line a few px wide did too.
+- **One name, one colour**: the colour presets are xcolor's values, the
+  same `color()` gives.
 - **The pen's `grid` is aligned to its `step`**, as TikZ's: a grid from
   (−1.4, −1.4) has a line through the origin.
 
@@ -69,6 +83,10 @@
 - The colour `'inherit'`: paint in the colour the scopes around have
   set, or for a postaction the item's. `fill: 'inherit'` is TikZ's bare
   `fill`.
+- `dashdotdotted`, and the densely and loosely variants of it and of
+  `dashdotted`: five dash names, with presets.
+- `color()` knows the CSS colour names, behind xcolor's, and reads
+  `hsl()` and the space-separated `rgb()`. `color('steelblue')` threw.
 - Conics, node shapes, marked paths and text along a path can be drawn
   in a `frame: 'math'` picture and a transformed scope; they threw.
 - `edge.between(from, to)`: the same edge between other ends, and
@@ -91,6 +109,11 @@
   statement's start.
 - A preaction or postaction on an item with `roundedCorners` traced the
   outline with sharp corners.
+- **A registered style reset everything it did not mention**: after
+  `registerStyle('brand', { stroke })`, `['thick', 'brand']` was 1px
+  wide again and `filldraw(c, { style: 'brand' })` lost its fill.
+- A later `dash` did not replace an earlier `strokeDasharray`.
+- `styleToCSSString()` left out `dash`.
 - `arcThrough` read points on a line as an arc of enormous radius once
   their coordinates were in the thousands; it returns `null`.
 

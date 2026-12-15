@@ -43,7 +43,11 @@ The full TikZ set, as names — not dash-array arithmetic:
 dash: 'dashed' | 'dotted' | 'dashdotted'
     | 'densely dashed'  | 'loosely dashed'
     | 'densely dotted'  | 'loosely dotted'
+    // …and 'dashdotdotted', and densely/loosely of both dashdotted kinds
 ```
+
+Dashes follow the line: on a 2px line they are twice as long, so a
+thick dashed line looks dashed.
 
 The names are typed (`DashPatternName`), so they autocomplete and a
 typo is a compile error. See

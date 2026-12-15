@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { color } from '../../src/core/color'
 import { patternDots, patternCrosshatch, patternGrid } from '../../src/render/presets'
 import { fillPatterns } from '../../src/render/patterns'
 import {
@@ -28,22 +29,20 @@ describe('StyleMapper', () => {
   })
 
   describe('STYLE_PRESETS', () => {
-    it('has line width presets', () => {
-      expect(STYLE_PRESETS.thin.strokeWidth).toBe(0.4)
-      expect(STYLE_PRESETS.thick.strokeWidth).toBe(0.8)
-      expect(STYLE_PRESETS['very thick'].strokeWidth).toBe(1.2)
+    it('line widths keep TikZ\'s ratios, with `thin` the default width', () => {
+      // tikz.code.tex:1574, in pt
+      const tikz = { 'ultra thin': 0.1, 'very thin': 0.2, thin: 0.4, semithick: 0.6, thick: 0.8, 'very thick': 1.2, 'ultra thick': 1.6 }
+      for (const [name, pt] of Object.entries(tikz)) {
+        expect(STYLE_PRESETS[name as keyof typeof tikz].strokeWidth, name).toBeCloseTo(pt / 0.4)
+      }
+      expect(STYLE_PRESETS.thin.strokeWidth).toBe(DEFAULT_STYLE.strokeWidth)
     })
 
-    it('has dash pattern presets', () => {
-      expect(STYLE_PRESETS.dashed.strokeDasharray).toBe('3 3')
-      expect(STYLE_PRESETS.dotted.strokeDasharray).toBe('1 2')
-      expect(STYLE_PRESETS.solid.strokeDasharray).toBe('')
-    })
-
-    it('has color presets', () => {
-      expect(STYLE_PRESETS.red.stroke).toBe('#e74c3c')
-      expect(STYLE_PRESETS.blue.stroke).toBe('#3498db')
-      expect(STYLE_PRESETS.green.stroke).toBe('#2ecc71')
+    it('colours are the ones color() gives the same name', () => {
+      for (const name of ['red', 'blue', 'green', 'orange', 'purple', 'black', 'gray', 'white'] as const) {
+        expect(STYLE_PRESETS[name].stroke).toBe(color(name))
+        if (name !== 'black') expect(STYLE_PRESETS[`fill ${name}`].fill).toBe(color(name))
+      }
     })
 
     it('pattern presets are values, not preset strings', () => {
@@ -118,7 +117,7 @@ describe('StyleMapper', () => {
   describe('applyPreset', () => {
     it('returns preset style', () => {
       const result = applyPreset('thick')
-      expect(result.strokeWidth).toBe(0.8)
+      expect(result.strokeWidth).toBe(2)
     })
 
     it('throws for an unknown preset', () => {
@@ -129,24 +128,24 @@ describe('StyleMapper', () => {
   describe('applyPresets', () => {
     it('combines multiple presets', () => {
       const result = applyPresets('thick', 'dashed', 'red')
-      expect(result.strokeWidth).toBe(0.8)
-      expect(result.strokeDasharray).toBe('3 3')
-      expect(result.stroke).toBe('#e74c3c')
+      expect(result.strokeWidth).toBe(2)
+      expect(result.dash).toBe('dashed')
+      expect(result.stroke).toBe('#ff0000')
     })
   })
 
   describe('parseStyleString', () => {
     it('parses comma-separated presets', () => {
       const result = parseStyleString('thick, dashed, red')
-      expect(result.strokeWidth).toBe(0.8)
-      expect(result.strokeDasharray).toBe('3 3')
-      expect(result.stroke).toBe('#e74c3c')
+      expect(result.strokeWidth).toBe(2)
+      expect(result.dash).toBe('dashed')
+      expect(result.stroke).toBe('#ff0000')
     })
 
     it('is case insensitive', () => {
       const result = parseStyleString('THICK, DASHED')
-      expect(result.strokeWidth).toBe(0.8)
-      expect(result.strokeDasharray).toBe('3 3')
+      expect(result.strokeWidth).toBe(2)
+      expect(result.dash).toBe('dashed')
     })
 
     it('throws on an unknown name, naming it', () => {
@@ -165,7 +164,7 @@ describe('StyleMapper', () => {
 
     it('combines shadow with other presets', () => {
       const result = parseStyleString('fill blue, shadow, rounded')
-      expect(result.fill).toBe('#3498db')
+      expect(result.fill).toBe('#0000ff')
       expect(result.dropShadow).toBeDefined()
       expect(result.roundedCorners).toBe(4)
     })
@@ -233,6 +232,8 @@ describe('StyleMapper', () => {
         strokeDasharray: [5, 3],
       })
       expect(css).toContain('stroke-dasharray: 5 3')
+      expect(styleToCSSString({ dash: 'dashed', strokeWidth: 2 })).toContain('stroke-dasharray: 6 6')
+      expect(styleToCSSString({ dash: 'solid' })).toContain('stroke-dasharray: none')
     })
   })
 

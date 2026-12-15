@@ -305,7 +305,7 @@ const meta: DemoMeta[] = [
     id: "dash-patterns",
     category: "paths-decorations",
     title: "Dash patterns",
-    description: "TikZ dash vocabulary: dashed, dotted, dashdotted, and the densely/loosely variants. Each style name is a node label on an invisible zero-size anchor node at the line's end — TikZ's `\\draw[dashed] ... node[right] {dashed}` — not absolute text coordinates.",
+    description: "TikZ dash vocabulary: dashed, dotted, dashdotted, dashdotdotted, and the densely/loosely variants. Each style name is a node label on an invisible zero-size anchor node at the line's end — TikZ's `\\draw[dashed] ... node[right] {dashed}` — not absolute text coordinates.",
   },
   {
     id: "braces",

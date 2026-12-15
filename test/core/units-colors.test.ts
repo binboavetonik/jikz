@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { cm, mm, inch, pt, bp, length } from '../../src/core/units'
 import { color, mix, parseColor, defineColor, xcolor } from '../../src/core/color'
+import { cssColor } from '../../src/core/cssColors'
 
 describe('lengths', () => {
   it('convert at 96 px per inch, with TeX points', () => {
@@ -36,6 +37,24 @@ describe('colours', () => {
   it('mix is the operation underneath', () => {
     expect(mix('blue', 'white', 0.3)).toBe(color('blue!30'))
     expect(parseColor(xcolor.orange!)).toEqual({ r: 255, g: 128, b: 0 })
+  })
+  it('knows the CSS names, behind xcolor\'s', () => {
+    expect(color('steelblue')).toBe('#4682b4')
+    expect(color('SteelBlue!50')).toBe(mix('#4682b4', 'white', 0.5))
+    expect(color('rebeccapurple')).toBe('#663399')
+    expect(Object.keys(xcolor).filter((n) => cssColor(n) !== xcolor[n])).toEqual([
+      'green', 'darkgray', 'lightgray', 'brown', 'lime', 'orange', 'pink', 'purple', 'violet',
+    ])
+    expect(color('green')).toBe('#00ff00') // CSS's is #008000
+  })
+  it('reads the CSS functions, and refuses to drop an alpha', () => {
+    for (const c of ['hsl(210, 50%, 40%)', 'hsl(210deg 50 40)', 'hsla(570, 50%, 40%, 1)', 'rgb(20% 40% 60%)', 'rgb(51 102 153 / 100%)']) {
+      expect(color(c), c).toBe('#336699')
+    }
+    expect(() => color('rgba(0, 0, 0, 0.5)')).toThrow(/see-through.*fillOpacity/)
+    for (const c of ['rgb(1, 2)', 'rgb(1, 2, 3, 1, 5)', 'hsl(1turn 2 3)', 'rgb(a, b, c)', '#12345']) {
+      expect(() => color(c), c).toThrow(/cannot parse/)
+    }
   })
   it('defineColor names a colour for later expressions', () => {
     defineColor('brand', 'blue!60!black')

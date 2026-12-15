@@ -40,6 +40,25 @@ the coordinates inside; as `canvas` it maps the finished drawing,
 strokes and markers included. See
 [Coordinate system](../concepts/coordinate-system.md#the-escape-hatch).
 
+## Colours
+
+xcolor's expressions, evaluated to hex:
+
+```ts
+color('blue!30')            // 30% blue over white
+color('steelblue!50!black')
+mix('#2563eb', 'white', 0.3)
+defineColor('brand', '#2563eb'); color('brand!20')
+```
+
+A colour is `#hex`, `rgb()`, `hsl()`, a `defineColor()` name, one of
+xcolor's 19 names, or a CSS name, looked up in that order. Nine names
+are in both lists with different values — `green`, `lime`, `orange`,
+`purple`, `violet`, `brown`, `pink`, `darkgray`, `lightgray` — and
+`color()` gives xcolor's: `color('green')` is `#00ff00`, CSS's `green`
+is `#008000`. A colour with transparency throws; use `fillOpacity` or
+`strokeOpacity`.
+
 ## Anchors
 
 `AnchorSpec` — the union every anchor-accepting API takes:

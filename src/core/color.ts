@@ -6,8 +6,16 @@
  * black, and `a!p!b!q!c` chains left to right. {@link color} evaluates
  * such an expression to a hex string; {@link mix} is the operation
  * underneath. The 19 xcolor base colours are in {@link xcolor}.
+ *
+ * The CSS names work too, behind xcolor's. Nine names mean a different
+ * colour in each — `green`, `lime`, `orange`, `purple`, `violet`,
+ * `brown`, `pink`, `darkgray`, `lightgray` — and here they are
+ * xcolor's: `color('green')` is `#00ff00`. A name written straight into
+ * a style (`stroke: 'green'`) never comes through here; the browser
+ * reads it, as CSS's `#008000`.
  */
 import { JikzError } from './errors'
+import { cssColor } from './cssColors'
 
 /** xcolor's base colours, as hex. */
 export const xcolor: Readonly<Record<string, string>> = Object.freeze({
@@ -39,12 +47,15 @@ export interface RGB {
 }
 
 /**
- * Parse a colour to RGB: `#rgb`, `#rrggbb`, `rgb(r, g, b)`, an xcolor
- * base name, or a name registered with {@link defineColor}.
+ * Parse a colour to RGB: `#rgb`, `#rrggbb`, `rgb()`, `hsl()`, a name
+ * registered with {@link defineColor}, an xcolor base name, or a CSS
+ * one — looked up in that order. An `RGB` has no transparency, so a
+ * colour that does throws; use `strokeOpacity` or `fillOpacity`.
  */
 export function parseColor(spec: string): RGB {
   const s = spec.trim()
-  const named = defined[s.toLowerCase()] ?? xcolor[s.toLowerCase()]
+  const name = s.toLowerCase()
+  const named = defined[name] ?? xcolor[name] ?? cssColor(name)
   if (named) return parseColor(named)
   let m = s.match(/^#([0-9a-f]{3})$/i)
   if (m) {
@@ -56,12 +67,41 @@ export function parseColor(spec: string): RGB {
     const h = m[1]!
     return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) }
   }
-  m = s.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i)
-  if (m) return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]) }
+  m = s.match(/^(rgb|hsl)a?\(([^()]*)\)$/i)
+  if (m) {
+    // Commas or spaces; a fourth part, after a comma or a slash, is the alpha.
+    const whole = m[1]!.toLowerCase() === 'rgb' ? [255, 255, 255, 1] : [0, 100, 100, 1]
+    const [a, b, c, alpha = 1, ...more] = m[2]!
+      .split(/[\s,/]+/)
+      .filter(Boolean)
+      .map((part, i) => {
+        const n = part.match(/^([-+]?[\d.]+)(%|deg)?$/i)
+        if (!n) return NaN
+        return n[2] === '%' ? (Number(n[1]) * (whole[i] ?? 0)) / 100 : Number(n[1])
+      })
+    if ([a, b, c, alpha].every(Number.isFinite) && more.length === 0) {
+      if (alpha < 1) {
+        throw new JikzError(
+          'invalid-argument',
+          `color: "${spec}" is see-through — give the plain colour and set strokeOpacity or fillOpacity.`
+        )
+      }
+      return whole[0] ? { r: a!, g: b!, b: c! } : hsl(a!, b!, c!)
+    }
+  }
   throw new JikzError(
     'invalid-argument',
-    `color: cannot parse "${spec}" (expected #hex, rgb(), an xcolor name, or a defineColor() name).`
+    `color: cannot parse "${spec}" (expected #hex, rgb(), hsl(), an xcolor or CSS name, or a defineColor() name).`
   )
+}
+
+/** Hue in degrees, saturation and lightness 0–100. */
+function hsl(h: number, saturation: number, lightness: number): RGB {
+  const s = saturation / 100
+  const l = lightness / 100
+  const k = (n: number) => (((n + h / 30) % 12) + 12) % 12
+  const f = (n: number) => 255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))
+  return { r: f(0), g: f(8), b: f(4) }
 }
 
 /** RGB to `#rrggbb`. */

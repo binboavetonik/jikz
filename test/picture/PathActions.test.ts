@@ -55,7 +55,7 @@ describe('what an action starts from', () => {
     )
     expect(item).toMatchObject({ stroke: '#dc2626', 'stroke-dasharray': '5 5' })
     expect(again).toMatchObject({ stroke: '#dc2626', 'stroke-width': '4', opacity: '0.5', fill: 'none' })
-    expect(again!['stroke-dasharray']).toBe('4 2') // its own dash, dots as wide as the item's line
+    expect(again!['stroke-dasharray']).toBe('0 12') // its own dash, at the item's width: 4px dots, 8 apart
   })
 
   it('but paints only what it names', () => {

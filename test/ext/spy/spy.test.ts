@@ -19,8 +19,8 @@ describe('spy', () => {
     expect(svg.match(/fill="#dc2626"/g)).toHaveLength(2)
     expect(svg.match(/fill="#2563eb"/g)).toHaveLength(1)
     // outlines: the region (r 7.5) and the lens (r 30), and the connection
-    expect(svg).toMatch(/<circle cx="50" cy="50"[^>]*r="7.5"[^>]*stroke-width="0.2"/)
-    expect(svg).toMatch(/<circle cx="200" cy="50"[^>]*r="30"[^>]*stroke-width="0.8"/)
+    expect(svg).toMatch(/<circle cx="50" cy="50"[^>]*r="7.5"[^>]*stroke-width="0.5"/)
+    expect(svg).toMatch(/<circle cx="200" cy="50"[^>]*r="30"[^>]*stroke-width="2"/)
     expect(svg).toMatch(/<line[^>]*x1="57.5"[^>]*x2="170"/)
   })
 

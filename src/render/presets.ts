@@ -56,6 +56,16 @@ export const looselyDashed = frozen(STYLE_PRESETS['loosely dashed'])
 export const denselyDotted = frozen(STYLE_PRESETS['densely dotted'])
 /** TikZ preset `loosely dotted` — frozen; compose via the style array form. */
 export const looselyDotted = frozen(STYLE_PRESETS['loosely dotted'])
+/** TikZ preset `dashdotdotted` — frozen; compose via the style array form. */
+export const dashdotdotted = frozen(STYLE_PRESETS.dashdotdotted)
+/** TikZ preset `densely dashdotted` — frozen; compose via the style array form. */
+export const denselyDashdotted = frozen(STYLE_PRESETS['densely dashdotted'])
+/** TikZ preset `loosely dashdotted` — frozen; compose via the style array form. */
+export const looselyDashdotted = frozen(STYLE_PRESETS['loosely dashdotted'])
+/** TikZ preset `densely dashdotdotted` — frozen; compose via the style array form. */
+export const denselyDashdotdotted = frozen(STYLE_PRESETS['densely dashdotdotted'])
+/** TikZ preset `loosely dashdotdotted` — frozen; compose via the style array form. */
+export const looselyDashdotdotted = frozen(STYLE_PRESETS['loosely dashdotdotted'])
 
 // ── Stroke colors ────────────────────────────────────────────────────────────
 /** TikZ preset `red` — frozen; compose via the style array form. */
@@ -152,6 +162,7 @@ export const PRESET_OBJECTS = {
   ultraThin, veryThin, thin, semithick, thick, veryThick, ultraThick,
   solid, dashed, dotted, dashdotted,
   denselyDashed, looselyDashed, denselyDotted, looselyDotted,
+  dashdotdotted, denselyDashdotted, looselyDashdotted, denselyDashdotdotted, looselyDashdotdotted,
   red, blue, green, orange, purple, black, gray, white,
   fillRed, fillBlue, fillGreen, fillOrange, fillPurple, fillGray, fillWhite,
   draw, fillOnly,

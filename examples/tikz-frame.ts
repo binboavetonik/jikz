@@ -22,7 +22,7 @@ export default function render(container: HTMLElement) {
   pic.edge(point(0, -1.5), point(0, 1.5), { arrowEnd: { tip: 'stealth', length: 8 } })
   pic.pen().moveTo(0, 0).circle(1)
 
-  pic.pen({ style: { stroke: color('red'), strokeWidth: 1.5 } })
+  pic.pen({ style: ['red', 'thick'] })
     .moveTo(0, 0)
     .lineTo(P)
     .node('P', { shape: 'circle', width: 6, height: 6, minWidth: 0, minHeight: 0, style: { fill: color('red'), stroke: 'none' },

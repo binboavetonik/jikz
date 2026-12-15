@@ -74,7 +74,7 @@ describe('series enter animations', () => {
     frame.line([[0, 1], [10, 9]])
     const svg = pic.toSVG({ width: 200, height: 220 })
     expect(svg).not.toContain('pathLength')
-    expect(svg).toMatch(/stroke-dasharray="3 3"[^>]*><animate attributeName="opacity"/)
+    expect(svg).toMatch(/stroke-dasharray="4 8"[^>]*><animate attributeName="opacity"/)
     expect(svg.match(/<animate/g)).toHaveLength(1)
   })
 

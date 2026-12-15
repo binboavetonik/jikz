@@ -54,7 +54,7 @@ type AnchorSpec = StandardAnchor | number | string
 interface AngleOptions
   unit?: 'deg' | 'rad'
 function applyPreset(name: StylePreset): Partial<RenderStyle>;
-function applyPresets(...names: StylePreset[]): RenderStyle;
+function applyPresets(...names: StylePreset[]): Partial<RenderStyle>;
 function approxEqual(a: number, b: number, epsilon = EPSILON): boolean;
 function arc(center: PointLike, radius: number, startAngle: number, endAngle: number): Arc;
 class Arc
@@ -552,8 +552,8 @@ class Dart extends AnchoredPolygon
   toString(): string
 interface DartOptions extends ShapeOptions
   tailIndent?: number
-const DASH_PATTERN_NAMES: readonly ["solid", "dashed", "dashdotted", "dotted", "densely dashed", "loosely dashed", "densely dotted", "loosely dotted"]
-type DashPatternName = (typeof DASH_PATTERN_NAMES)[number]
+const DASH_PATTERN_NAMES: readonly ("solid" | "dashed" | "dashdotted" | "dashdotdotted" | "dotted" | "densely dashed" | "loosely dashed" | "densely dotted" | "loosely dotted" | "densely dashdotted" | "loosely dashdotted" | "densely dashdotdotted" | "loosely dashdotdotted")[]
+type DashPatternName = keyof typeof DASHES
 function decoratePath(p: Path, type: PathDecorationType, options: DecorationOptions & CoilOptions & BumpsOptions & BraceOptions & Record<string, unknown> = {}): Path;
 function decoration(type: DecorationType, basePath: Path, options: DecorationOptions = {}): Path;
 interface DecorationOptions
@@ -1471,7 +1471,7 @@ interface ParametricPlotOptions
 function parseAnchorSpec(spec: AnchorSpec): number | null;
 function parseColor(spec: string): RGB;
 function parsePathData(d: string): PathSegment[];
-function parseStyleString(styleStr: string): RenderStyle;
+function parseStyleString(styleStr: string): Partial<RenderStyle>;
 function path(): Path;
 class Path
   readonly kind = 'path' as const
@@ -2051,7 +2051,7 @@ interface ResolvedPathMark
   scale: number
 function resolveMathRenderer(injected?: MathRenderer): MathRenderer | undefined;
 function resolveShading(options: ShadingOptions = {}): GradientSpec;
-function resolveStyle(recipe: StyleRecipe): RenderStyle;
+function resolveStyle(recipe: StyleRecipe): Partial<RenderStyle>;
 interface RGB
   r: number
   g: number
@@ -2336,7 +2336,7 @@ class StrikeOut implements Shape
   toString(): string
 interface StrikeOutOptions extends ShapeOptions
   lineWidth?: number
-const STYLE_PRESETS: { readonly 'ultra thin': { readonly strokeWidth: 0.1; }; readonly 'very thin': { readonly strokeWidth: 0.2; }; readonly thin: { readonly strokeWidth: 0.4; }; readonly semithick: { readonly strokeWidth: 0.6; }; readonly thick: { readonly strokeWidth: 0.8; }; readonly 'very thick': { readonly strokeWidth: 1.2; }; readonly 'ultra thick': { readonly strokeWidth: 1.6; }; readonly solid: { readonly strokeDasharray: ""; }; readonly dashed: { readonly strokeDasharray: "3 3"; }; readonly dotted: { readonly strokeDasharray: "1 2"; }; readonly dashdotted: { readonly strokeDasharray: "3 2 1 2"; }; readonly 'densely dashed': { readonly strokeDasharray: "3 2"; }; readonly 'loosely dashed': { readonly strokeDasharray: "3 6"; }; readonly 'densely dotted': { readonly strokeDasharray: "1 1"; }; readonly 'loosely dotted': { readonly strokeDasharray: "1 4"; }; readonly red: { readonly stroke: "#e74c3c"; }; readonly blue: { readonly stroke: "#3498db"; }; readonly green: { readonly stroke: "#2ecc71"; }; readonly orange: { readonly stroke: "#e67e22"; }; readonly purple: { readonly stroke: "#9b59b6"; }; readonly black: { readonly stroke: "#000000"; }; readonly gray: { readonly stroke: "#7f8c8d"; }; readonly white: { readonly stroke: "#ffffff"; }; readonly 'fill red': { readonly fill: "#e74c3c"; }; readonly 'fill blue': { readonly fill: "#3498db"; }; readonly 'fill green': { readonly fill: "#2ecc71"; }; readonly 'fill orange': { readonly fill: "#e67e22"; }; readonly 'fill purple': { readonly fill: "#9b59b6"; }; readonly 'fill gray': { readonly fill: "#7f8c8d"; }; readonly 'fill white': { readonly fill: "#ffffff"; }; readonly draw: { readonly stroke: "#000000"; readonly fill: "none"; }; readonly 'fill only': { readonly stroke: "none"; }; readonly shadow: { readonly dropShadow: { readonly offsetX: 2; readonly offsetY: 2; readonly blur: 3; readonly color: "rgba(0,0,0,0.3)"; }; }; readonly 'shadow-sm': { readonly dropShadow: { readonly offsetX: 1; readonly offsetY: 1; readonly blur: 2; readonly color: "rgba(0,0,0,0.2)"; }; }; readonly 'shadow-lg': { readonly dropShadow: { readonly offsetX: 4; readonly offsetY: 4; readonly blur: 6; readonly color: "rgba(0,0,0,0.4)"; }; }; readonly rounded: { readonly roundedCorners: 4; }; readonly 'rounded-sm': { readonly roundedCorners: 2; }; readonly 'rounded-lg': { readonly roundedCorners: 8; }; readonly 'rounded-xl': { readonly roundedCorners: 12; }; readonly 'rounded-full': { readonly roundedCorners: 9999; }; readonly double: { readonly doubleLine: { readonly spacing: 3; readonly innerColor: "white"; }; }; }
+const STYLE_PRESETS: { readonly 'ultra thin': { readonly strokeWidth: 0.25; }; readonly 'very thin': { readonly strokeWidth: 0.5; }; readonly thin: { readonly strokeWidth: 1; }; readonly semithick: { readonly strokeWidth: 1.5; }; readonly thick: { readonly strokeWidth: 2; }; readonly 'very thick': { readonly strokeWidth: 3; }; readonly 'ultra thick': { readonly strokeWidth: 4; }; readonly solid: { readonly dash: "solid"; }; readonly dashed: { readonly dash: "dashed"; }; readonly dotted: { readonly dash: "dotted"; }; readonly dashdotted: { readonly dash: "dashdotted"; }; readonly dashdotdotted: { readonly dash: "dashdotdotted"; }; readonly 'densely dashed': { readonly dash: "densely dashed"; }; readonly 'loosely dashed': { readonly dash: "loosely dashed"; }; readonly 'densely dotted': { readonly dash: "densely dotted"; }; readonly 'loosely dotted': { readonly dash: "loosely dotted"; }; readonly 'densely dashdotted': { readonly dash: "densely dashdotted"; }; readonly 'loosely dashdotted': { readonly dash: "loosely dashdotted"; }; readonly 'densely dashdotdotted': { readonly dash: "densely dashdotdotted"; }; readonly 'loosely dashdotdotted': { readonly dash: "loosely dashdotdotted"; }; readonly red: { readonly stroke: "#ff0000"; }; readonly blue: { readonly stroke: "#0000ff"; }; readonly green: { readonly stroke: "#00ff00"; }; readonly orange: { readonly stroke: "#ff8000"; }; readonly purple: { readonly stroke: "#bf0040"; }; readonly black: { readonly stroke: "#000000"; }; readonly gray: { readonly stroke: "#808080"; }; readonly white: { readonly stroke: "#ffffff"; }; readonly 'fill red': { readonly fill: "#ff0000"; }; readonly 'fill blue': { readonly fill: "#0000ff"; }; readonly 'fill green': { readonly fill: "#00ff00"; }; readonly 'fill orange': { readonly fill: "#ff8000"; }; readonly 'fill purple': { readonly fill: "#bf0040"; }; readonly 'fill gray': { readonly fill: "#808080"; }; readonly 'fill white': { readonly fill: "#ffffff"; }; readonly draw: { readonly stroke: "#000000"; readonly fill: "none"; }; readonly 'fill only': { readonly stroke: "none"; }; readonly shadow: { readonly dropShadow: { readonly offsetX: 2; readonly offsetY: 2; readonly blur: 3; readonly color: "rgba(0,0,0,0.3)"; }; }; readonly 'shadow-sm': { readonly dropShadow: { readonly offsetX: 1; readonly offsetY: 1; readonly blur: 2; readonly color: "rgba(0,0,0,0.2)"; }; }; readonly 'shadow-lg': { readonly dropShadow: { readonly offsetX: 4; readonly offsetY: 4; readonly blur: 6; readonly color: "rgba(0,0,0,0.4)"; }; }; readonly rounded: { readonly roundedCorners: 4; }; readonly 'rounded-sm': { readonly roundedCorners: 2; }; readonly 'rounded-lg': { readonly roundedCorners: 8; }; readonly 'rounded-xl': { readonly roundedCorners: 12; }; readonly 'rounded-full': { readonly roundedCorners: 9999; }; readonly double: { readonly doubleLine: { readonly spacing: 3; readonly innerColor: "white"; }; }; }
 interface Styleable
   stroke?: string
   strokeWidth?: number
@@ -3836,31 +3836,36 @@ interface TreeResult
 
 ## @ozan.e/jikz/styles
 
-55 exports
+60 exports
 
 ```ts
 const black: Readonly<{ readonly stroke: "#000000"; }>
-const blue: Readonly<{ readonly stroke: "#3498db"; }>
-const dashdotted: Readonly<{ readonly strokeDasharray: "3 2 1 2"; }>
-const dashed: Readonly<{ readonly strokeDasharray: "3 3"; }>
-const denselyDashed: Readonly<{ readonly strokeDasharray: "3 2"; }>
-const denselyDotted: Readonly<{ readonly strokeDasharray: "1 1"; }>
-const dotted: Readonly<{ readonly strokeDasharray: "1 2"; }>
+const blue: Readonly<{ readonly stroke: "#0000ff"; }>
+const dashdotdotted: Readonly<{ readonly dash: "dashdotdotted"; }>
+const dashdotted: Readonly<{ readonly dash: "dashdotted"; }>
+const dashed: Readonly<{ readonly dash: "dashed"; }>
+const denselyDashdotdotted: Readonly<{ readonly dash: "densely dashdotdotted"; }>
+const denselyDashdotted: Readonly<{ readonly dash: "densely dashdotted"; }>
+const denselyDashed: Readonly<{ readonly dash: "densely dashed"; }>
+const denselyDotted: Readonly<{ readonly dash: "densely dotted"; }>
+const dotted: Readonly<{ readonly dash: "dotted"; }>
 const double: Readonly<{ readonly doubleLine: { readonly spacing: 3; readonly innerColor: "white"; }; }>
 const draw: Readonly<{ readonly stroke: "#000000"; readonly fill: "none"; }>
-const fillBlue: Readonly<{ readonly fill: "#3498db"; }>
-const fillGray: Readonly<{ readonly fill: "#7f8c8d"; }>
-const fillGreen: Readonly<{ readonly fill: "#2ecc71"; }>
+const fillBlue: Readonly<{ readonly fill: "#0000ff"; }>
+const fillGray: Readonly<{ readonly fill: "#808080"; }>
+const fillGreen: Readonly<{ readonly fill: "#00ff00"; }>
 const fillOnly: Readonly<{ readonly stroke: "none"; }>
-const fillOrange: Readonly<{ readonly fill: "#e67e22"; }>
-const fillPurple: Readonly<{ readonly fill: "#9b59b6"; }>
-const fillRed: Readonly<{ readonly fill: "#e74c3c"; }>
+const fillOrange: Readonly<{ readonly fill: "#ff8000"; }>
+const fillPurple: Readonly<{ readonly fill: "#bf0040"; }>
+const fillRed: Readonly<{ readonly fill: "#ff0000"; }>
 const fillWhite: Readonly<{ readonly fill: "#ffffff"; }>
-const gray: Readonly<{ readonly stroke: "#7f8c8d"; }>
-const green: Readonly<{ readonly stroke: "#2ecc71"; }>
-const looselyDashed: Readonly<{ readonly strokeDasharray: "3 6"; }>
-const looselyDotted: Readonly<{ readonly strokeDasharray: "1 4"; }>
-const orange: Readonly<{ readonly stroke: "#e67e22"; }>
+const gray: Readonly<{ readonly stroke: "#808080"; }>
+const green: Readonly<{ readonly stroke: "#00ff00"; }>
+const looselyDashdotdotted: Readonly<{ readonly dash: "loosely dashdotdotted"; }>
+const looselyDashdotted: Readonly<{ readonly dash: "loosely dashdotted"; }>
+const looselyDashed: Readonly<{ readonly dash: "loosely dashed"; }>
+const looselyDotted: Readonly<{ readonly dash: "loosely dotted"; }>
+const orange: Readonly<{ readonly stroke: "#ff8000"; }>
 const patternBricks: Readonly<{ fillPattern: PatternKind; }>
 const patternCheckerboard: Readonly<{ fillPattern: PatternKind; }>
 const patternCrosshatch: Readonly<{ fillPattern: PatternKind; }>
@@ -3873,9 +3878,9 @@ const patternNorthEastLines: Readonly<{ fillPattern: PatternKind; }>
 const patternNorthWestLines: Readonly<{ fillPattern: PatternKind; }>
 const patternSixpointedStars: Readonly<{ fillPattern: PatternKind; }>
 const patternVerticalLines: Readonly<{ fillPattern: PatternKind; }>
-const PRESET_OBJECTS: { readonly ultraThin: Readonly<{ readonly strokeWidth: 0.1; }>; readonly veryThin: Readonly<{ readonly strokeWidth: 0.2; }>; readonly thin: Readonly<{ readonly strokeWidth: 0.4; }>; readonly semithick: Readonly<{ readonly strokeWidth: 0.6; }>; readonly thick: Readonly<{ readonly strokeWidth: 0.8; }>; readonly veryThick: Readonly<{ readonly strokeWidth: 1.2; }>; readonly ultraThick: Readonly<{ readonly strokeWidth: 1.6; }>; readonly solid: Readonly<{ readonly strokeDasharray: ""; }>; readonly dashed: Readonly<{ readonly strokeDasharray: "3 3"; }>; readonly dotted: Readonly<{ readonly strokeDasharray: "1 2"; }>; readonly dashdotted: Readonly<{ readonly strokeDasharray: "3 2 1 2"; }>; readonly denselyDashed: Readonly<{ readonly strokeDasharray: "3 2"; }>; readonly looselyDashed: Readonly<{ readonly strokeDasharray: "3 6"; }>; readonly denselyDotted: Readonly<{ readonly strokeDasharray: "1 1"; }>; readonly looselyDotted: Readonly<{ readonly strokeDasharray: "1 4"; }>; readonly red: Readonly<{ readonly stroke: "#e74c3c"; }>; readonly blue: Readonly<{ readonly stroke: "#3498db"; }>; readonly green: Readonly<{ readonly stroke: "#2ecc71"; }>; readonly orange: Readonly<{ readonly stroke: "#e67e22"; }>; readonly purple: Readonly<{ readonly stroke: "#9b59b6"; }>; readonly black: Readonly<{ readonly stroke: "#000000"; }>; readonly gray: Readonly<{ readonly stroke: "#7f8c8d"; }>; readonly white: Readonly<{ readonly stroke: "#ffffff"; }>; readonly fillRed: Readonly<{ readonly fill: "#e74c3c"; }>; readonly fillBlue: Readonly<{ readonly fill: "#3498db"; }>; readonly fillGreen: Readonly<{ readonly fill: "#2ecc71"; }>; readonly fillOrange: Readonly<{ readonly fill: "#e67e22"; }>; readonly fillPurple: Readonly<{ readonly fill: "#9b59b6"; }>; readonly fillGray: Readonly<{ readonly fill: "#7f8c8d"; }>; readonly fillWhite: Readonly<{ readonly fill: "#ffffff"; }>; readonly draw: Readonly<{ readonly stroke: "#000000"; readonly fill: "none"; }>; readonly fillOnly: Readonly<{ readonly stroke: "none"; }>; readonly patternHorizontalLines: Readonly<{ fillPattern: PatternKind; }>; readonly patternVerticalLines: Readonly<{ fillPattern: PatternKind; }>; readonly patternNorthEastLines: Readonly<{ fillPattern: PatternKind; }>; readonly patternNorthWestLines: Readonly<{ fillPattern: PatternKind; }>; readonly patternGrid: Readonly<{ fillPattern: PatternKind; }>; readonly patternCrosshatch: Readonly<{ fillPattern: PatternKind; }>; readonly patternDots: Readonly<{ fillPattern: PatternKind; }>; readonly patternCrosshatchDots: Readonly<{ fillPattern: PatternKind; }>; readonly patternFivepointedStars: Readonly<{ fillPattern: PatternKind; }>; readonly patternSixpointedStars: Readonly<{ fillPattern: PatternKind; }>; readonly patternBricks: Readonly<{ fillPattern: PatternKind; }>; readonly patternCheckerboard: Readonly<{ fillPattern: PatternKind; }>; readonly shadow: Readonly<{ readonly dropShadow: { readonly offsetX: 2; readonly offsetY: 2; readonly blur: 3; readonly color: "rgba(0,0,0,0.3)"; }; }>; readonly shadowSm: Readonly<{ readonly dropShadow: { readonly offsetX: 1; readonly offsetY: 1; readonly blur: 2; readonly color: "rgba(0,0,0,0.2)"; }; }>; readonly shadowLg: Readonly<{ readonly dropShadow: { readonly offsetX: 4; readonly offsetY: 4; readonly blur: 6; readonly color: "rgba(0,0,0,0.4)"; }; }>; readonly rounded: Readonly<{ readonly roundedCorners: 4; }>; readonly roundedSm: Readonly<{ readonly roundedCorners: 2; }>; readonly roundedLg: Readonly<{ readonly roundedCorners: 8; }>; readonly roundedXl: Readonly<{ readonly roundedCorners: 12; }>; readonly roundedFull: Readonly<{ readonly roundedCorners: 9999; }>; readonly double: Readonly<{ readonly doubleLine: { readonly spacing: 3; readonly innerColor: "white"; }; }>; }
-const purple: Readonly<{ readonly stroke: "#9b59b6"; }>
-const red: Readonly<{ readonly stroke: "#e74c3c"; }>
+const PRESET_OBJECTS: { readonly ultraThin: Readonly<{ readonly strokeWidth: 0.25; }>; readonly veryThin: Readonly<{ readonly strokeWidth: 0.5; }>; readonly thin: Readonly<{ readonly strokeWidth: 1; }>; readonly semithick: Readonly<{ readonly strokeWidth: 1.5; }>; readonly thick: Readonly<{ readonly strokeWidth: 2; }>; readonly veryThick: Readonly<{ readonly strokeWidth: 3; }>; readonly ultraThick: Readonly<{ readonly strokeWidth: 4; }>; readonly solid: Readonly<{ readonly dash: "solid"; }>; readonly dashed: Readonly<{ readonly dash: "dashed"; }>; readonly dotted: Readonly<{ readonly dash: "dotted"; }>; readonly dashdotted: Readonly<{ readonly dash: "dashdotted"; }>; readonly denselyDashed: Readonly<{ readonly dash: "densely dashed"; }>; readonly looselyDashed: Readonly<{ readonly dash: "loosely dashed"; }>; readonly denselyDotted: Readonly<{ readonly dash: "densely dotted"; }>; readonly looselyDotted: Readonly<{ readonly dash: "loosely dotted"; }>; readonly dashdotdotted: Readonly<{ readonly dash: "dashdotdotted"; }>; readonly denselyDashdotted: Readonly<{ readonly dash: "densely dashdotted"; }>; readonly looselyDashdotted: Readonly<{ readonly dash: "loosely dashdotted"; }>; readonly denselyDashdotdotted: Readonly<{ readonly dash: "densely dashdotdotted"; }>; readonly looselyDashdotdotted: Readonly<{ readonly dash: "loosely dashdotdotted"; }>; readonly red: Readonly<{ readonly stroke: "#ff0000"; }>; readonly blue: Readonly<{ readonly stroke: "#0000ff"; }>; readonly green: Readonly<{ readonly stroke: "#00ff00"; }>; readonly orange: Readonly<{ readonly stroke: "#ff8000"; }>; readonly purple: Readonly<{ readonly stroke: "#bf0040"; }>; readonly black: Readonly<{ readonly stroke: "#000000"; }>; readonly gray: Readonly<{ readonly stroke: "#808080"; }>; readonly white: Readonly<{ readonly stroke: "#ffffff"; }>; readonly fillRed: Readonly<{ readonly fill: "#ff0000"; }>; readonly fillBlue: Readonly<{ readonly fill: "#0000ff"; }>; readonly fillGreen: Readonly<{ readonly fill: "#00ff00"; }>; readonly fillOrange: Readonly<{ readonly fill: "#ff8000"; }>; readonly fillPurple: Readonly<{ readonly fill: "#bf0040"; }>; readonly fillGray: Readonly<{ readonly fill: "#808080"; }>; readonly fillWhite: Readonly<{ readonly fill: "#ffffff"; }>; readonly draw: Readonly<{ readonly stroke: "#000000"; readonly fill: "none"; }>; readonly fillOnly: Readonly<{ readonly stroke: "none"; }>; readonly patternHorizontalLines: Readonly<{ fillPattern: PatternKind; }>; readonly patternVerticalLines: Readonly<{ fillPattern: PatternKind; }>; readonly patternNorthEastLines: Readonly<{ fillPattern: PatternKind; }>; readonly patternNorthWestLines: Readonly<{ fillPattern: PatternKind; }>; readonly patternGrid: Readonly<{ fillPattern: PatternKind; }>; readonly patternCrosshatch: Readonly<{ fillPattern: PatternKind; }>; readonly patternDots: Readonly<{ fillPattern: PatternKind; }>; readonly patternCrosshatchDots: Readonly<{ fillPattern: PatternKind; }>; readonly patternFivepointedStars: Readonly<{ fillPattern: PatternKind; }>; readonly patternSixpointedStars: Readonly<{ fillPattern: PatternKind; }>; readonly patternBricks: Readonly<{ fillPattern: PatternKind; }>; readonly patternCheckerboard: Readonly<{ fillPattern: PatternKind; }>; readonly shadow: Readonly<{ readonly dropShadow: { readonly offsetX: 2; readonly offsetY: 2; readonly blur: 3; readonly color: "rgba(0,0,0,0.3)"; }; }>; readonly shadowSm: Readonly<{ readonly dropShadow: { readonly offsetX: 1; readonly offsetY: 1; readonly blur: 2; readonly color: "rgba(0,0,0,0.2)"; }; }>; readonly shadowLg: Readonly<{ readonly dropShadow: { readonly offsetX: 4; readonly offsetY: 4; readonly blur: 6; readonly color: "rgba(0,0,0,0.4)"; }; }>; readonly rounded: Readonly<{ readonly roundedCorners: 4; }>; readonly roundedSm: Readonly<{ readonly roundedCorners: 2; }>; readonly roundedLg: Readonly<{ readonly roundedCorners: 8; }>; readonly roundedXl: Readonly<{ readonly roundedCorners: 12; }>; readonly roundedFull: Readonly<{ readonly roundedCorners: 9999; }>; readonly double: Readonly<{ readonly doubleLine: { readonly spacing: 3; readonly innerColor: "white"; }; }>; }
+const purple: Readonly<{ readonly stroke: "#bf0040"; }>
+const red: Readonly<{ readonly stroke: "#ff0000"; }>
 interface RenderStyle
   stroke?: Color
   strokeWidth?: number
@@ -3902,16 +3907,16 @@ const roundedFull: Readonly<{ readonly roundedCorners: 9999; }>
 const roundedLg: Readonly<{ readonly roundedCorners: 8; }>
 const roundedSm: Readonly<{ readonly roundedCorners: 2; }>
 const roundedXl: Readonly<{ readonly roundedCorners: 12; }>
-const semithick: Readonly<{ readonly strokeWidth: 0.6; }>
+const semithick: Readonly<{ readonly strokeWidth: 1.5; }>
 const shadow: Readonly<{ readonly dropShadow: { readonly offsetX: 2; readonly offsetY: 2; readonly blur: 3; readonly color: "rgba(0,0,0,0.3)"; }; }>
 const shadowLg: Readonly<{ readonly dropShadow: { readonly offsetX: 4; readonly offsetY: 4; readonly blur: 6; readonly color: "rgba(0,0,0,0.4)"; }; }>
 const shadowSm: Readonly<{ readonly dropShadow: { readonly offsetX: 1; readonly offsetY: 1; readonly blur: 2; readonly color: "rgba(0,0,0,0.2)"; }; }>
-const solid: Readonly<{ readonly strokeDasharray: ""; }>
-const thick: Readonly<{ readonly strokeWidth: 0.8; }>
-const thin: Readonly<{ readonly strokeWidth: 0.4; }>
-const ultraThick: Readonly<{ readonly strokeWidth: 1.6; }>
-const ultraThin: Readonly<{ readonly strokeWidth: 0.1; }>
-const veryThick: Readonly<{ readonly strokeWidth: 1.2; }>
-const veryThin: Readonly<{ readonly strokeWidth: 0.2; }>
+const solid: Readonly<{ readonly dash: "solid"; }>
+const thick: Readonly<{ readonly strokeWidth: 2; }>
+const thin: Readonly<{ readonly strokeWidth: 1; }>
+const ultraThick: Readonly<{ readonly strokeWidth: 4; }>
+const ultraThin: Readonly<{ readonly strokeWidth: 0.25; }>
+const veryThick: Readonly<{ readonly strokeWidth: 3; }>
+const veryThin: Readonly<{ readonly strokeWidth: 0.5; }>
 const white: Readonly<{ readonly stroke: "#ffffff"; }>
 ```

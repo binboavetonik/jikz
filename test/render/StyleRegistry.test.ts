@@ -36,7 +36,7 @@ describe('named style registry', () => {
     registerStyle('brand', { stroke: '#2563eb' })
     const result = parseStyleString('brand, thick')
     expect(result.stroke).toBe('#2563eb')
-    expect(result.strokeWidth).toBe(0.8) // 'thick' built-in
+    expect(result.strokeWidth).toBe(2) // 'thick' built-in
   })
 
   it('resolveStyle flattens a recipe of names and partials', () => {
@@ -53,7 +53,17 @@ describe('named style registry', () => {
     const result = parseStyleString('brandsoft')
     expect(result.stroke).toBe('#2563eb')
     expect(result.strokeWidth).toBe(2)
-    expect(result.strokeDasharray).toBe('3 3') // from `dashed`
+    expect(result.dash).toBe('dashed')
+  })
+
+  it('a style holds only what it sets, so it composes and paints nothing more', () => {
+    expect(registerStyle('ink', { stroke: '#2563eb' })).toEqual({ stroke: '#2563eb' })
+    expect(resolveStyle(['thick', 'ink'])).toEqual({ strokeWidth: 2, stroke: '#2563eb' })
+    expect(parseStyleString('ink, dashed')).toEqual({ stroke: '#2563eb', dash: 'dashed' })
+    const svg = picture()
+      .filldraw(circle(point(50, 50), 20), { style: [{ fill: '#fde68a', strokeWidth: 3 }, 'ink'] })
+      .toSVG({ width: 100, height: 100 })
+    expect(svg).toMatch(/fill="#fde68a"[^>]*stroke="#2563eb"[^>]*stroke-width="3"/)
   })
 
   it('re-registering a name replaces it', () => {

@@ -25,7 +25,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `\coordinate (P) at …` | `pic.coordinate('P', p)`; mid-path `pen.coordinate('P')` | ✅ |
 | `xyz`, `canvas polar`, `node cs`, `intersection cs`, `tangent cs` | intersections via `intersect*()` functions; the rest have no analogue | 🟡 |
 | lengths `1cm`, `10pt` | `cm(1)`, `pt(10)`, `length('3mm')`; `picture({ unit: cm(1) })` for coordinates | ✅ |
-| colours `blue!30!white` | `color('blue!30!white')`, `mix(a, b, t)`, `defineColor`, the 19 xcolor names | ✅ |
+| colours `blue!30!white` | `color('blue!30!white')`, `mix(a, b, t)`, `defineColor`, the 19 xcolor names, then the CSS ones | ✅ |
 | y up, counter-clockwise, `A.90` = top | `picture({ frame: 'math' })`, 1 unit = 1 cm unless `unit` says otherwise — mapped at insertion; geometry stays screen space, `resolve()` reads back in the frame | ✅ |
 
 ## Paths and the pen
@@ -87,8 +87,8 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `[thick, dashed, red]` | `style: ['thick', 'dashed', 'red']` or the preset objects from `@ozan.e/jikz/styles` | ✅ |
 | `\tikzset{brand/.style={…}}` | `picture({ styles: { brand: {…} } })` per picture, `registerStyle('brand', …)` globally; recipes may name other styles | ✅ |
 | `every node`, `every edge`, `every path`, `every label` | `picture({ every: { node, edge, path, text } })`; scopes add their own, and the nearest level wins | ✅ |
-| `line width`, `ultra thin` … `ultra thick` | `strokeWidth`, the named presets | ✅ |
-| `dashed`, `densely dotted`, `dash pattern=`, `dash phase` | `dash: 'dashed'`, `strokeDasharray`, `strokeDashoffset` | ✅ |
+| `line width`, `ultra thin` … `ultra thick` | `strokeWidth`, the named presets — TikZ's ratios on a 1px `thin` | ✅ |
+| `dashed`, `densely dotted`, `dash pattern=`, `dash phase` | `dash: 'dashed'`, `strokeDasharray`, `strokeDashoffset` — named dashes grow with the line | ✅ |
 | `fill opacity`, `draw opacity`, `opacity` | `fillOpacity`, `strokeOpacity`, `opacity` | ✅ |
 | `rounded corners=<inset>` | `roundedCorners: inset` on any path | ✅ |
 | `double`, `double distance` | `doubleLine: { spacing }` | ✅ |

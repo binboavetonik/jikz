@@ -56,8 +56,10 @@ export interface RenderStyle {
   strokeLinejoin?: LineJoin
   strokeMiterlimit?: number
   /**
-   * TikZ dash name ('dashed', 'densely dotted', …). Sugar for
-   * strokeDasharray — an explicit strokeDasharray wins if both are set.
+   * TikZ dash name ('dashed', 'densely dotted', …): TikZ's pattern,
+   * fitted to the line's width and caps when it is drawn. Between this
+   * and `strokeDasharray` the later style wins; in one style object
+   * `strokeDasharray` does.
    */
   dash?: DashPatternName
 
@@ -139,45 +141,48 @@ export const DEFAULT_STYLE: RenderStyle = {
  * Preset styles (TikZ-inspired)
  */
 export const STYLE_PRESETS = {
-  // Line widths
-  'ultra thin': { strokeWidth: 0.1 },
-  'very thin': { strokeWidth: 0.2 },
-  thin: { strokeWidth: 0.4 },
-  semithick: { strokeWidth: 0.6 },
-  thick: { strokeWidth: 0.8 },
-  'very thick': { strokeWidth: 1.2 },
-  'ultra thick': { strokeWidth: 1.6 },
+  // Line widths — TikZ's ratios on a 1px `thin`, the default width
+  // (tikz.code.tex:1574: 0.1, 0.2, 0.4, 0.6, 0.8, 1.2 and 1.6pt).
+  'ultra thin': { strokeWidth: 0.25 },
+  'very thin': { strokeWidth: 0.5 },
+  thin: { strokeWidth: 1 },
+  semithick: { strokeWidth: 1.5 },
+  thick: { strokeWidth: 2 },
+  'very thick': { strokeWidth: 3 },
+  'ultra thick': { strokeWidth: 4 },
 
-  // Dash patterns — TikZ-exact (tikz.code.tex:1583–1591). Dots use
-  // the stroke width as the "on" segment (TikZ: on \pgflinewidth);
-  // the static values here assume lw=1 (jikz default), and named-dash
-  // resolution in styleToAttributes substitutes the real width.
-  solid: { strokeDasharray: '' },
-  dashed: { strokeDasharray: '3 3' },
-  dotted: { strokeDasharray: '1 2' },
-  dashdotted: { strokeDasharray: '3 2 1 2' },
-  'densely dashed': { strokeDasharray: '3 2' },
-  'loosely dashed': { strokeDasharray: '3 6' },
-  'densely dotted': { strokeDasharray: '1 1' },
-  'loosely dotted': { strokeDasharray: '1 4' },
+  // Dash patterns — see dashArrayFor
+  solid: { dash: 'solid' },
+  dashed: { dash: 'dashed' },
+  dotted: { dash: 'dotted' },
+  dashdotted: { dash: 'dashdotted' },
+  dashdotdotted: { dash: 'dashdotdotted' },
+  'densely dashed': { dash: 'densely dashed' },
+  'loosely dashed': { dash: 'loosely dashed' },
+  'densely dotted': { dash: 'densely dotted' },
+  'loosely dotted': { dash: 'loosely dotted' },
+  'densely dashdotted': { dash: 'densely dashdotted' },
+  'loosely dashdotted': { dash: 'loosely dashdotted' },
+  'densely dashdotdotted': { dash: 'densely dashdotdotted' },
+  'loosely dashdotdotted': { dash: 'loosely dashdotdotted' },
 
-  // Colors (common)
-  red: { stroke: '#e74c3c' },
-  blue: { stroke: '#3498db' },
-  green: { stroke: '#2ecc71' },
-  orange: { stroke: '#e67e22' },
-  purple: { stroke: '#9b59b6' },
+  // Colors — xcolor's values, as color('red') gives them
+  red: { stroke: '#ff0000' },
+  blue: { stroke: '#0000ff' },
+  green: { stroke: '#00ff00' },
+  orange: { stroke: '#ff8000' },
+  purple: { stroke: '#bf0040' },
   black: { stroke: '#000000' },
-  gray: { stroke: '#7f8c8d' },
+  gray: { stroke: '#808080' },
   white: { stroke: '#ffffff' },
 
   // Fill presets
-  'fill red': { fill: '#e74c3c' },
-  'fill blue': { fill: '#3498db' },
-  'fill green': { fill: '#2ecc71' },
-  'fill orange': { fill: '#e67e22' },
-  'fill purple': { fill: '#9b59b6' },
-  'fill gray': { fill: '#7f8c8d' },
+  'fill red': { fill: '#ff0000' },
+  'fill blue': { fill: '#0000ff' },
+  'fill green': { fill: '#00ff00' },
+  'fill orange': { fill: '#ff8000' },
+  'fill purple': { fill: '#bf0040' },
+  'fill gray': { fill: '#808080' },
   'fill white': { fill: '#ffffff' },
 
   // Combined presets
@@ -202,50 +207,54 @@ export const STYLE_PRESETS = {
 
 export type StylePreset = keyof typeof STYLE_PRESETS
 
+/** A dash as long as the line is wide: TikZ's `on \pgflinewidth`. */
+const DOT = 0
+
 /**
- * The TikZ dash vocabulary, as a const array — the single source of
- * truth for {@link DashPatternName} and the `dash` style field.
- * Values resolve through {@link STYLE_PRESETS}.
+ * TikZ's dash patterns (tikz.code.tex:1582): on, off, on, off, … in
+ * line widths at 1px.
  */
-export const DASH_PATTERN_NAMES = [
-  'solid',
-  'dashed',
-  'dashdotted',
-  'dotted',
-  'densely dashed',
-  'loosely dashed',
-  'densely dotted',
-  'loosely dotted',
-] as const
+const DASHES = {
+  solid: [],
+  dashed: [3, 3],
+  dashdotted: [3, 2, DOT, 2],
+  dashdotdotted: [3, 2, DOT, 2, DOT, 2],
+  dotted: [DOT, 2],
+  'densely dashed': [3, 2],
+  'loosely dashed': [3, 6],
+  'densely dotted': [DOT, 1],
+  'loosely dotted': [DOT, 4],
+  'densely dashdotted': [3, 1, DOT, 1],
+  'loosely dashdotted': [3, 4, DOT, 4],
+  'densely dashdotdotted': [3, 1, DOT, 1, DOT, 1],
+  'loosely dashdotdotted': [3, 4, DOT, 4, DOT, 4],
+} as const satisfies Record<string, readonly number[]>
 
 /** Dash name accepted by the `dash` style field. */
-export type DashPatternName = (typeof DASH_PATTERN_NAMES)[number]
+export type DashPatternName = keyof typeof DASHES
 
-const DASH_VALUES: Record<DashPatternName, string> = Object.fromEntries(
-  DASH_PATTERN_NAMES.map((n) => [n, STYLE_PRESETS[n].strokeDasharray])
-) as Record<DashPatternName, string>
+/** Every {@link DashPatternName}. */
+export const DASH_PATTERN_NAMES = Object.keys(DASHES) as readonly DashPatternName[]
 
 /**
- * Dash names whose "on" segments are the line width in TikZ (`on
- * \pgflinewidth`): the dots of dotted patterns and the dot inside
- * dashdotted. Width substitution targets the FIRST segment (and the
- * third for dashdotted).
+ * A dash name as an SVG stroke-dasharray for a line of this width.
+ *
+ * Dashes grow with a line wider than 1px, so a thick dashed line is
+ * dashed and not a row of dots. TikZ keeps their length fixed; it can
+ * because its dashes are 7.5 times the width of a thin line, where
+ * these are 3. A round or square cap sticks out half a width at either
+ * end, so dashes are drawn that much shorter and gaps longer: what you
+ * see has the pattern's proportions, and a dot is round.
  */
-const WIDTH_AWARE_SEGMENTS: Partial<Record<DashPatternName, number[]>> = {
-  dotted: [0],
-  'densely dotted': [0],
-  'loosely dotted': [0],
-  dashdotted: [2],
-}
-
-/** Resolve a dash name to an SVG stroke-dasharray, TikZ-exact at the given line width. */
-export function dashArrayFor(name: DashPatternName, strokeWidth: number): string {
-  const staticValue = DASH_VALUES[name]
-  const segments = WIDTH_AWARE_SEGMENTS[name]
-  if (!segments) return staticValue
-  const parts = staticValue.split(' ')
-  for (const i of segments) parts[i] = String(strokeWidth)
-  return parts.join(' ')
+export function dashArrayFor(name: DashPatternName, strokeWidth: number, cap: LineCap = 'butt'): string {
+  const unit = Math.max(1, strokeWidth)
+  const overhang = cap === 'butt' ? 0 : strokeWidth
+  return DASHES[name]
+    .map((n, i) => {
+      const length = i % 2 ? n * unit + overhang : (n === DOT ? strokeWidth : n * unit) - overhang
+      return Math.round(length * 1000) / 1000
+    })
+    .join(' ')
 }
 
 /**
@@ -314,15 +323,23 @@ export function styleList(
 }
 
 /**
+ * Lay styles over `target`, in place: later wins, also between the two
+ * spellings of a dash.
+ */
+export function layStyles<T extends Partial<RenderStyle>>(target: T, styles: readonly Partial<RenderStyle>[]): T {
+  for (const style of styles) {
+    if (style.dash !== undefined && style.strokeDasharray === undefined) delete target.strokeDasharray
+    Object.assign(target, style)
+  }
+  return target
+}
+
+/**
  * Merge styles over {@link DEFAULT_STYLE} — later wins. Names resolve
  * through the registry and the built-in presets.
  */
 export function mergeStyles(...styles: (StyleSpec | undefined)[]): RenderStyle {
-  const result = { ...DEFAULT_STYLE }
-  for (const style of styles) {
-    for (const item of styleList(style)) Object.assign(result, item)
-  }
-  return result
+  return layStyles({ ...DEFAULT_STYLE }, styles.flatMap((style) => styleList(style)))
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -353,11 +370,12 @@ function knownStyleNames(): string[] {
 }
 
 /**
- * Resolve a {@link StyleRecipe} to a flat {@link RenderStyle}, names
- * included. Same as {@link mergeStyles}; kept for the name.
+ * Flatten a {@link StyleRecipe} to one style object, names included —
+ * only the keys it sets, so it composes with what it is laid over.
+ * {@link mergeStyles} fills in the defaults.
  */
-export function resolveStyle(recipe: StyleRecipe): RenderStyle {
-  return mergeStyles(recipe)
+export function resolveStyle(recipe: StyleRecipe): Partial<RenderStyle> {
+  return layStyles({}, styleList(recipe))
 }
 
 /**
@@ -411,20 +429,26 @@ export function applyPreset(name: StylePreset): Partial<RenderStyle> {
 /**
  * Apply multiple presets
  */
-export function applyPresets(...names: StylePreset[]): RenderStyle {
-  return mergeStyles(DEFAULT_STYLE, ...names.map(applyPreset))
+export function applyPresets(...names: StylePreset[]): Partial<RenderStyle> {
+  return resolveStyle(names.map(applyPreset))
 }
 
 /**
  * Parse a style string (TikZ-like syntax)
  * Example: "thick, dashed, red"
  */
-export function parseStyleString(styleStr: string): RenderStyle {
+export function parseStyleString(styleStr: string): Partial<RenderStyle> {
   const names = styleStr
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter((s) => s.length > 0)
-  return mergeStyles(names)
+  return resolveStyle(names)
+}
+
+/** A style's dash array: its own, or its named pattern's. */
+function dashArrayOf({ strokeDasharray, dash, strokeWidth, strokeLinecap }: Partial<RenderStyle>): string | undefined {
+  if (Array.isArray(strokeDasharray)) return strokeDasharray.join(' ')
+  return strokeDasharray ?? (dash && dashArrayFor(dash, strokeWidth ?? 1, strokeLinecap))
 }
 
 /**
@@ -445,19 +469,9 @@ export function styleToSVGAttributes(style: Partial<RenderStyle>): SVGAttributes
     attrs['stroke-opacity'] = style.strokeOpacity
   }
 
-  // Named dash resolves first so an explicit strokeDasharray overrides it.
-  // Dotted patterns are width-aware (TikZ: on \pgflinewidth) — the dot
-  // tracks the resolved stroke width rather than a hardcoded 1.
-  if (style.dash !== undefined) {
-    attrs['stroke-dasharray'] = dashArrayFor(style.dash, style.strokeWidth ?? 1)
-  }
-
-  if (style.strokeDasharray !== undefined) {
-    if (Array.isArray(style.strokeDasharray)) {
-      attrs['stroke-dasharray'] = style.strokeDasharray.join(' ')
-    } else {
-      attrs['stroke-dasharray'] = style.strokeDasharray
-    }
+  const dasharray = dashArrayOf(style)
+  if (dasharray !== undefined) {
+    attrs['stroke-dasharray'] = dasharray
   }
 
   if (style.strokeDashoffset !== undefined) {
@@ -513,11 +527,9 @@ export function styleToCSSString(style: Partial<RenderStyle>): string {
     parts.push(`stroke-opacity: ${style.strokeOpacity}`)
   }
 
-  if (style.strokeDasharray !== undefined) {
-    const dasharray = Array.isArray(style.strokeDasharray)
-      ? style.strokeDasharray.join(' ')
-      : style.strokeDasharray
-    parts.push(`stroke-dasharray: ${dasharray}`)
+  const dasharray = dashArrayOf(style)
+  if (dasharray !== undefined) {
+    parts.push(`stroke-dasharray: ${dasharray || 'none'}`)
   }
 
   if (style.strokeLinecap !== undefined) {

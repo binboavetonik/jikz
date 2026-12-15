@@ -2,7 +2,10 @@ import { allShapes, line, picture, point, type DashPatternName } from 'jikz'
 
 export default function render(container: HTMLElement) {
   const pic = picture({ shapes: allShapes })
-  const styles: DashPatternName[] = ['dashed', 'dotted', 'dashdotted', 'densely dashed', 'loosely dashed', 'densely dotted']
+  const styles: DashPatternName[] = [
+    'dashed', 'dotted', 'dashdotted', 'dashdotdotted',
+    'densely dashed', 'loosely dashed', 'densely dotted', 'loosely dashdotted',
+  ]
   styles.forEach((dash, i) => {
     const y = 22 + i * 24
     pic.draw(line(point(20, y), point(230, y)), { style: { stroke: '#334155', strokeWidth: 1.5, dash } })
@@ -17,5 +20,5 @@ export default function render(container: HTMLElement) {
     })
   })
 
-  pic.mount(container, { width: 360, height: 165 })
+  pic.mount(container, { width: 360, height: 213 })
 }
