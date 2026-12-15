@@ -101,6 +101,8 @@ export interface ResolvedPathMark {
   point: Point
   /** Final rotation in degrees (0 for non-rotating marks). */
   angle: number
+  /** Set when the mark does not turn with the path. */
+  fixed?: boolean
   /** SVG path data of the glyph. */
   d: string
   filled: boolean
@@ -216,6 +218,14 @@ export class MarkedPath {
     readonly marks: readonly ResolvedPathMark[]
   ) {}
 
+  /** The same marks on the path written in `frame` — see `Frame`. Marks keep their size. */
+  mapFrame(frame: { path(p: Path): Path; point(p: Point): Point; angle(deg: number): number }): MarkedPath {
+    return new MarkedPath(
+      frame.path(this.path),
+      this.marks.map((m) => ({ ...m, point: frame.point(m.point), angle: m.fixed ? m.angle : frame.angle(m.angle) }))
+    )
+  }
+
   /** SVG path data of the base path (marks render separately). */
   toSVGPath(): string {
     return this.path.toSVGPath()
@@ -261,6 +271,7 @@ export function markPath(guide: PathLike, ...specs: readonly MarkingSpec[]): Mar
       marks.push({
         point: p.pointAt(t),
         angle: artwork.rotate ? tangentAt(p, t) : 0,
+        ...(artwork.rotate ? {} : { fixed: true }),
         d: artwork.d,
         filled: artwork.filled,
         strokeWidth: artwork.strokeWidth,

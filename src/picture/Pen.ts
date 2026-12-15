@@ -36,6 +36,10 @@
  * calls and works with `{ fit: true }` bounds. Label points are
  * resolved when `.label()` is called (same philosophy as node labels:
  * they don't track later mutations).
+ *
+ * The path is built in the coordinates the statement is written in and
+ * mapped to screen px as it expands (see {@link Frame}), so every verb
+ * works alike in a `frame: 'math'` picture and a transformed scope.
  */
 import { JikzError } from '../core/errors'
 import { Point, point } from '../core/Point'
@@ -81,8 +85,7 @@ export type ToOptions = BezierRouteOptions
  */
 export interface PenHost {
   coordinate(name: string, at: PointLike): unknown
-  /** A name's position, screen px. */
-  point(spec: string): Point
+  resolve(spec: string): Point
   /** The frame the pen's coordinates are written in. */
   readonly frame?: Frame
   /** A label with the container's `every.text` and the label default folded in. */
@@ -163,7 +166,7 @@ export class Pen {
     this.runs = [{ options, builder: path() }]
   }
 
-  /** Current pen position, undefined before the first moveTo/lineTo. */
+  /** Current pen position as written, undefined before the first moveTo/lineTo. */
   get position(): Point | undefined {
     return this.penPoint
   }
@@ -228,35 +231,27 @@ export class Pen {
       return this.apply('lineTo', (p) => p.lineTo(end))
     }
 
-    const from = this.requirePen('to')
-    const frame = this.frame
-    const routed = frame.identity
-      ? options
-      : {
-          ...options,
-          ...(options.out !== undefined ? { out: frame.angle(options.out) } : {}),
-          ...(options.in !== undefined ? { in: frame.angle(options.in) } : {}),
-        }
-    const [c1, c2] = bezierControlPoints(from, end, routed)
+    const [c1, c2] = bezierControlPoints(this.requirePen('to'), end, {
+      ...options,
+      bend: this.bend(options.bend),
+    })
     return this.apply('curveTo', (p) => p.curveTo(c1, c2, end))
   }
 
   /** Horizontal segment to x (TikZ `… -| (x,y)` horizontal leg). */
   horizontalTo(x: number): this {
-    const to = point(this.frame.point({ x, y: 0 }).x, this.requirePen('horizontalTo').y)
-    return this.apply('horizontalTo', (p) => p.lineTo(to))
+    return this.lineTo(x, this.requirePen('horizontalTo').y)
   }
 
   /** Vertical segment to y. */
   verticalTo(y: number): this {
-    const to = point(this.requirePen('verticalTo').x, this.frame.point({ x: 0, y }).y)
-    return this.apply('verticalTo', (p) => p.lineTo(to))
+    return this.lineTo(this.requirePen('verticalTo').x, y)
   }
 
   /** Relative segment (TikZ `++`). */
   lineBy(dx: number, dy: number): this {
-    const to = this.requirePen('lineBy').add(this.frame.vector(dx, dy))
-    return this.apply('lineBy', (p) => p.lineTo(to))
+    const p = this.requirePen('lineBy')
+    return this.lineTo(p.x + dx, p.y + dy)
   }
 
   /**
@@ -321,19 +316,13 @@ export class Pen {
     end: PenPoint
   ): this {
     const e = this.pt(end)
-    const f = this.frame
-    return this.apply('arcTo', (p) =>
-      p.arcTo(f.length(rx), f.length(ry), f.angle(rotation), largeArc, f.flipsY ? !sweep : sweep, e)
-    )
+    return this.apply('arcTo', (p) => p.arcTo(rx, ry, rotation, largeArc, sweep, e))
   }
 
   /** Circular endpoint arc — {@link arcTo} with `rx = ry = radius`. */
   circularArcTo(radius: number, largeArc: boolean, sweep: boolean, end: PenPoint): this {
     const e = this.pt(end)
-    const f = this.frame
-    return this.apply('circularArcTo', (p) =>
-      p.circularArcTo(f.length(radius), largeArc, f.flipsY ? !sweep : sweep, e)
-    )
+    return this.apply('circularArcTo', (p) => p.circularArcTo(radius, largeArc, sweep, e))
   }
 
   /** Smooth curve through an intermediate point (TikZ `..` looseness). */
@@ -346,7 +335,7 @@ export class Pen {
   /** Bent curve — TikZ `bend left=<angle>` / `bend right=<angle>`. */
   bendTo(end: PenPoint, angle: number): this {
     const e = this.pt(end)
-    return this.apply('bendTo', (p) => p.bendTo(e, angle))
+    return this.apply('bendTo', (p) => p.to(e, { bend: this.bend(angle) }))
   }
 
   /**
@@ -383,8 +372,8 @@ export class Pen {
   circle(options: PenCircleOptions): this
   circle(a: number | PenCircleOptions): this {
     const o = typeof a === 'number' ? { radius: a } : a
-    const rx = this.frame.length(o.xRadius ?? o.radius ?? 1)
-    const ry = this.frame.length(o.yRadius ?? o.radius ?? 1)
+    const rx = o.xRadius ?? o.radius ?? 1
+    const ry = o.yRadius ?? o.radius ?? 1
     const c = this.requirePen('circle')
     return this.subpath(
       'circle',
@@ -416,21 +405,17 @@ export class Pen {
   arc(a: PenArcOptions | number, b?: number, c?: number): this {
     const o: PenArcOptions = typeof a === 'number' ? { start: a, end: b, radius: c } : a
     const from = this.requirePen('arc')
-    const f = this.frame
-    const rx = f.length(o.xRadius ?? o.radius ?? 1)
-    const ry = f.length(o.yRadius ?? o.radius ?? 1)
-    const start = o.start ?? 0
-    const end = o.end ?? (o.delta !== undefined ? start + o.delta : start + 90)
-    // Screen angles from here on.
-    const s = f.angle(start)
-    const e = f.angle(end)
+    const rx = o.xRadius ?? o.radius ?? 1
+    const ry = o.yRadius ?? o.radius ?? 1
+    const s = o.start ?? 0
+    const e = o.end ?? s + (o.delta ?? 90)
     const turn = e - s
     const sr = degToRad(s)
     const snap = (v: number) => Math.round(v * 1e9) / 1e9 // cos(90°) is 6e-17, not 0
     const center = { x: from.x - rx * Math.cos(sr), y: from.y - ry * Math.sin(sr) }
     const at = (angle: number) =>
       point(snap(center.x + rx * Math.cos(degToRad(angle))), snap(center.y + ry * Math.sin(degToRad(angle))))
-    const sweep = turn > 0 // increasing screen angle is clockwise = SVG sweep 1
+    const sweep = turn > 0
     // SVG draws nothing for an arc that ends where it starts: one that
     // comes (nearly) all the way round is drawn as half-turns.
     const pieces = Math.abs(turn) < 359 ? 1 : Math.ceil(Math.abs(turn) / 180 - 1e-9)
@@ -442,9 +427,10 @@ export class Pen {
   }
 
   /**
-   * TikZ `grid[step] (corner)`: grid lines every `step` coordinate
-   * units over the box between the pen position and `corner`. The pen
-   * moves to `corner`.
+   * TikZ `grid[step] (corner)`: grid lines at the multiples of `step`
+   * inside the box between the pen position and `corner`, so they run
+   * through the origin wherever the box starts. The pen moves to
+   * `corner`.
    */
   grid(corner: PenPoint, options?: PenGridOptions): this
   grid(x: number, y: number, options?: PenGridOptions): this
@@ -452,20 +438,18 @@ export class Pen {
     const from = this.requirePen('grid')
     const o = (typeof a === 'number' ? c : (b as PenGridOptions | undefined)) ?? {}
     const to = typeof a === 'number' ? this.pt(a, typeof b === 'number' ? b : 0) : this.pt(a as PenPoint)
-    const f = this.frame
-    const xs = f.length(o.xstep ?? o.step ?? 1)
-    const ys = f.length(o.ystep ?? o.step ?? 1)
+    const xs = o.xstep ?? o.step ?? 1
+    const ys = o.ystep ?? o.step ?? 1
     const x0 = Math.min(from.x, to.x)
     const x1 = Math.max(from.x, to.x)
     const y0 = Math.min(from.y, to.y)
     const y1 = Math.max(from.y, to.y)
-    const eps = 1e-9
     return this.subpath(
       'grid',
       (p) => {
         let q = p
-        for (let x = x0; x <= x1 + eps; x += xs) q = q.moveTo({ x, y: y0 }).lineTo({ x, y: y1 })
-        for (let y = y0; y <= y1 + eps; y += ys) q = q.moveTo({ x: x0, y }).lineTo({ x: x1, y })
+        for (const x of multiples(xs, x0, x1)) q = q.moveTo({ x, y: y0 }).lineTo({ x, y: y1 })
+        for (const y of multiples(ys, y0, y1)) q = q.moveTo({ x: x0, y }).lineTo({ x: x1, y })
         return q.moveTo(to)
       },
       to
@@ -528,15 +512,11 @@ export class Pen {
       throw new JikzError('invalid-argument', 'pen.node(): needs a picture — create pens via pic.pen().')
     }
     const { pos, offset, dx, dy, ...rest } = options
-    let at: Point
-    if (pos !== undefined) {
-      if (!this.lastOp) {
-        throw new JikzError('invalid-argument', `pen.node(): 'pos' rides the segment just drawn — none yet.`)
-      }
-      at = pathLabelPoint(this.lastOp, { text: '', pos, offset: offset ?? 0 })
-    } else {
-      at = this.requirePen('node')
+    if (pos !== undefined && !this.lastOp) {
+      throw new JikzError('invalid-argument', `pen.node(): 'pos' rides the segment just drawn — none yet.`)
     }
+    let at = this.frame.point(this.requirePen('node'))
+    if (pos !== undefined) at = pathLabelPoint(this.drawn(), { text: '', pos, offset: offset ?? 0 })
     // `dx`/`dy`: a screen-px move after placement (TikZ `xshift`, `above=2pt` on a path node).
     if (dx || dy) at = at.add(dx ?? 0, dy ?? 0)
     // The host maps `at` through the frame; hand it a frame coordinate.
@@ -578,9 +558,7 @@ export class Pen {
         'pen.coordinate(): needs a picture — create pens via pic.pen().'
       )
     }
-    // The host maps `at` through the frame; hand it a frame coordinate
-    // (as `node` does) so a math-frame picture does not flip it twice.
-    this.host.coordinate(name, this.frame.unmap(at))
+    this.host.coordinate(name, at)
     return this
   }
 
@@ -638,9 +616,9 @@ export class Pen {
             `(needs a lineTo/close before it).`
         )
       }
-      at = pathLabelPoint(this.lastOp, label)
+      at = pathLabelPoint(this.drawn(), label)
     } else {
-      at = placeText(pen, text, {
+      at = placeText(this.frame.point(pen), text, {
         at: label.at,
         distance: label.distance,
         fontSize: label.style?.fontSize,
@@ -653,7 +631,7 @@ export class Pen {
       options: {
         style: label.style,
         ...(label.sloped && label.pos !== undefined && this.lastOp
-          ? { rotate: readableAngle(pathTangentAngle(this.lastOp, label.pos)) }
+          ? { rotate: readableAngle(pathTangentAngle(this.drawn(), label.pos)) }
           : {}),
       },
     })
@@ -677,7 +655,7 @@ export class Pen {
       const segs = run.builder.segments
       let end = segs.length
       while (end > 0 && segs[end - 1]!.type === 'M') end--
-      let obj = end === segs.length ? run.builder : new Path(segs.slice(0, end))
+      let obj = this.frame.path(end === segs.length ? run.builder : new Path(segs.slice(0, end)))
       // `shorten <` applies to the statement's first run, `shorten >` to its last.
       const trimStart = run === drawn[0] ? (shortenStart ?? 0) : 0
       const trimEnd = run === drawn[drawn.length - 1] ? (shortenEnd ?? 0) : 0
@@ -728,6 +706,17 @@ export class Pen {
     return this
   }
 
+  /** The operation just drawn, in screen px. */
+  private drawn(): Path {
+    return this.frame.path(this.lastOp!)
+  }
+
+  /** A bend to the left as seen: with y up, the other way in coordinates. */
+  private bend(angle: ToOptions['bend']): number {
+    const deg = angle === 'left' ? 30 : angle === 'right' ? -30 : (angle ?? 0)
+    return this.frame.flipsY ? -deg : deg
+  }
+
   private requirePen(verb: string): Point {
     if (!this.penPoint) {
       throw new JikzError('no-pen-position', `pen.${verb}(): no pen position yet — start with moveTo.`)
@@ -748,13 +737,12 @@ export class Pen {
           `pen: string coordinates ('${a}') need a picture — create pens via pic.pen().`
         )
       }
-      return this.host.point(a)
+      return this.host.resolve(a)
     }
     if (isRelative(a)) {
-      const from = this.requirePen('relative coordinate')
-      return from.add(this.frame.vector(a.dx, a.dy))
+      return this.requirePen('relative coordinate').add(a.dx, a.dy)
     }
-    return this.frame.point(typeof a === 'number' ? { x: a, y: b ?? 0 } : a)
+    return typeof a === 'number' ? point(a, b ?? 0) : point(a.x, a.y)
   }
 }
 
@@ -774,6 +762,13 @@ function mergeStyleSpec(
     ...(Array.isArray(base) ? base : [base]),
     ...(Array.isArray(over) ? over : [over]),
   ]
+}
+
+/** The multiples of `step` from `lo` to `hi`, both included; none for a step of 0. */
+function multiples(step: number, lo: number, hi: number): number[] {
+  const out: number[] = []
+  if (step > 0) for (let i = Math.ceil(lo / step - 1e-9); i * step <= hi + step * 1e-9; i++) out.push(i * step)
+  return out
 }
 
 /** Whether `to()` options request a curve (out/in/bend set). */

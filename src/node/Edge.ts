@@ -95,20 +95,17 @@ export type LoopDirection = 'above' | 'below' | 'left' | 'right'
  * (0° = east, clockwise, so 270° = north).
  *
  * These are TikZ's `loop <dir>` angles mapped across the convention
- * change. TikZ measures counter-clockwise in y-up space, and its `in`
- * names the direction *outward* from the target, where jikz's `in`
- * names the direction of travel *into* it — so a TikZ angle θ becomes
- * `360 − θ` for `out`, and `(360 − θ) + 180` for `in`. TikZ's
- * `loop above` (out=60, in=120) is therefore out=300, in=60 here.
+ * change: a TikZ angle θ, counter-clockwise in y-up space, is `360 − θ`
+ * here. `out` and `in` mirror each other about the named side.
  *
  * The result places both bezier control points on the named side, which
  * is what makes the loop bulge there.
  */
 export const LOOP_ANGLES: Record<LoopDirection, { out: number; in: number }> = {
-  above: { out: 300, in: 60 },
-  below: { out: 120, in: 240 },
-  left: { out: 210, in: 330 },
-  right: { out: 30, in: 150 },
+  above: { out: 300, in: 240 },
+  below: { out: 120, in: 60 },
+  left: { out: 210, in: 150 },
+  right: { out: 30, in: 330 },
 }
 
 /** Default direction for a self-edge that does not name one. */
@@ -185,10 +182,10 @@ export interface EdgeOptions {
   out?: number
 
   /**
-   * TikZ-style in angle: angle (degrees) at which the path arrives at
-   * the end point, naming the direction of travel **into** the node —
-   * so `in: 0` means "arrive heading east" (i.e. from the west side).
-   * Same screen convention as `out`. Overrides bendAngle if specified.
+   * TikZ-style in angle: the side (degrees) the path arrives on, seen
+   * from the end point — `in: 180` comes in from the west, `in: 270`
+   * from above. Same screen convention as `out`. Overrides bendAngle if
+   * specified.
    */
   in?: number
 
@@ -345,6 +342,9 @@ export class Edge {
   readonly kind = 'edge' as const
   readonly from: Point
   readonly to: Point
+  /** What the edge was drawn from and to: a node, or a point. */
+  readonly ends: readonly [PointLike | Anchorable, PointLike | Anchorable]
+  private readonly given: EdgeOptions
   readonly fromAnchor: EdgeAnchorSpec
   readonly toAnchor: EdgeAnchorSpec
   /** Name of the first tip at the start, or `'none'` — see {@link startTips}. */
@@ -379,6 +379,8 @@ export class Edge {
     options: EdgeOptions = {}
   ) {
     const opts = { ...DEFAULT_EDGE_OPTIONS, ...options }
+    this.ends = [from, to]
+    this.given = options
 
     // A self-edge has no chord to aim along, so the loop's out/in
     // angles have to be settled BEFORE the anchors are resolved — they
@@ -423,15 +425,14 @@ export class Edge {
     }
 
     // Resolve to point — 'auto' aims at the last bend point if any.
-    // On a self-edge it takes the boundary point the path comes back
-    // to: `in` is the direction of travel inward, so the anchor sits
-    // 180° round from it.
+    // On a self-edge it takes the boundary point on the side the path
+    // comes back on.
     if ('anchor' in to) {
       // It's an Anchorable (Node)
       this.toAnchor = opts.toAnchor
       this.to =
         selfEdge && opts.toAnchor === 'auto' && opts.in !== undefined
-          ? to.anchor(opts.in + 180)
+          ? to.anchor(opts.in)
           : this.resolveAnchor(to, lastBend ?? from, opts.toAnchor)
     } else {
       this.toAnchor = 'center'
@@ -465,6 +466,18 @@ export class Edge {
           ? shortenPath(routed, this.shortenStart, this.shortenEnd)
           : routed
     }
+  }
+
+  /**
+   * The same edge between other ends, with its options passed through
+   * `adjust` — how an edge follows nodes that have moved.
+   */
+  between(
+    from: PointLike | Anchorable,
+    to: PointLike | Anchorable,
+    adjust: (options: EdgeOptions) => EdgeOptions = (o) => o
+  ): Edge {
+    return new Edge(from, to, adjust(this.given))
   }
 
   /**
@@ -840,11 +853,12 @@ export function bentEdge(
 
 /**
  * TikZ-style "to" path with out/in angles
- * Creates a curved edge leaving at `out` angle and arriving at `in` angle
+ * Creates a curved edge leaving on the `out` side of the start and
+ * arriving on the `in` side of the end
  *
  * @example
- * // Curve leaving A heading up-right, arriving at B heading down-right
- * toEdge(A, B, 315, 45)
+ * // Curve leaving A to the upper right, arriving at B from the upper left
+ * toEdge(A, B, 315, 225)
  *
  * // Self-loop going out the top and back in from the right
  * toEdge(node, node, 270, 0, { looseness: 4 })

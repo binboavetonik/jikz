@@ -33,9 +33,9 @@ describe('bezierControlPoints', () => {
     // out: 90 = south (down) from the start
     expect(c1.x).toBeCloseTo(0, 5)
     expect(c1.y).toBeCloseTo(40, 0)
-    // in: 90 = arrives heading south, so the control point is 180° round = north (up) from the end
+    // in: 90 = arrives on the south side, so the control point is below the end
     expect(c2.x).toBeCloseTo(100, 5)
-    expect(c2.y).toBeCloseTo(-40, 0)
+    expect(c2.y).toBeCloseTo(40, 0)
   })
 
   it('out alone defaults in to the straight arrival direction', () => {
@@ -62,7 +62,7 @@ describe('bezierControlPoints', () => {
       inLooseness: 1,
     })
     expect(c1.y).toBeCloseTo(120, 0) // 100 * 3 * 0.4
-    expect(c2.y).toBeCloseTo(-40, 0) // 100 * 1 * 0.4
+    expect(c2.y).toBeCloseTo(40, 0) // 100 * 1 * 0.4
   })
 
   it('a zero-length chord uses a nominal length so loops open', () => {

@@ -23,7 +23,7 @@ TikZ-style path verbs on raw geometry. `filldraw` strokes and fills; `draw` stro
 
 ![A TikZ figure, line for line — the math frame](img/tikz-frame.svg)
 
-picture({ frame: 'math', unit: cm(1) }) takes TikZ's own numbers: y up, counter-clockwise angles, centimetres. The pen's TikZ operations do the rest — grid, circle, arc[start angle, end angle, radius], ++(0,-0.5) as rel(0, -0.5) — plus a pin, a sloped midway label, xcolor mixing (gray!40) and a sized Stealth tip. Compare the six \draw lines in the comment with the six statements.
+picture({ frame: 'math' }) takes TikZ's own numbers: y up, counter-clockwise angles, centimetres. The pen's TikZ operations do the rest — grid, circle, arc[start angle, end angle, radius], ++(0,-0.5) as rel(0, -0.5) — plus a pin, a sloped midway label, xcolor mixing (gray!40) and a sized Stealth tip. Compare the six \draw lines in the comment with the six statements.
 
 **Source:** [`examples/tikz-frame.ts`](../../examples/tikz-frame.ts)
 
@@ -552,7 +552,7 @@ The ML-slide staple: layered nodes from arrays, 24 dense inter-layer edges clipp
 
 ![Git branch graph](img/git-branch-graph.svg)
 
-main + feature branch with a merge: commit dots are Anchorable circles, fork and merge edges use out/in headings so the branch joins like railway tracks.
+main + feature branch with a merge: commit dots are Anchorable circles, fork and merge edges use out/in angles so the branch joins like railway tracks.
 
 **Source:** [`examples/git-branch-graph.ts`](../../examples/git-branch-graph.ts)
 
@@ -620,7 +620,7 @@ layered().cluster() groups nodes into a subgraph box, and clusters nest — name
 
 ![Scopes — group transform, style cascade, opacity](img/scope-groups.svg)
 
-One sub-assembly authored around its own origin and instantiated three times: each scope() shifts the whole group and cascades a stroke color onto every node, edge and shape inside it, while each item can still override a single key. Geometry inside a scope stays in the scope's own coordinates — the transform rides on a `<g>`, so strokes and arrow tips scale with it. Node names stay global to the picture, so the connecting edges are declared at picture level and resolve across scope boundaries. The strip at the bottom shows group opacity compositing a scope as one unit rather than per item.
+One sub-assembly authored around its own origin and instantiated three times: each scope() shifts the whole group and cascades a stroke color onto every node, edge and shape inside it, while each item can still override a single key. A scope's transform moves the coordinates inside it, as in TikZ — strokes, text and nodes keep their size (`canvas` would scale them too). Node names stay global to the picture, so the connecting edges are declared at picture level and resolve across scope boundaries. The strip at the bottom shows group opacity compositing a scope as one unit rather than per item.
 
 **Source:** [`examples/scope-groups.ts`](../../examples/scope-groups.ts)
 
@@ -728,7 +728,7 @@ Every shape the library ships, iterated from jikz's own allShapes set. Labels ar
 
 ![Edge routing — bends, out/in, loops](img/edge-routing.svg)
 
-bendAngle curves to the LEFT of travel when positive; out/in give absolute departure and arrival angles; a self-edge with looseness makes a loop.
+bendAngle curves to the LEFT of travel when positive; out/in name the side of each node the edge leaves and arrives on; a self-edge with looseness makes a loop.
 
 **Source:** [`examples/edge-routing.ts`](../../examples/edge-routing.ts)
 

@@ -76,7 +76,7 @@ pic.pen({ style: { stroke: '#0f172a', strokeWidth: 1.6 } })
 | restyle mid-statement `[red, thick]` | `.push({ style: { stroke: 'red' } })` — later segments compile to a new path |
 | `arc (0:90:1)` / `arc[start angle=0, end angle=90, radius=1]` | `.arc({ start: 0, end: 90, radius: 1 })` |
 | `rectangle (2,1)`, `circle (1)`, `ellipse (2 and 1)` | `.rectangle(2, 1)`, `.circle(1)`, `.ellipse(2, 1)` |
-| `grid[step=0.5] (3,2)` | `.grid(3, 2, { step: 0.5 })` |
+| `grid[step=0.5] (3,2)` | `.grid(3, 2, { step: 0.5 })` — lines on multiples of the step |
 | `parabola bend (1,2) (2,0)`, `sin (1,1)`, `cos (2,0)` | `.parabola(p, { bend })`, `.sin(p)`, `.cos(p)` |
 | `node[circle, draw] (n) {x}` on a path | `.node('n', { shape: 'circle', text: 'x' })` — a real node at the pen (or `pos`) |
 
@@ -135,9 +135,9 @@ included), so font size never causes collisions.
 | `node[midway, sloped]{x}` | `label: { text: 'x', sloped: true }` |
 | custom `to path` | `route: orthogonalRouter()`, `busRouter({ y })`, or your own `(from, to) => Path` |
 | `bend left=35` | `bendAngle: 35` (positive = left of travel) |
-| `out=45, in=135` | `out: 45, in: 135` (screen convention) |
+| `out=45, in=135` | the same in a `frame: 'math'` picture; `out: 315, in: 225` in the screen frame (negate both) |
 | `looseness=5` | `looseness: 5` |
-| self-loop `(C) edge[out=240,in=300,loop] ()` | `.edge('C', 'C', { out: 240, in: 300, looseness: 5 })` |
+| self-loop `(C) edge[out=240,in=300,loop] ()` | `.edge('C', 'C', { out: 120, in: 60, looseness: 5 })` in the screen frame |
 
 ## Styles
 

@@ -26,7 +26,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `xyz`, `canvas polar`, `node cs`, `intersection cs`, `tangent cs` | intersections via `intersect*()` functions; the rest have no analogue | 🟡 |
 | lengths `1cm`, `10pt` | `cm(1)`, `pt(10)`, `length('3mm')`; `picture({ unit: cm(1) })` for coordinates | ✅ |
 | colours `blue!30!white` | `color('blue!30!white')`, `mix(a, b, t)`, `defineColor`, the 19 xcolor names | ✅ |
-| y up, counter-clockwise, `A.90` = top | `picture({ frame: 'math', unit })` — mapped at insertion; geometry stays screen space, `resolve()` reads back in the frame | ✅ |
+| y up, counter-clockwise, `A.90` = top | `picture({ frame: 'math' })`, 1 unit = 1 cm unless `unit` says otherwise — mapped at insertion; geometry stays screen space, `resolve()` reads back in the frame | ✅ |
 
 ## Paths and the pen
 
@@ -55,7 +55,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | auto-size to text | omit `width`/`height` | ✅ |
 | `anchor=`, `at=` | `anchor`, `at` | ✅ |
 | `rotate=` | `rotate` | ✅ |
-| `transform shape` | a node's `rotate` always rotates the node, as TikZ; scope transforms rotate nodes too (TikZ needs `transform shape` for that); `rotateText: false` keeps text upright | 🟡 no way to keep nodes unrotated in a transformed scope |
+| `transform shape` | a scope's `transform` moves nodes and leaves their size and angle, as TikZ; `canvas` turns and scales them with everything else; a node's own `rotate` always turns it; `rotateText: false` keeps its text level | 🟡 |
 | `label=<angle>:<text>`, `label distance`, `every label` | `labels: [{ text, at, distance, style }]`, `labelDistance`, `every.text` | ✅ |
 | `pin=` (label with a connecting line) | `pins: [{ text, at, edge }]` | ✅ |
 | `text width`, `align`, `\\` line breaks | `textWidth` (wraps), `align`, `\n` | ✅ |
@@ -108,8 +108,8 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 
 | TikZ | jikz | |
 |---|---|---|
-| `\begin{scope}[style, shift, rotate, scale]` | `pic.scope({ style, every, transform, scale, opacity, clip }, s => …)` | ✅ |
-| `transform canvas` | `picture({ transform })` | ✅ |
+| `\begin{scope}[style, shift, rotate, scale]` | `pic.scope({ style, every, transform, scale, opacity, clip }, s => …)` — coordinates move, strokes and nodes keep their size | ✅ |
+| `transform canvas` | `pic.scope({ canvas }, s => …)`, or `picture({ transform })` for the whole drawing | ✅ |
 | `pgfonlayer`, `on background layer` | `SVGRenderer.defineLayers/onLayer` (renderer level only) | 🟡 |
 | `spy` scopes | `spy()` replays the picture's items through `ItemContainer.include()` | ✅ |
 | `local bounding box` | `pic.contentBounds()` for the whole picture | 🟡 |

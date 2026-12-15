@@ -88,6 +88,12 @@ export class TextPath {
     this.path = options.side === 'right' ? reversedGuide(path) : path
   }
 
+  /** The same text along the guide written in `frame` — see `Frame`. */
+  mapFrame(frame: { path(p: Path): Path }): TextPath {
+    // The guide is reversed already; the text keeps its size.
+    return new TextPath(frame.path(this.path), this.text, { ...this.options, side: 'left' })
+  }
+
   /** SVG path data of the guide (the renderer puts it in `<defs>`). */
   toSVGPath(): string {
     return this.path.toSVGPath()

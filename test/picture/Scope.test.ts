@@ -141,10 +141,10 @@ describe('Scope', () => {
     })
   })
 
-  describe('transform', () => {
+  describe('canvas', () => {
     it('wraps the scope in a transform group and leaves geometry local', () => {
       const svg = picture({ shapes: SHAPES })
-        .scope({ transform: Transform.translation(100, 0) }, (s) => {
+        .scope({ canvas: Transform.translation(100, 0) }, (s) => {
           s.draw(circle(point(20, 20), 10))
         })
         .toSVG({ width: 200, height: 60 })
@@ -155,8 +155,8 @@ describe('Scope', () => {
     it('composes nested transforms', () => {
       const b = recorder()
       picture({ shapes: SHAPES })
-        .scope({ transform: Transform.translation(100, 0) }, (outer) => {
-          outer.scope({ transform: Transform.translation(10, 5) }, (inner) => {
+        .scope({ canvas: Transform.translation(100, 0) }, (outer) => {
+          outer.scope({ canvas: Transform.translation(10, 5) }, (inner) => {
             inner.draw(circle(point(0, 0), 1))
           })
         })
@@ -166,11 +166,18 @@ describe('Scope', () => {
       expect(b.calls.at(-1)).toBe('end')
     })
 
-    it('accepts `scale` as sugar', () => {
-      const svg = picture({ shapes: SHAPES })
-        .scope({ scale: 2 }, (s) => s.draw(circle(point(10, 10), 5)))
-        .toSVG({ width: 60, height: 60 })
-      expect(svg).toContain('<g transform="matrix(2 0 0 2 0 0)">')
+    it('applies outside `transform`, in the coordinates the scope sits in', () => {
+      const b = recorder()
+      const pic = picture({ shapes: SHAPES })
+      pic.scope({ transform: Transform.translation(50, 0) }, (outer) => {
+        outer.scope({ canvas: Transform.scaling(2), transform: Transform.translation(10, 0) }, (s) => {
+          s.coordinate('P', point(1, 1))
+        })
+      })
+      // (1,1) → +10 → ×2 → +50: the canvas scales about the outer scope's origin.
+      expect(pic.resolve('P')).toEqual(point(72, 2))
+      pic.renderWith(b)
+      expect(b.calls[0]).toBe('begin:matrix(2 0 0 2 -50 0)')
     })
 
     it('emits group opacity, class and id', () => {
@@ -224,7 +231,7 @@ describe('Scope', () => {
     it('keeps a same-scope edge in local coordinates', () => {
       const b = recorder()
       const pic = picture({ shapes: SHAPES })
-      pic.scope({ transform: Transform.translation(100, 0) }, (s) => {
+      pic.scope({ canvas: Transform.translation(100, 0) }, (s) => {
         s.node('A', { at: point(0, 0), shape: SHAPES['circle'], width: 10, height: 10 })
           .node('B', { at: point(40, 0), shape: SHAPES['circle'], width: 10, height: 10 })
           .edge('A.center', 'B.center')
@@ -242,9 +249,9 @@ describe('Scope', () => {
       expect(e.edge.to.x).toBeCloseTo(40)
     })
 
-    it('resolves a cross-scope edge drawn at picture level', () => {
+    it.each(['transform', 'canvas'] as const)('resolves a cross-scope edge drawn at picture level (%s)', (key) => {
       const pic = picture({ shapes: SHAPES })
-        .scope({ transform: Transform.translation(100, 0) }, (s) => {
+        .scope({ [key]: Transform.translation(100, 0) }, (s) => {
           s.node('inner', { at: point(0, 0), shape: SHAPES['circle'], width: 10, height: 10 })
         })
         .node('outer', { at: point(0, 0), shape: SHAPES['circle'], width: 10, height: 10 })
@@ -256,11 +263,24 @@ describe('Scope', () => {
       expect(e.edge.to.x).toBeCloseTo(100)
     })
 
-    it('keeps boundary auto-resolution for a bare cross-scope name', () => {
+    it('reaches the facing side of a node in a turned canvas', () => {
+      const pic = picture({ shapes: SHAPES })
+        .scope({ canvas: Transform.translation(100, 0).rotate(90) }, (s) => {
+          s.node('inner', { at: point(0, 0), shape: SHAPES['rectangle'], width: 40, height: 20 })
+        })
+        .node('outer', { at: point(0, 0), shape: SHAPES['circle'], width: 20, height: 20 })
+        .edge('outer', 'inner')
+      const e = pic.items.find((i) => i.kind === 'edge') as { edge: { to: { x: number; y: number } } }
+      // 20 tall, turned a quarter: 10 px to its west side.
+      expect(e.edge.to.x).toBeCloseTo(90)
+      expect(e.edge.to.y).toBeCloseTo(0)
+    })
+
+    it.each(['transform', 'canvas'] as const)('keeps boundary auto-resolution for a bare cross-scope name (%s)', (key) => {
       // A bare name must stay Anchorable so the edge trims to the
       // boundary; wrapping it for the transform must not lose that.
       const pic = picture({ shapes: SHAPES })
-        .scope({ transform: Transform.translation(100, 0) }, (s) => {
+        .scope({ [key]: Transform.translation(100, 0) }, (s) => {
           s.node('inner', { at: point(0, 0), shape: SHAPES['circle'], width: 20, height: 20 })
         })
         .node('outer', { at: point(0, 0), shape: SHAPES['circle'], width: 20, height: 20 })
@@ -275,8 +295,8 @@ describe('Scope', () => {
   })
 
   describe('bounds and fit', () => {
-    it('folds scope transforms into contentBounds', () => {
-      const pic = picture({ shapes: SHAPES }).scope({ transform: Transform.translation(100, 0) }, (s) => {
+    it.each(['transform', 'canvas'] as const)('folds a scope %s into contentBounds', (key) => {
+      const pic = picture({ shapes: SHAPES }).scope({ [key]: Transform.translation(100, 0) }, (s) => {
         s.draw(circle(point(20, 20), 10))
       })
       const [minX, minY, maxX, maxY] = pic.contentBounds()!
@@ -317,11 +337,11 @@ describe('Scope', () => {
       expect(b.calls).toEqual(['bare'])
     })
 
-    it('throws rather than silently dropping a scope transform', () => {
+    it('throws rather than silently dropping a scope canvas', () => {
       const b = plain()
       expect(() =>
         picture({ shapes: SHAPES })
-          .scope({ transform: Transform.translation(10, 0) }, (s) =>
+          .scope({ canvas: Transform.translation(10, 0) }, (s) =>
             s.draw(circle(point(0, 0), 5))
           )
           .renderWith(b)
@@ -335,7 +355,7 @@ describe('Scope', () => {
         s.pen().moveTo(0, 0).lineTo(20, 20)
       })
       .toSVG({ width: 100, height: 60 })
-    expect(svg).toContain('<g transform="matrix(1 0 0 1 50 0)">')
+    expect(svg).toContain('M 50 0 L 70 20')
     expect(svg).toContain('#0f0')
   })
 
@@ -343,7 +363,7 @@ describe('Scope', () => {
     const b = recorder()
     picture({ shapes: SHAPES })
       .draw(line(point(0, 0), point(1, 1)))
-      .scope({ transform: Transform.translation(1, 0) }, (s) => s.draw(circle(point(0, 0), 1)))
+      .scope({ canvas: Transform.translation(1, 0) }, (s) => s.draw(circle(point(0, 0), 1)))
       .draw(line(point(2, 2), point(3, 3)))
       .renderWith(b)
     expect(b.calls).toEqual([

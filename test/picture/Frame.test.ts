@@ -10,7 +10,6 @@ import { circle } from '../../src/geometry/Circle'
 import { rect } from '../../src/geometry/Rectangle'
 import { arc } from '../../src/geometry/Arc'
 import { plot } from '../../src/geometry/Plot'
-import { parabola } from '../../src/geometry/Parabola'
 import { line } from '../../src/geometry/Line'
 import { Transform } from '../../src/core/Transform'
 import { basicShapes } from '../../src/geometry/shapes/basic'
@@ -94,7 +93,7 @@ describe('math frame', () => {
     expect(p.getNode('A')!.rotate).toBe(-90)
   })
 
-  it('draw verbs map shapes; unmappable ones say so', () => {
+  it('draw verbs map shapes; a renderable that cannot be mapped says so', () => {
     const p = pic()
       .draw(circle(point(1, 1), 0.5))
       .fill(rect(0, 0, 2, 1))
@@ -104,7 +103,8 @@ describe('math frame', () => {
     expect(svg).toMatch(/<rect[^>]*height="10"[^>]*width="20"[^>]*x="0" y="-10"/)
     // The quarter arc from (10,0) sweeps to the top (0,-10), counter-clockwise on screen.
     expect(svg).toMatch(/M 10 0 A 10 10 0 0 0 0 -10|M 10 0 A 10 10 0 0 0 [\d.e-]+ -10/)
-    expect(() => pic().draw(parabola(point(0, 0), 1))).toThrow(/cannot be mapped/)
+    const badge = { bounds: [0, 0, 1, 1] as [number, number, number, number], paint() {} }
+    expect(() => pic().draw(badge)).toThrow(/cannot be mapped/)
   })
 
   it('a plot is written in the frame: y up, in units', () => {

@@ -33,7 +33,7 @@ Tutorial 3 applies verbatim.
 
 ```ts
 pic.edge('A', 'B', { bendAngle: 35, label: 'bend left' })  // TikZ bend left=35
-pic.edge('B', 'C', { out: 315, in: 225 })                  // absolute depart/arrive angles
+pic.edge('B', 'C', { out: 315, in: 225 })                  // leaves up-right, comes in from up-left
 pic.edge('C', 'C', { loop: 'above' })                      // TikZ to[loop above]
 pic.edge('D', 'D')                                         // self-edge → loop above
 ```

@@ -74,6 +74,16 @@ describe('pen path operations', () => {
     expect(path.endsWith('M 20 10 L 30 10')).toBe(true)
   })
 
+  it('grid lines sit on multiples of the step, not on the corner', () => {
+    const pic = picture()
+    pic.pen().moveTo(-5, -5).grid(15, 5, { step: 10 })
+    const path = d(pic.toSVG({ width: 40, height: 20 }))[0]!
+    expect(path).toBe('M -5 -5 M 0 -5 L 0 5 M 10 -5 L 10 5 M -5 0 L 15 0')
+    const none = picture()
+    none.pen().moveTo(0, 0).grid(10, 10, { step: 0 })
+    expect(d(none.toSVG({ width: 10, height: 10 }))).toEqual([])
+  })
+
   it('parabola: vertex at the pen, or through a bend', () => {
     const pic = picture()
     pic.pen().moveTo(0, 0).parabola(point(20, 40))

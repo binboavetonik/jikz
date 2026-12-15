@@ -3,7 +3,7 @@ import { picture, circle, point, type Point } from 'jikz'
 // The git-graph every branching-model blog post draws: main across
 // the bottom, a feature branch that forks, gets two commits, and
 // merges back. Commit dots are Anchorable circles — merge edges use
-// out/in headings so the branch joins like railway tracks.
+// out/in angles so the branch joins like railway tracks.
 
 export default function render(container: HTMLElement) {
   const pic = picture()
@@ -30,7 +30,7 @@ export default function render(container: HTMLElement) {
   pic.edge(m3, m4, { arrowEnd: 'stealth', ...link })
   pic.edge(m2, f1, { arrowEnd: 'stealth', out: 315, in: 180, style: { stroke: '#7c3aed', strokeWidth: 1.5 } })
   pic.edge(f1, f2, { arrowEnd: 'stealth', style: { stroke: '#7c3aed', strokeWidth: 1.5 } })
-  pic.edge(f2, m3, { arrowEnd: 'stealth', out: 0, in: 45, style: { stroke: '#7c3aed', strokeWidth: 1.5 } })
+  pic.edge(f2, m3, { arrowEnd: 'stealth', out: 0, in: 225, style: { stroke: '#7c3aed', strokeWidth: 1.5 } })
 
   pic.text(C(40, 185), 'main', { style: { fontSize: 11 } })
   pic.text(C(210, 65), 'feature/login', { style: { fontSize: 11, fill: '#7c3aed' } })

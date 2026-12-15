@@ -16,9 +16,9 @@ export interface BezierRouteOptions {
    */
   out?: number
   /**
-   * Angle (degrees) at which the curve arrives at the end point, naming
-   * the direction of travel **into** the point — so `in: 0` means
-   * "arrive heading east" (from the west side).
+   * The side (degrees) the curve arrives on, seen from the end point —
+   * as in TikZ, so `in: 180` comes in from the west. `out: a, in: a`
+   * leaves and arrives on the same side.
    */
   in?: number
   /**
@@ -46,7 +46,8 @@ function ctrl(p: Point, dist: number, angle: number): Point {
  * Compute the two cubic-Bézier control points for a curved segment from
  * `from` to `to`, from TikZ-style `out`/`in`/`bend`/`looseness` options.
  *
- * - `out`/`in` give absolute departure/arrival angles.
+ * - `out`/`in` give the absolute angles the curve leaves the start and
+ *   the end point at, both seen from the point itself.
  * - `bend` gives a symmetric bend; positive bends LEFT of travel (TikZ
  *   `bend left`), which rotates the outgoing direction by −angle in the
  *   clockwise-positive screen convention.
@@ -75,7 +76,7 @@ export function bezierControlPoints(
 
   if (out !== undefined || inAngle !== undefined) {
     const outAng = out ?? baseAngle
-    const inAng = inAngle !== undefined ? inAngle + 180 : baseAngle + 180
+    const inAng = inAngle ?? baseAngle + 180
     return [ctrl(from, outDist, outAng), ctrl(to, inDist, inAng)]
   }
 

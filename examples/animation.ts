@@ -9,9 +9,9 @@ export default function render(container: HTMLElement) {
 
   // Expanding, fading radar rings — staggered by `begin`. SMIL scales
   // around the LOCAL origin, so each ring is drawn at (0,0) inside a
-  // scope that translates it to the radar center.
+  // scope whose canvas is moved to the radar center.
   for (const begin of ['0s', '0.7s', '1.4s']) {
-    pic.scope({ transform: Transform.translation(c.x, c.y) }, (s) => {
+    pic.scope({ canvas: Transform.translation(c.x, c.y) }, (s) => {
       s.draw(circle(point(0, 0), 6), {
         style: { stroke: '#0ea5e9', strokeWidth: 2, fill: 'none' },
         animate: [

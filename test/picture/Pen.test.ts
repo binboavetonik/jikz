@@ -114,8 +114,8 @@ describe('pen path geometry', () => {
     const pic = picture()
     pic.pen().moveTo(0, 0).to(point(100, 0), { out: 90, in: 90 })
     const svg = pic.toSVG({ width: 120, height: 80 })
-    // out: 90 = down from start → cp1 (0, 40); in: 90 = arrive heading south → cp2 (100, -40)
-    expect(svg).toMatch(/M 0 0 C [^ ]+ 40, [^ ]+ -40, 100 0/)
+    // out: 90 = down from start → cp1 (0, 40); in: 90 = arrive on the south side → cp2 (100, 40)
+    expect(svg).toMatch(/M 0 0 C [^ ]+ 40, [^ ]+ 40, 100 0/)
   })
 
   it('to() with bend left curves left of travel', () => {

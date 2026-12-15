@@ -59,7 +59,8 @@ describe('package is tree-shakeable', () => {
   it('picture() carries no shape catalogue — shapes are values now', async () => {
     const { bytes, code } = await bundle('picture, point')
     // The renderer core, without 33 shapes welded on by a global table.
-    expect(bytes, `bundle is ${bytes} bytes`).toBeLessThan(130_000)
+    // 135k since 0.11: scopes map geometry themselves (affine frames).
+    expect(bytes, `bundle is ${bytes} bytes`).toBeLessThan(135_000)
     expect(code).not.toContain('circle split')
   })
 

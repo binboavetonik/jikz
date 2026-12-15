@@ -278,13 +278,12 @@ describe('Edge', () => {
     })
 
     it('in angle sets direction arriving at end point', () => {
-      // in=90 means the path arrives moving upward (coming from below)
-      // So the control point is placed in the opposite direction (below the end point)
+      // in=90 means the path arrives on the south side, as TikZ's `in`
+      // names the side of the target (90 is down on screen)
       const e = edge(point(0, 0), point(100, 0), { out: 90, in: 90 })
       const [, cp2] = e.controlPoints
 
-      // Control point should be below end point (in + 180 = 270 = downward)
-      expect(cp2.y).toBeLessThan(0)
+      expect(cp2.y).toBeGreaterThan(0)
     })
 
     it('specifying out/in automatically uses bezier routing', () => {
@@ -380,10 +379,10 @@ describe('Edge', () => {
     // (0° = east, clockwise). Both control points must land on the named
     // side — that is what makes the loop bulge there.
     it.each([
-      ['above', 300, 60],
-      ['below', 120, 240],
-      ['left', 210, 330],
-      ['right', 30, 150],
+      ['above', 300, 240],
+      ['below', 120, 60],
+      ['left', 210, 150],
+      ['right', 30, 330],
     ] as const)('loop %s uses out=%i, in=%i', (dir, out, inAngle) => {
       const e = loopEdge(A, dir)
       expect(e.outAngle).toBe(out)

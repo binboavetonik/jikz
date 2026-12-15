@@ -55,9 +55,9 @@ export default function render(container: HTMLElement) {
   pic.edge(c4L, nf3L, { arrowEnd: 'stealth', ...link })
   pic.edge(nf6, c4R, { arrowEnd: 'stealth', ...link })
   pic.edge(c4R, d5R, { arrowEnd: 'stealth', ...link })
-  // the merge — out/in headings make the histories join like rail tracks
-  pic.edge(nf3L, qgd, { arrowEnd: 'stealth', out: 45, in: 45, style: { stroke: '#d97706', strokeWidth: 1.5 } })
-  pic.edge(d5R, qgd, { arrowEnd: 'stealth', out: 135, in: 135, style: { stroke: '#d97706', strokeWidth: 1.5 } })
+  // the merge — out/in sides make the histories join like rail tracks
+  pic.edge(nf3L, qgd, { arrowEnd: 'stealth', out: 45, in: 225, style: { stroke: '#d97706', strokeWidth: 1.5 } })
+  pic.edge(d5R, qgd, { arrowEnd: 'stealth', out: 135, in: 315, style: { stroke: '#d97706', strokeWidth: 1.5 } })
   pic.edge(qgd, bg5, { arrowEnd: 'stealth', ...link })
 
   pic.mount(container, { fit: true, padding: 10 })

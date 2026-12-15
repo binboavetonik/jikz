@@ -34,7 +34,8 @@ import { Line } from '../geometry/Line'
 import { pathTangentAngle } from '../text/shapeLabels'
 import type { SVGAnimation } from '../render/Renderer'
 import { calculateRelativePosition, type PositionDirection } from '../node/Positioning'
-import { screen, type Frame } from './Frame'
+import { Frame, screen } from './Frame'
+import { path } from '../path/Path'
 
 /**
  * Options for {@link ItemContainer.text} — `\node at (p) {text}`
@@ -325,22 +326,28 @@ export interface ScopeOptions {
   /** Kind-scoped defaults for this scope — see {@link EveryOptions}. */
   every?: EveryOptions
   /**
-   * Transform applied to the whole scope, written in the picture's
-   * frame: in a `frame: 'math'` picture a translation is in coordinate
-   * units, y up, and a rotation turns counter-clockwise. Geometry
-   * inside stays in the scope's own coordinates; the backend wraps it
-   * in a transform group, so strokes and arrow tips scale with it.
+   * Moves, turns or scales the coordinates inside — TikZ's `shift`,
+   * `rotate` and `scale` on a scope. Positions and shapes follow it;
+   * stroke widths, arrow tips, text and nodes keep their size, and
+   * text and nodes stay upright. Written in the coordinates the scope
+   * sits in: in a `frame: 'math'` picture a translation is in units, y
+   * up, and a rotation turns counter-clockwise.
    */
   transform?: Transform
   /** Uniform scale — sugar for `transform: Transform.scaling(s)`. */
   scale?: number
+  /**
+   * Transforms the finished drawing of the scope instead — TikZ's
+   * `transform canvas` — so strokes, arrow tips, text and nodes turn
+   * and scale too. The backend wraps the scope in a transform group.
+   * Written like `transform`, and applied outside it.
+   */
+  canvas?: Transform
   /** Group opacity: composites the scope as a unit, not per item. */
   opacity?: number
   /**
    * Clip everything in the scope to this region, given in the scope's
-   * own coordinates and the picture's frame (a transformed scope's
-   * clip travels with it, as SVG applies a group's `clip-path` inside
-   * its transform).
+   * own coordinates (a transformed scope's clip travels with it).
    */
   clip?: ClipSpec
   /** TikZ `scope fading`: fade the whole scope as one. */
@@ -375,12 +382,10 @@ export interface ContainerRoot {
   knownNames(): string
   /** The shape set string shape names resolve against, if any. */
   shapeSet(): ShapeSet | undefined
-  /** The coordinate frame statements are written in. */
-  readonly frame: Frame
   /** Flatten a style spec, picture-local names first. */
-  resolveStyles(spec: StyleSpec | undefined): Partial<RenderStyle>[]
+  resolveStyles(spec: StyleSpec | undefined, frame?: Frame): Partial<RenderStyle>[]
   /** Resolve the names inside an `every` block. */
-  resolveEvery(every: EveryOptions): EveryOptions
+  resolveEvery(every: EveryOptions, frame?: Frame): EveryOptions
 }
 
 /**
@@ -399,12 +404,34 @@ export class TransformedAnchorable implements Anchorable {
   ) {}
 
   anchor(spec: AnchorSpec): Point {
-    return this.transform.apply(this.inner.anchor(spec))
+    // An angle is a direction out here; find it in the inner space.
+    const own =
+      typeof spec === 'number' ? new Frame('screen', 1, this.transform.inverse()).angle(spec) : spec
+    return this.transform.apply(this.inner.anchor(own))
   }
 
   get center(): Point {
     return this.transform.apply(this.inner.center)
   }
+}
+
+/** An edge's options, written in `frame`, as screen angles and px. */
+function framedEdge(frame: Frame, o: EdgeOptions): EdgeOptions {
+  if (frame.identity) return o
+  const anchor = (a: EdgeOptions['fromAnchor']) => (a === undefined || a === 'auto' ? a : frame.anchor(a))
+  const out: EdgeOptions = { ...o }
+  if (o.out !== undefined) out.out = frame.angle(o.out)
+  if (o.in !== undefined) out.in = frame.angle(o.in)
+  if (o.bendAngle !== undefined) out.bendAngle = frame.bend(o.bendAngle)
+  if (o.fromAnchor !== undefined) out.fromAnchor = anchor(o.fromAnchor)
+  if (o.toAnchor !== undefined) out.toAnchor = anchor(o.toAnchor)
+  if (o.bendPoints) out.bendPoints = o.bendPoints.map((b) => frame.point(b))
+  if ((o.routing === 'horizontal-vertical' || o.routing === 'vertical-horizontal') && !frame.upright && !o.route) {
+    // The corner is square to the frame's axes, not the screen's.
+    const first = o.routing === 'horizontal-vertical' ? 'hvTo' : 'vhTo'
+    out.route = (from, to) => frame.path(path().moveTo(frame.unmap(from))[first](frame.unmap(to)))
+  }
+  return out
 }
 
 /** Compose an optional transform with an optional scale, TikZ order. */
@@ -494,10 +521,11 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
   /** `every` defaults from the root down to (and including) this container. */
   protected abstract get inheritedEvery(): readonly EveryOptions[]
 
-  /** The frame this container's statements are written in (the picture's). */
-  get frame(): Frame {
-    return this.registry.frame
-  }
+  /**
+   * The frame this container's statements are written in: the
+   * picture's, moved by the `transform` of every scope around.
+   */
+  abstract get frame(): Frame
 
   /**
    * A coordinate written in this picture's frame, or a name
@@ -564,25 +592,20 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
 
   /** A scope nested in this container, not yet added to the item list. */
   private makeScope(options: ScopeOptions): Scope<S> {
-    const written = composeTransform(options.transform, options.scale)
-    const local = written && this.frame.transform(written)
-    const accumulated =
-      local && this.ownTransform
-        ? this.ownTransform.compose(local)
-        : (local ?? this.ownTransform)
+    const moved = composeTransform(options.transform, options.scale)
+    const frame = moved ? this.frame.within(moved) : this.frame
+    const canvas = options.canvas && this.frame.transform(options.canvas)
+    const { opacity, clip, fading, className, id } = options
     return new Scope<S>(
       this.registry,
-      accumulated,
-      [...this.inheritedStyles, ...this.registry.resolveStyles(options.style)],
+      frame,
+      canvas && this.ownTransform ? this.ownTransform.compose(canvas) : (canvas ?? this.ownTransform),
+      [...this.inheritedStyles, ...this.registry.resolveStyles(options.style, frame)],
       options.every
-        ? [...this.inheritedEvery, this.registry.resolveEvery(options.every)]
+        ? [...this.inheritedEvery, this.registry.resolveEvery(options.every, frame)]
         : this.inheritedEvery,
-      {
-        ...options,
-        transform: local,
-        scale: undefined,
-        ...(options.clip ? { clip: this.frame.clip(options.clip) } : {}),
-      }
+      options,
+      { transform: canvas, opacity, clip: clip && frame.clip(clip), fading, className, id }
     )
   }
 
@@ -627,7 +650,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
       : {
           ...nodeOpts,
           ...(nodeOpts.at ? { at: frame.point(nodeOpts.at) } : {}),
-          ...(nodeOpts.rotate !== undefined ? { rotate: frame.angle(nodeOpts.rotate) } : {}),
+          ...(nodeOpts.rotate !== undefined ? { rotate: frame.spin(nodeOpts.rotate) } : {}),
           ...(nodeOpts.anchor !== undefined ? { anchor: frame.anchor(nodeOpts.anchor) } : {}),
           ...(nodeOpts.labels
             ? { labels: nodeOpts.labels.map((l) => (l.at === undefined ? l : { ...l, at: frame.anchor(l.at) })) }
@@ -708,7 +731,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
           kind: 'bare',
           obj: new Line(border, end),
           mode: 'draw',
-          options: { style: [DEFAULT_PIN_EDGE_STYLE, ...this.registry.resolveStyles(raw.edge)] },
+          options: { style: [DEFAULT_PIN_EDGE_STYLE, ...this.registry.resolveStyles(raw.edge, this.frame)] },
         })
       }
       this.itemList.push({ kind: 'text', at, text: pin.text, options: { style: pin.style } })
@@ -722,6 +745,10 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
    * under it, so `edge('CEO', 'CTO')`, `'CEO.south'` and `resolve()`
    * work on them exactly as on nodes declared with {@link node};
    * unnamed nodes just paint. Duplicate names throw, as everywhere.
+   *
+   * They are built in px, so a `frame: 'math'` picture takes them as
+   * they are. A scope's `transform` moves the nodes, which keep their
+   * size, and the edges follow.
    *
    * ```ts
    * const org = tree({ at: point(220, 35) }).root('CEO').child('CTO').build()
@@ -739,7 +766,9 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     const list: readonly (Node | Edge)[] = isItemList(items)
       ? items
       : [...(items.edges ?? []), ...(items.nodes ?? [])]
-    for (const item of list) {
+    const place = this.placer()
+    for (const built of list) {
+      const item = place(built)
       if (item.kind === 'node') {
         if (item.name) {
           if (this.registry.hasName(item.name)) {
@@ -778,24 +807,31 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     const fromEnd = this.resolveEndpoint(from)
     const toEnd = this.resolveEndpoint(to)
     const { rest, render } = splitRender(options)
-    const frame = this.frame
-    const framed: EdgeOptions = frame.identity
-      ? rest
-      : {
-          ...rest,
-          ...(rest.out !== undefined ? { out: frame.angle(rest.out) } : {}),
-          ...(rest.in !== undefined ? { in: frame.angle(rest.in) } : {}),
-          ...(rest.fromAnchor !== undefined && rest.fromAnchor !== 'auto'
-            ? { fromAnchor: frame.anchor(rest.fromAnchor) }
-            : {}),
-          ...(rest.toAnchor !== undefined && rest.toAnchor !== 'auto'
-            ? { toAnchor: frame.anchor(rest.toAnchor) }
-            : {}),
-          ...(rest.bendPoints ? { bendPoints: rest.bendPoints.map((b) => frame.point(b)) } : {}),
-        }
-    const e = new Edge(fromEnd, toEnd, framed)
+    const e = new Edge(fromEnd, toEnd, framedEdge(this.frame, rest))
     this.itemList.push({ kind: 'edge', edge: e, options: render })
     return this
+  }
+
+  /**
+   * Puts nodes and edges built in px where the transforms of the
+   * scopes around send them. One placer moves a node once, so edges
+   * stay attached to the copy that is drawn.
+   */
+  private placer(): (item: Node | Edge) => Node | Edge {
+    const { px } = this.frame
+    if (px.identity) return (item) => item
+    const moved = new Map<unknown, Node>()
+    const move = (n: Node): Node => {
+      const m = moved.get(n) ?? n.moveTo(px.point(n.center))
+      moved.set(n, m)
+      return m
+    }
+    const end = (e: PointLike | Anchorable): PointLike | Anchorable =>
+      e instanceof Node ? move(e) : 'anchor' in e ? new TransformedAnchorable(e, px.moved) : px.point(e)
+    return (item) =>
+      item.kind === 'node'
+        ? move(item)
+        : item.between(end(item.ends[0]), end(item.ends[1]), (o) => framedEdge(px, o))
   }
 
   /**
@@ -807,7 +843,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
   private bare(raw: Renderable, mode: PathMode, options?: DrawOptions): this {
     const { label, labels, pathPicture, useAsBoundingBox, ...renderOptions } = options ?? {}
     const frame = this.frame
-    const obj = frame.renderable(raw)
+    const obj = raw instanceof Node || raw instanceof Edge ? this.placer()(raw) : frame.renderable(raw)
     let inside: Scope<S> | undefined
     if (pathPicture) {
       if (typeof (obj as { toSVGPath?: unknown }).toSVGPath !== 'function') {
@@ -831,7 +867,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     const radius =
       obj instanceof Point
         ? pointMarkerRadius(
-            mergeStyles(...this.inheritedStyles, ...this.registry.resolveStyles(options?.style))
+            mergeStyles(...this.inheritedStyles, ...this.registry.resolveStyles(options?.style, frame))
               .strokeWidth
           )
         : 0
@@ -956,7 +992,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     const every = this.everyText()
     let merged = every ? { ...options, style: { ...every, ...options?.style } } : options
     if (merged?.at !== undefined) merged = { ...merged, at: this.frame.anchor(merged.at) }
-    if (merged?.rotate !== undefined) merged = { ...merged, rotate: this.frame.angle(merged.rotate) }
+    if (merged?.rotate !== undefined) merged = { ...merged, rotate: this.frame.spin(merged.rotate) }
     this.itemList.push({ kind: 'text', at: this.frame.point(at), text, options: merged })
     return this
   }
@@ -1057,6 +1093,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
  * transform and style chain.
  */
 export class Scope<S extends ShapeSet = {}> extends ItemContainer<S> {
+  readonly frame: Frame
   protected readonly registry: ContainerRoot
   protected readonly ownTransform: Transform | undefined
 
@@ -1070,13 +1107,18 @@ export class Scope<S extends ShapeSet = {}> extends ItemContainer<S> {
 
   constructor(
     root: ContainerRoot,
+    frame: Frame,
+    /** `canvas` transforms from the picture down to this scope, px. */
     accumulated: Transform | undefined,
     styles: readonly Partial<RenderStyle>[],
     every: readonly EveryOptions[],
-    /** This scope's own options; `transform` is local, not accumulated. */
-    readonly options: ScopeOptions
+    /** This scope's options, as written. */
+    readonly options: ScopeOptions,
+    /** The group properties the backend puts on the wrapping element, px. */
+    readonly groupOptions: GroupRenderOptions
   ) {
     super()
+    this.frame = frame
     this.registry = root
     this.ownTransform = accumulated
     this.inheritedStyles = styles
@@ -1093,21 +1135,9 @@ export class Scope<S extends ShapeSet = {}> extends ItemContainer<S> {
     return this.inheritedEvery
   }
 
-  /** The group properties the backend puts on the wrapping element. */
-  get groupOptions(): GroupRenderOptions {
-    return {
-      transform: this.options.transform,
-      opacity: this.options.opacity,
-      clip: this.options.clip,
-      fading: this.options.fading,
-      className: this.options.className,
-      id: this.options.id,
-    }
-  }
-
   /** Whether this scope needs a real group element in the output. */
   get needsGroup(): boolean {
-    const o = this.options
+    const o = this.groupOptions
     return Boolean(
       o.transform || o.opacity !== undefined || o.clip || o.fading || o.className || o.id
     )

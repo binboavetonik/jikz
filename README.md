@@ -11,11 +11,11 @@ model, not on a scene graph.
 - **Zero runtime dependencies.** Rendering is string-first through jikz's
   own `SVGBuilder`; KaTeX is an *optional* peer for math labels.
   Tree-shakeable: `import { point }` costs under 1 kB gzipped, a
-  `picture()` about 29 kB plus only the shape sets you hand it
+  `picture()` about 41 kB plus only the shape sets you hand it
   (`allShapes` adds 14 kB).
 - **Runs anywhere.** `toSVG()` works in Node, workers, and SSR with no
   DOM; `mount()` attaches a live tree in the browser.
-- **Write it in TikZ's frame.** `picture({ frame: 'math', unit: cm(1) })`
+- **Write it in TikZ's frame.** `picture({ frame: 'math' })`
   takes y-up, counter-clockwise coordinates in centimetres, and the pen
   speaks TikZ's path operations — `arc`, `rectangle`, `circle`, `grid`,
   `rel(dx, dy)` — so a `\draw` ports line for line.
@@ -170,7 +170,7 @@ pic.pen({ style: { stroke: '#0f172a', strokeWidth: 1.6 } })
 
 ## Conventions (read this once)
 
-Or skip them: `picture({ frame: 'math', unit: cm(1) })` writes the
+Or skip them: `picture({ frame: 'math' })` writes the
 picture in TikZ's frame (y up, counter-clockwise, `A.90` = top, one
 unit = 1 cm) and maps it to screen space at insertion. The rules below
 describe the default screen frame, and what every geometry object holds.

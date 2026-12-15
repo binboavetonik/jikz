@@ -89,7 +89,7 @@ const meta: DemoMeta[] = [
     id: "tikz-frame",
     category: "geometry-math",
     title: "A TikZ figure, line for line — the math frame",
-    description: "picture({ frame: 'math', unit: cm(1) }) takes TikZ's own numbers: y up, counter-clockwise angles, centimetres. The pen's TikZ operations do the rest — grid, circle, arc[start angle, end angle, radius], ++(0,-0.5) as rel(0, -0.5) — plus a pin, a sloped midway label, xcolor mixing (gray!40) and a sized Stealth tip. Compare the six \\draw lines in the comment with the six statements.",
+    description: "picture({ frame: 'math' }) takes TikZ's own numbers: y up, counter-clockwise angles, centimetres. The pen's TikZ operations do the rest — grid, circle, arc[start angle, end angle, radius], ++(0,-0.5) as rel(0, -0.5) — plus a pin, a sloped midway label, xcolor mixing (gray!40) and a sized Stealth tip. Compare the six \\draw lines in the comment with the six statements.",
   },
   {
     id: "points-tikz",
@@ -257,7 +257,7 @@ const meta: DemoMeta[] = [
     id: "edge-routing",
     category: "nodes-edges",
     title: "Edge routing — bends, out/in, loops",
-    description: "bendAngle curves to the LEFT of travel when positive; out/in give absolute departure and arrival angles; a self-edge with looseness makes a loop.",
+    description: "bendAngle curves to the LEFT of travel when positive; out/in name the side of each node the edge leaves and arrives on; a self-edge with looseness makes a loop.",
   },
   {
     id: "arrow-tips",
@@ -389,7 +389,7 @@ const meta: DemoMeta[] = [
     id: "scope-groups",
     category: "diagram-layout",
     title: "Scopes — group transform, style cascade, opacity",
-    description: "One sub-assembly authored around its own origin and instantiated three times: each scope() shifts the whole group and cascades a stroke color onto every node, edge and shape inside it, while each item can still override a single key. Geometry inside a scope stays in the scope's own coordinates \u2014 the transform rides on a `<g>`, so strokes and arrow tips scale with it. Node names stay global to the picture, so the connecting edges are declared at picture level and resolve across scope boundaries. The strip at the bottom shows group opacity compositing a scope as one unit rather than per item.",
+    description: "One sub-assembly authored around its own origin and instantiated three times: each scope() shifts the whole group and cascades a stroke color onto every node, edge and shape inside it, while each item can still override a single key. A scope's transform moves the coordinates inside it, as in TikZ \u2014 strokes, text and nodes keep their size (`canvas` would scale them too). Node names stay global to the picture, so the connecting edges are declared at picture level and resolve across scope boundaries. The strip at the bottom shows group opacity compositing a scope as one unit rather than per item.",
   },
   {
     id: "layout-layered",
@@ -551,7 +551,7 @@ const meta: DemoMeta[] = [
     id: "git-branch-graph",
     category: "cs-automata",
     title: "Git branch graph",
-    description: "main + feature branch with a merge: commit dots are Anchorable circles, fork and merge edges use out/in headings so the branch joins like railway tracks.",
+    description: "main + feature branch with a merge: commit dots are Anchorable circles, fork and merge edges use out/in angles so the branch joins like railway tracks.",
   },
   {
     id: "venn",

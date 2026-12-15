@@ -84,7 +84,7 @@ export function spy<S extends ShapeSet>(pic: ItemContainer<S>, options: SpyOptio
   pic.scope(
     {
       clip: screen(region),
-      transform: Transform.translation(options.in.x, options.in.y).scale(m).translate(-options.on.x, -options.on.y),
+      canvas: Transform.translation(options.in.x, options.in.y).scale(m).translate(-options.on.x, -options.on.y),
     },
     (inside) => {
       inside.include(snapshot)

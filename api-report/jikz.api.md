@@ -461,9 +461,8 @@ interface ContainerRoot
   hasName(name: string): boolean
   knownNames(): string
   shapeSet(): ShapeSet | undefined
-  readonly frame: Frame
-  resolveStyles(spec: StyleSpec | undefined): Partial<RenderStyle>[]
-  resolveEvery(every: EveryOptions): EveryOptions
+  resolveStyles(spec: StyleSpec | undefined, frame?: Frame): Partial<RenderStyle>[]
+  resolveEvery(every: EveryOptions, frame?: Frame): EveryOptions
 function createSVGBuilder(): SVGBuilder;
 function createSVGRenderer(draw: SVGBuilder, defaultStyle?: Partial<RenderStyle>): SVGRenderer;
 function crossOut(options?: CrossOutOptions): CrossOut;
@@ -627,6 +626,7 @@ class Edge
   readonly kind = 'edge' as const
   readonly from: Point
   readonly to: Point
+  readonly ends: readonly [ PointLike | Anchorable, PointLike | Anchorable ]
   readonly fromAnchor: EdgeAnchorSpec
   readonly toAnchor: EdgeAnchorSpec
   readonly arrowStart: ArrowTip
@@ -646,6 +646,7 @@ class Edge
   readonly labels: readonly Label[]
   readonly bendPoints: Point[]
   constructor(from: PointLike | Anchorable, to: PointLike | Anchorable, options: EdgeOptions = {})
+  between(from: PointLike | Anchorable, to: PointLike | Anchorable, adjust: (options: EdgeOptions) => EdgeOptions = (o) => o): Edge
   get start(): Point
   get end(): Point
   get length(): number
@@ -832,15 +833,20 @@ class Frame
   static readonly SCREEN = new Frame('screen', 1)
   readonly name: FrameName
   readonly unit: number
-  constructor(name: FrameName = "screen", unit = 1)
+  constructor(name: FrameName = "screen", unit = name === "math" ? cm(1) : 1, readonly moved: Transform = new Transform())
   static of(options: FrameOptions | undefined): Frame
+  within(t: Transform): Frame
+  get px(): Frame
   get flipsY(): boolean
   get identity(): boolean
+  get upright(): boolean
   point(p: PointLike): Point
   unmap(p: PointLike): Point
   vector(dx: number, dy: number): Point
   length(v: number): number
-  angle(a: number): number
+  angle(deg: number): number
+  spin(deg: number): number
+  bend(deg: number): number
   transform(t: Transform): Transform
   anchor(spec: AnchorSpec): AnchorSpec
   anchorString(anchor: string): string
@@ -997,7 +1003,7 @@ class ItemContainer<S extends ShapeSet = {}>
   protected abstract get ownTransform(): Transform | undefined
   protected abstract get inheritedStyles(): readonly Partial<RenderStyle>[]
   protected abstract get inheritedEvery(): readonly EveryOptions[]
-  get frame(): Frame
+  abstract get frame(): Frame
   point(p: PointLike | string): Point
   point(x: number, y: number): Point
   length(v: number): number
@@ -1225,6 +1231,7 @@ interface MagnifyingGlassOptions extends ShapeOptions
 class MarkedPath
   readonly kind = 'markedPath' as const
   constructor(readonly path: Path, readonly marks: readonly ResolvedPathMark[])
+  mapFrame(frame: { path(p: Path): Path; point(p: Point): Point; angle(deg: number): number; }): MarkedPath
   toSVGPath(): string
   get bounds(): [ number, number, number, number ]
   get length(): number
@@ -1590,7 +1597,7 @@ interface PenGridOptions
   ystep?: number
 interface PenHost
   coordinate(name: string, at: PointLike): unknown
-  point(spec: string): Point
+  resolve(spec: string): Point
   readonly frame?: Frame
   labelStyle?(label: Label): Label
   node?(name: string, options: Record<string, unknown>): unknown
@@ -1616,8 +1623,8 @@ class Picture<S extends ShapeSet = {}> extends ItemContainer<S> implements Conta
   lookupCoordinate(name: string): { at: Point; transform: Transform | undefined; } | undefined
   hasName(name: string): boolean
   knownNames(): string
-  resolveEvery(every: EveryOptions): EveryOptions
-  resolveStyles(spec: StyleSpec | undefined): Partial<RenderStyle>[]
+  resolveEvery(every: EveryOptions, frame?: Frame): EveryOptions
+  resolveStyles(spec: StyleSpec | undefined, frame: Frame = this.frame): Partial<RenderStyle>[]
   renderWith(renderer: PictureRenderer): this
   contentBounds(): [ number, number, number, number ] | undefined
   toSVG(viewBox?: PictureViewBox): string
@@ -2038,6 +2045,7 @@ function resolveArrowTipKind(arrowType: string): string;
 interface ResolvedPathMark
   point: Point
   angle: number
+  fixed?: boolean
   d: string
   filled: boolean
   strokeWidth?: number
@@ -2102,21 +2110,22 @@ interface RoundedRectangleOptions extends ShapeOptions
 function sawPath(p: Path, options: DecorationOptions = {}): Path;
 function sceneToScreen(container: ViewportSize, viewBox: ViewBoxRect, t: ViewTransform, px: number, py: number): Point | null;
 class Scope<S extends ShapeSet = {}> extends ItemContainer<S>
+  readonly frame: Frame
   protected readonly registry: ContainerRoot
   protected readonly ownTransform: Transform | undefined
   protected get shapes(): S | undefined
   protected readonly inheritedStyles: readonly Partial<RenderStyle>[]
   protected readonly inheritedEvery: readonly EveryOptions[]
-  constructor(root: ContainerRoot, accumulated: Transform | undefined, styles: readonly Partial<RenderStyle>[], every: readonly EveryOptions[], readonly options: ScopeOptions)
+  constructor(root: ContainerRoot, frame: Frame, accumulated: Transform | undefined, styles: readonly Partial<RenderStyle>[], every: readonly EveryOptions[], readonly options: ScopeOptions, readonly groupOptions: GroupRenderOptions)
   get styleChain(): readonly Partial<RenderStyle>[]
   get everyChain(): readonly EveryOptions[]
-  get groupOptions(): GroupRenderOptions
   get needsGroup(): boolean
 interface ScopeOptions
   style?: StyleSpec
   every?: EveryOptions
   transform?: Transform
   scale?: number
+  canvas?: Transform
   opacity?: number
   clip?: ClipSpec
   fading?: FadingSpec
@@ -2499,6 +2508,7 @@ class TextPath
   readonly kind = 'textPath' as const
   readonly path: Path
   constructor(path: Path, readonly text: string, readonly options: TextPathOptions = {})
+  mapFrame(frame: { path(p: Path): Path; }): TextPath
   toSVGPath(): string
   get bounds(): [ number, number, number, number ]
 interface TextPathOptions

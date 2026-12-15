@@ -1,4 +1,4 @@
-import { picture, point, polar, rel, cm, color, allShapes } from 'jikz'
+import { picture, point, polar, rel, color, allShapes } from 'jikz'
 
 // A TikZ figure ported line for line. The picture is written in TikZ's
 // frame — y up, counter-clockwise angles, one unit is a centimetre —
@@ -13,7 +13,7 @@ import { picture, point, polar, rel, cm, color, allShapes } from 'jikz'
 //   \draw[dashed] (P) -- ++(0,-0.5) node[midway, sloped, above] {$\sin\theta$};
 
 export default function render(container: HTMLElement) {
-  const pic = picture({ shapes: allShapes, frame: 'math', unit: cm(1) })
+  const pic = picture({ shapes: allShapes, frame: 'math' })
   const help = { stroke: color('gray!40'), strokeWidth: 0.5 }
   const P = polar(30, 1)
 

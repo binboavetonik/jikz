@@ -339,11 +339,11 @@ export class Picture<S extends ShapeSet = {}>
   }
 
   /** Resolve every name inside an `every` block against this picture's styles. */
-  resolveEvery(every: EveryOptions): EveryOptions {
+  resolveEvery(every: EveryOptions, frame?: Frame): EveryOptions {
     const out: EveryOptions = {}
-    if (every.node !== undefined) out.node = this.resolveStyles(every.node)
-    if (every.edge !== undefined) out.edge = this.resolveStyles(every.edge)
-    if (every.path !== undefined) out.path = this.resolveStyles(every.path)
+    if (every.node !== undefined) out.node = this.resolveStyles(every.node, frame)
+    if (every.edge !== undefined) out.edge = this.resolveStyles(every.edge, frame)
+    if (every.path !== undefined) out.path = this.resolveStyles(every.path, frame)
     if (every.text !== undefined) out.text = every.text
     return out
   }
@@ -351,10 +351,10 @@ export class Picture<S extends ShapeSet = {}>
   /**
    * Flatten a style spec, resolving names against this picture's own
    * `styles` first, then the registry and the built-in presets. A local
-   * recipe may itself name other styles (local or global).
+   * recipe may itself name other styles (local or global). A `clip`
+   * in it is written in `frame`, the one in force where it is used.
    */
-  resolveStyles(spec: StyleSpec | undefined): Partial<RenderStyle>[] {
-    const { frame } = this
+  resolveStyles(spec: StyleSpec | undefined, frame: Frame = this.frame): Partial<RenderStyle>[] {
     const styles = this.styleChain(spec)
     if (frame.identity) return styles
     return styles.map((s) => (s.clip ? { ...s, clip: frame.clip(s.clip) } : s))
@@ -399,7 +399,8 @@ export class Picture<S extends ShapeSet = {}>
     const cascade: Cascade = {
       styles: EMPTY_STYLES,
       every: this.inheritedEvery,
-      resolve: (spec) => this.resolveStyles(spec),
+      frame: this.frame,
+      resolve: (spec, frame) => this.resolveStyles(spec, frame),
     }
     for (const item of this.itemList) renderItem(renderer, item, cascade)
     return this
@@ -551,7 +552,8 @@ const EMPTY_EVERY: readonly EveryOptions[] = []
 interface Cascade {
   styles: readonly Partial<RenderStyle>[]
   every: readonly EveryOptions[]
-  resolve: (spec: StyleSpec | undefined) => Partial<RenderStyle>[]
+  frame: Frame
+  resolve: (spec: StyleSpec | undefined, frame: Frame) => Partial<RenderStyle>[]
 }
 
 /** The `every` entries for one kind, flattened outermost first. */
@@ -664,7 +666,7 @@ function actions(
 ): void {
   if (!list) return
   for (const action of list) {
-    renderer.render(outline, mergePathModeIn('path', { style: cascade.resolve(action) }, cascade.styles))
+    renderer.render(outline, mergePathModeIn('path', { style: cascade.resolve(action, cascade.frame) }, cascade.styles))
   }
 }
 
@@ -701,7 +703,7 @@ function renderScope(renderer: PictureRenderer, scope: Scope<any>, parent: Casca
     if (!renderer.beginGroup || !renderer.endGroup) {
       throw new JikzError('unsupported', 
         'Picture: this renderer cannot group, but a scope asks for ' +
-          'transform/clip/opacity/class/id. Implement beginGroup/endGroup ' +
+          'canvas/clip/opacity/class/id. Implement beginGroup/endGroup ' +
           'on the PictureRenderer, or restrict the scope to `style` (which ' +
           'needs no grouping).'
       )
@@ -711,6 +713,7 @@ function renderScope(renderer: PictureRenderer, scope: Scope<any>, parent: Casca
   const cascade: Cascade = {
     styles: scope.styleChain,
     every: scope.everyChain,
+    frame: scope.frame,
     resolve: parent.resolve,
   }
   for (const sub of scope.items) renderItem(renderer, sub, cascade)
@@ -746,7 +749,7 @@ function resolveOwn(
   cascade: Cascade
 ): RenderOptions | undefined {
   if (options?.style === undefined) return options
-  return { ...options, style: cascade.resolve(options.style) }
+  return { ...options, style: cascade.resolve(options.style, cascade.frame) }
 }
 
 /** Resolved render point for a text item (placement-aware). */
@@ -817,9 +820,9 @@ function growBounds(
   } else if (item.kind === 'pen') {
     for (const sub of item.pen.items()) growBounds(sub, grow, transform, onlyFlagged)
   } else if (item.kind === 'scope') {
-    const local = item.scope.options.transform
+    const local = item.scope.groupOptions.transform
     const next = local && transform ? transform.compose(local) : (local ?? transform)
-    const clipBounds = (item.scope.options.clip as { bounds?: readonly [number, number, number, number] } | undefined)?.bounds
+    const clipBounds = (item.scope.groupOptions.clip as { bounds?: readonly [number, number, number, number] } | undefined)?.bounds
     if (clipBounds) {
       // Nothing outside the clip paints: fit to the content ∩ clip.
       let sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity

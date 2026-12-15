@@ -30,9 +30,10 @@ itself.
 | option | effect |
 |---|---|
 | `style` | cascades onto nodes, edges and bare shapes inside |
-| `transform` / `scale` | wraps the group in a transform, written in the picture's frame |
+| `transform` / `scale` | moves, turns and scales the coordinates inside — TikZ `shift`, `rotate`, `scale` |
+| `canvas` | transforms the finished drawing of the scope — TikZ `transform canvas` |
 | `opacity` | composites the scope as one unit |
-| `clip` | clips everything in the scope, to a region in the picture's frame |
+| `clip` | clips everything in the scope, to a region in the scope's coordinates |
 | `className` / `id` | attributes on the group element |
 
 ### Style cascade
@@ -51,9 +52,24 @@ Two deliberate carve-outs:
 
 ### Coordinates
 
-Geometry inside a scope stays in the scope's own coordinates; the
-transform rides on the group, so strokes and arrow tips scale with it —
-the same rule as `Picture`'s canvas transform.
+`transform` and `scale` work on coordinates, as in TikZ: positions and
+shapes follow, while stroke widths, arrow tips, text and nodes keep
+their size, and text and nodes stay upright. Everything written inside
+is in the scope's own coordinates — points, radii, `out`/`in` angles,
+pen verbs, clips, `resolve()` — and scopes nest.
+
+```ts
+pic.scope({ transform: Transform.translation(120, 0).rotate(30).scale(2) }, (s) => {
+  s.draw(circle(point(0, 0), 10))              // radius 20, same stroke width
+   .node('A', { at: point(30, 0), text: 'A' }) // moved; upright, same size
+})
+```
+
+`canvas` transforms the drawing instead of the coordinates: the scope is
+wrapped in a transform group, so strokes, tips, text and nodes turn and
+scale too. The picture's own `transform`/`scale` is a canvas transform.
+Use `canvas` for a thumbnail, or around an object that paints itself and
+does not know how to map itself.
 
 Node names stay **global to the picture**, as in TikZ, and resolve into
 whichever container asks for them. So an edge declared at picture level
@@ -66,7 +82,7 @@ returns picture-space coordinates whatever scope `A` was declared in.
 The scope *style* cascade needs no renderer support — styles are folded
 into each item's options before dispatch, so a four-method
 `PictureRenderer` keeps working and simply sees a flat stream. A scope's
-visual group properties (transform, clip, opacity, class, id) do need
+visual group properties (canvas, clip, opacity, class, id) do need
 grouping: implement the optional `beginGroup`/`endGroup`, or the render
 throws rather than silently dropping them.
 
@@ -79,7 +95,7 @@ picture(options?: {
   every?: { node?, edge?, path?: StyleSpec; text?: TextStyle }   // every node / every edge / …
   arrowTips?: Record<string, ArrowTipDefinition>   // tips local to this picture
   frame?: 'screen' | 'math'   // the frame statements are written in (default screen)
-  unit?: number               // px per coordinate unit — cm(1) for TikZ's default
+  unit?: number               // px per coordinate unit — default 1, or cm(1) with frame: 'math'
   mathRenderer?: MathRenderer   // katexAdapter(katex) / mathjaxAdapter(MathJax)
   transform?: Transform   // canvas transform — maps the whole scene
   scale?: number          // uniform canvas scale (composes with transform)

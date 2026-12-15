@@ -15,7 +15,11 @@
 | `arcFromBulge(a, b, bulge)` drew the larger arc for a `bulge` below 1 | the arc that turns by 4·atan(bulge); `null` for 0 |
 | `pic.resolve('A')` gave screen px in a `frame: 'math'` picture | coordinates in the frame; `pic.point('A')` gives screen px |
 | a `frame: 'math'` scope's `transform` and `clip`, a `clip` style, `text({ rotate })` and `pen.label({ at: 90 })` were in screen px and angles | in the frame: units, y up, counter-clockwise |
-| `PenHost.resolve(name)` | `PenHost.point(name)`, screen px |
+| `in` was the direction of travel into the target: `out: 315, in: 45` | the side the path arrives on, seen from the target: `out: 315, in: 225`. Add 180° to every `in` — on edges, `toEdge`, `pen.to` and `bezierControlPoints`. `bendAngle` and `loop: 'above'` are unchanged |
+| `frame: 'math'` alone was 1px per unit | `cm(1)` per unit; write `unit: 1` for the old size |
+| `scope({ transform, scale })` scaled strokes, arrow tips, text and nodes too | it moves coordinates only; `scope({ canvas })` is the old behaviour (`scale: 2` → `canvas: Transform.scaling(2)`) |
+| `pen.position` was in screen px | in the coordinates the pen is written in |
+| `pen.grid()` drew lines from the box's corner | at multiples of `step`, so through the origin |
 
 ### Changed
 
@@ -29,6 +33,26 @@
   picture `coordinate('B', pic.resolve('A'))` mapped the point twice;
   now what you read is what you would write. The default frame is
   unchanged.
+- **`in` names the side the path arrives on**, as in TikZ, so TikZ's
+  `out=45, in=135` ports as it stands into a `frame: 'math'` picture.
+- **A math-frame unit is a centimetre** unless `unit` says otherwise.
+- **A scope's `transform` and `scale` move coordinates**, as TikZ's
+  `shift`, `rotate` and `scale` do. Strokes, arrow tips, text and nodes
+  keep their size and stay upright, and everything written inside —
+  points, radii, angles, pen verbs, clips, `resolve()` — is in the
+  scope's own coordinates. A circle in an unevenly scaled scope is an
+  ellipse. A layout handed to `add()` moves with its scope.
+- **The pen's `grid` is aligned to its `step`**, as TikZ's: a grid from
+  (−1.4, −1.4) has a line through the origin.
+
+### Added
+
+- `scope({ canvas })`, TikZ's `transform canvas`: transforms the
+  finished drawing of a scope, strokes and text included.
+- Conics, node shapes, marked paths and text along a path can be drawn
+  in a `frame: 'math'` picture and a transformed scope; they threw.
+- `edge.between(from, to)`: the same edge between other ends, and
+  `edge.ends`, what it was drawn from and to.
 
 ### Fixed
 
