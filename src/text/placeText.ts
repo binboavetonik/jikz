@@ -4,7 +4,7 @@ import type { PointLike } from '../core/types'
 import { parseAnchorSpec, isTextAnchor, type AnchorSpec } from '../core/Anchor'
 import { degToRad } from '../utils/math'
 import { measureText, type TextMeasureOptions, type TextMetrics } from './measureText'
-import { isLaTeX, extractLaTeX } from '../render/MathRenderer'
+import { labelBody } from '../render/MathRenderer'
 
 /**
  * Default gap between a reference (node boundary, shape anchor) and a
@@ -31,8 +31,7 @@ export function estimateLabelSize(
   text: string,
   options: TextMeasureOptions = {}
 ): TextMetrics {
-  const body = isLaTeX(text) ? extractLaTeX(text).tex : text
-  return measureText(body, options)
+  return measureText(labelBody(text), options)
 }
 
 /**

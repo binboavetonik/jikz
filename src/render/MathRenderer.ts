@@ -70,11 +70,16 @@ export interface MathRenderer {
    * measurement is unavailable — callers fall back to estimates.
    * Placement code (`placeText`, label gap math) uses this to make
    * `distance` exact for math labels.
+   *
+   * `depth` is how far the box reaches below the formula's baseline,
+   * px (negative when it ends above it). With it, a formula among text
+   * — the `_4` of `CuSO$_4$` — sits on the text's baseline; without it,
+   * the box is centred on the line.
    */
   measure?(
     tex: string,
     options?: MathRendererOptions & { fontSize?: number }
-  ): { width: number; height: number } | undefined
+  ): { width: number; height: number; depth?: number } | undefined
 }
 
 /**
@@ -187,12 +192,16 @@ export function mathjaxAdapter(mathjax: MathJaxLike): MathRenderer {
     }
     return svg
   }
-  /** The root tag's size in ex, or undefined when MathJax gave none. */
-  const sizeOf = (svg: string): { width: number; height: number } | undefined => {
+  /** The root tag's size and depth in ex, or undefined when MathJax gave none. */
+  const sizeOf = (svg: string): { width: number; height: number; depth?: number } | undefined => {
     const tag = /^<svg\b[^>]*>/.exec(svg)?.[0] ?? ''
     const w = /\swidth="([\d.]+)ex"/.exec(tag)
     const h = /\sheight="([\d.]+)ex"/.exec(tag)
-    return w && h ? { width: Number(w[1]), height: Number(h[1]) } : undefined
+    if (!w || !h) return undefined
+    // MathJax hangs the box below the text baseline by its depth:
+    // `style="vertical-align: -0.339ex"`, or a bare `0`.
+    const v = /vertical-align:\s*(-?[\d.]+)(?:ex)?\s*[;"]/.exec(tag)
+    return { width: Number(w[1]), height: Number(h[1]), ...(v ? { depth: 0 - Number(v[1]) } : {}) }
   }
   return {
     output: 'svg',
@@ -207,17 +216,22 @@ export function mathjaxAdapter(mathjax: MathJaxLike): MathRenderer {
       if (!ex) return undefined
       // One factor for both axes, so the aspect ratio survives.
       const px = (options?.fontSize ?? 14) * MATHJAX_EX_TO_EM
-      return { width: ex.width * px, height: ex.height * px }
+      return {
+        width: ex.width * px,
+        height: ex.height * px,
+        ...(ex.depth !== undefined ? { depth: ex.depth * px } : {}),
+      }
     },
   }
 }
 
 /**
- * Check if text contains LaTeX (inline math `$...$`, display math
- * `$$...$$`, or LaTeX commands like `\frac`).
+ * Whether a label has math in it: a formula between delimiters, or a
+ * bare TeX command like `\frac`. A `$` that opens no formula (see
+ * {@link splitLabelRuns}) is not math.
  */
 export function isLaTeX(text: string): boolean {
-  return /\$.*\$|\\[a-zA-Z]+/.test(text)
+  return splitLabelRuns(text).some((r) => r.kind === 'math')
 }
 
 /**
@@ -239,6 +253,129 @@ export function extractLaTeX(text: string): { tex: string; displayMode: boolean 
 
   // Raw LaTeX (no delimiters)
   return { tex: text, displayMode: false }
+}
+
+/** One run of a label: plain text, or a formula with its mode. */
+export type LabelRun = { kind: 'text'; text: string } | { kind: 'math'; tex: string; displayMode: boolean }
+
+/**
+ * Split a label into text and math runs: `CuSO$_4$` is the text
+ * `CuSO` then the formula `_4`; `time $t$ in s` is three runs. A
+ * label that is one formula (`$x^2$`, `$$\sum$$`, or raw TeX such as
+ * `\alpha`) is one math run; a label with no math is one text run.
+ *
+ * Labels carry prices as well as formulas, so a `$…$` inside a longer
+ * label is math only where it reads as math — Pandoc's rule: no space
+ * just inside either `$`, and no digit right after the closing one.
+ * `from $5 to $10` is text. `\$` is always a literal dollar sign, and
+ * a `$` with no partner is text.
+ */
+export function splitLabelRuns(text: string): LabelRun[] {
+  if (!/[$\\]/.test(text)) return [{ kind: 'text', text }]
+  const runs: LabelRun[] = []
+  let plain = ''
+  let i = 0
+  while (i < text.length) {
+    if (text.startsWith('\\$', i)) {
+      plain += '$'
+      i += 2
+      continue
+    }
+    const formula = text[i] === '$' ? formulaAt(text, i) : undefined
+    if (formula) {
+      if (plain) runs.push({ kind: 'text', text: plain })
+      plain = ''
+      runs.push(formula.run)
+      i = formula.end
+      continue
+    }
+    const n = text.startsWith('$$', i) ? 2 : 1
+    plain += text.slice(i, i + n)
+    i += n
+  }
+  // No formula between delimiters, but TeX commands: the whole thing is one.
+  if (runs.length === 0 && /\\[a-zA-Z]+/.test(text)) {
+    return [{ kind: 'math', tex: text, displayMode: false }]
+  }
+  if (plain || runs.length === 0) runs.push({ kind: 'text', text: plain })
+  return runs
+}
+
+/** The formula whose opening delimiter is at `start`, if there is one. */
+function formulaAt(text: string, start: number): { run: LabelRun; end: number } | undefined {
+  const displayMode = text.startsWith('$$', start)
+  const delimiter = displayMode ? '$$' : '$'
+  const from = start + delimiter.length
+  const close = closingDelimiter(text, from, delimiter)
+  if (close === -1) return undefined
+  const tex = text.slice(from, close)
+  const end = close + delimiter.length
+  if (tex.trim() === '') return undefined
+  // `$$…$$` never means money, and neither does a label delimited end to
+  // end (`$ x $`). Only a `$…$` among text has to look like math.
+  const whole = start === 0 && end === text.length
+  if (!displayMode && !whole && (/^\s|\s$|\n/.test(tex) || /^\d/.test(text.slice(end)))) {
+    return undefined
+  }
+  return { run: { kind: 'math', tex, displayMode }, end }
+}
+
+/**
+ * Index of the `delimiter` closing a formula whose body starts at
+ * `from`, or -1. Escapes are skipped, and so is anything in braces: the
+ * inner `$`s of `$\text{if $x$}$` belong to the `\text`.
+ */
+function closingDelimiter(text: string, from: number, delimiter: string): number {
+  let depth = 0
+  for (let i = from; i < text.length; i++) {
+    const c = text[i]
+    if (c === '\\') i++
+    else if (c === '{') depth++
+    else if (c === '}') depth = Math.max(0, depth - 1)
+    else if (depth === 0 && text.startsWith(delimiter, i)) return i
+  }
+  return -1
+}
+
+/** Whether a label has to be set as runs: it has math, but is not one formula. */
+export function isMixedLabel(text: string): boolean {
+  return splitLabelRuns(text).length > 1
+}
+
+/** A run as a label writes it, delimiters and all. */
+export function runSource(run: LabelRun): string {
+  if (run.kind === 'text') return run.text
+  return run.displayMode ? `$$${run.tex}$$` : `$${run.tex}$`
+}
+
+/**
+ * Runs with the math delimiters removed — what to measure when
+ * estimating the size of a label before anything renders it.
+ */
+export function runsBody(runs: readonly LabelRun[]): string {
+  return runs.map((r) => (r.kind === 'text' ? r.text : r.tex)).join('')
+}
+
+/** {@link runsBody} of a whole label. */
+export function labelBody(text: string): string {
+  return runsBody(splitLabelRuns(text))
+}
+
+/**
+ * The letters a formula sets, roughly: a command is one glyph, an
+ * operator name its letters, a relation has space around it, braces and
+ * script marks are nothing. For the width of a formula that no renderer
+ * has measured (KaTeX outside a browser), where the TeX source would be
+ * several times too wide: `\theta` is one letter, not six.
+ */
+export function formulaGlyphs(tex: string): string {
+  return tex
+    .replace(/\\(?:(?:text|math|operatorname)[a-zA-Z]*|(?:left|right|displaystyle|[bB]igg?[lr]?)(?![a-zA-Z]))/g, '')
+    .replace(/\\(?:[a-zA-Z]*arrow|to|leq?|geq?|neq?|in|approx|equiv|sim|times|cdot|pm|cap|cup|subset)(?![a-zA-Z])/g, '=')
+    .replace(/\\(a?(?:sin|cos|tan)|cot|sec|csc|log|ln|lim|max|min|exp|det)(?![a-zA-Z])/g, '$1')
+    .replace(/\\[a-zA-Z]+/g, 'x')
+    .replace(/\\.|[{}^_&\s]/g, '')
+    .replace(/[=<>+-]/g, ' $& ')
 }
 
 let defaultMathRenderer: MathRenderer | undefined

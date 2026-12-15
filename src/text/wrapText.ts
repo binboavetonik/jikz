@@ -9,21 +9,31 @@ export function wrapText(text: string, maxWidth: number, font: TextMeasureOption
   const out: string[] = []
   for (const paragraph of text.split('\n')) {
     const words = paragraph.split(/\s+/).filter((w) => w.length > 0)
-    if (words.length === 0) {
-      out.push('')
-      continue
+    let from = 0
+    for (const count of fillLines(words, maxWidth, font)) {
+      out.push(words.slice(from, from + count).join(' '))
+      from += count
     }
-    let line = ''
-    for (const word of words) {
-      const candidate = line ? `${line} ${word}` : word
-      if (line && measureText(candidate, font).width > maxWidth) {
-        out.push(line)
-        line = word
-      } else {
-        line = candidate
-      }
-    }
-    out.push(line)
   }
   return out
+}
+
+/** How many of `words` go on each line; one empty line when there are none. */
+export function fillLines(words: readonly string[], maxWidth: number, font: TextMeasureOptions): number[] {
+  const counts: number[] = []
+  let line = ''
+  let count = 0
+  for (const word of words) {
+    const candidate = count > 0 ? `${line} ${word}` : word
+    if (count > 0 && measureText(candidate, font).width > maxWidth) {
+      counts.push(count)
+      line = word
+      count = 1
+    } else {
+      line = candidate
+      count++
+    }
+  }
+  counts.push(count)
+  return counts
 }

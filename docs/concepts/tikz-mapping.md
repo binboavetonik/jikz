@@ -211,10 +211,10 @@ Results are plain `Point`s — draw them, label them, compute with them.
 
 ## Math in labels (`$...$`)
 
-Identical spelling: a label that is **wholly** math — `'$\\alpha$'`,
-`'$x^2$'` — renders through KaTeX. It is an optional peer dependency
-and `toSVG()` is synchronous, so jikz cannot import it for you; hand
-it to the picture:
+Identical spelling: `'$\\alpha$'`, `'$x^2$'`, and math among text —
+`'time $t$'`, `'CuSO$_4$'` — render through KaTeX. It is an optional
+peer dependency and `toSVG()` is synchronous, so jikz cannot import it
+for you; hand it to the picture:
 
 ```ts
 import katex from 'katex'
@@ -268,16 +268,21 @@ values because SVG offers exactly two ways to hold foreign content,
 and an `output` jikz does not recognise is treated as `'html'` rather
 than throwing — so an adapter can ship ahead of a jikz release.
 
+`measure` returns `{ width, height, depth? }` in px. `depth` is how far
+the box reaches below the formula's baseline; give it, and a formula
+among text sits on the text's baseline, as with `mathjaxAdapter`.
+Without it the box is centred on the line.
+
 One boundary worth knowing: `renderToString` is **synchronous**,
 because `toSVG()` is. An async engine — a server, a WASM module with
 async init — has to be pre-rendered into a lookup the adapter reads.
 
-**Known limitation: a label may not mix text and math.** `'CuSO$_{4}$'`
-renders its `$` as literal characters, because detection matches any
-string containing `$…$` while extraction only unwraps a string that is
-entirely math. Port `\node {time $t$}` as two labels, or as plain text
-without the delimiters, until this is fixed. Pinned by
-`test/render/RendererCollaborators.test.ts`.
+Two differences from TeX. A `$…$` among text has to look like math —
+no space just inside either `$`, no digit right after the closing one —
+so `'from $5 to $10'` is a price range, not a formula; `\$` is always a
+literal dollar sign. And outside the `$`s a label is plain text:
+`\textbf` and friends are not read. See [text &
+math](../reference/text.md).
 
 ## Angles, automata, ER, turtle
 

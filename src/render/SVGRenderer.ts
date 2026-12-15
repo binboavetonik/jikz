@@ -1,6 +1,8 @@
 import { JikzError, warn } from '../core/errors'
 import { Point } from '../core/Point'
-import { LINE_HEIGHT } from '../text/measureText'
+import { LINE_HEIGHT, measureText } from '../text/measureText'
+import { DEFAULT_LABEL_FONT_SIZE } from '../text/placeText'
+import { labelLines, measureFont } from '../text/labelLines'
 import { readableAngle } from '../text/Label'
 import type { Transform } from '../core/Transform'
 import { PANZOOM_VIEWPORT_CLASS } from './PanZoom'
@@ -81,6 +83,11 @@ import {
   resolveMathRenderer,
   isLaTeX,
   extractLaTeX,
+  isMixedLabel,
+  labelBody,
+  runsBody,
+  formulaGlyphs,
+  type LabelRun,
 } from './MathRenderer'
 import type { GroupRenderOptions, PictureRenderer } from '../picture/Picture'
 
@@ -106,6 +113,31 @@ function isShapeLike(obj: unknown): obj is Shape {
     typeof (obj as Shape).toSVGPath === 'function'
   )
 }
+
+/** How much of a width lies before its reference edge or middle. */
+const LINE_SHARE = { start: 0, left: 0, middle: 0.5, center: 0.5, end: 1, right: 1 } as const
+
+/** From the middle of a line of text down to its baseline, em — where `Node`'s `base` anchor puts it. */
+const BASELINE_EM = 0.3
+
+/**
+ * From a `dominant-baseline` down to the middle of the line it belongs
+ * to, em (typical sans-serif metrics). Absent: the block is centred.
+ */
+const BASELINE_TO_MIDDLE_EM: Readonly<Partial<Record<NonNullable<TextOptions['dominantBaseline']>, number>>> = {
+  auto: -BASELINE_EM,
+  alphabetic: -BASELINE_EM,
+  hanging: 0.4,
+}
+
+/**
+ * The size at which Times letters are as wide as KaTeX's, em: KaTeX
+ * sets a formula at 1.21 times the label's font size, in wider letters.
+ */
+const FORMULA_EM = 1.4
+
+/** Box for a formula whose size nobody knows, px; it overflows visibly. */
+const UNMEASURED_FORMULA = { width: 200, height: 50 } as const
 
 /** Make a CSS color safe for use inside an SVG id. */
 function colorKey(color: string): string {
@@ -880,17 +912,19 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
           : g
 
       // Check if text looks like LaTeX (contains $ or \)
-      if (this.isLaTeX(node.text)) {
+      if (isLaTeX(node.text)) {
         // Math answers to the same text style as plain text: the size
         // the node was measured with, and the ink — the text fill,
         // else the pen.
-        this.renderLaTeX(
-          node.text,
-          node.center,
-          textTarget,
-          { fontSize: textOpts.fontSize },
-          textOpts.fill ?? style.stroke ?? '#000'
-        )
+        const ink = textOpts.fill ?? style.stroke ?? '#000'
+        const { fontSize, fontFamily, fontWeight, fontStyle } = textOpts
+        if (isMixedLabel(node.text)) {
+          const lines = labelLines(node.text, measureFont(node.textStyle), node.textWidth)
+          const font = { fontSize, fontFamily, fontWeight, fontStyle }
+          this.renderRuns(lines, node.center, textTarget, font, ink, node.align)
+        } else {
+          this.renderLaTeX(node.text, node.center, textTarget, { fontSize }, ink)
+        }
       } else {
         const content = node.lines.join('\n')
         const el = textTarget.text(content).center(node.center.x, node.center.y).font(textStyleAttrs)
@@ -946,19 +980,23 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     for (const label of edge.labels) {
       const at = edge.labelPoint(label)
       const textOpts = { ...options?.textStyle, ...label.style }
-      if (this.isLaTeX(label.text)) {
-        this.renderLaTeX(
-          label.text,
-          at,
-          g,
-          { fontSize: textOpts.fontSize },
-          textOpts.fill ?? style.stroke ?? '#000'
-        )
+      const fontSize = textOpts.fontSize ?? DEFAULT_LABEL_FONT_SIZE
+      const slope = label.sloped ? readableAngle(edge.tangentAt(label.pos ?? 0.5)) : undefined
+      if (isLaTeX(label.text)) {
+        const ink = textOpts.fill ?? style.stroke ?? '#000'
+        const { fontFamily, fontWeight, fontStyle } = textOpts
+        if (isMixedLabel(label.text)) {
+          const font = { fontSize, fontFamily, fontWeight, fontStyle, rotate: slope }
+          this.renderRuns(labelLines(label.text), at, g, font, ink)
+        } else {
+          this.renderLaTeX(label.text, at, g, { fontSize, rotate: slope }, ink)
+        }
         continue
       }
+      const content = labelBody(label.text)
       const font: Record<string, unknown> = {
         'font-family': textOpts.fontFamily ?? 'sans-serif',
-        'font-size': textOpts.fontSize ?? 12,
+        'font-size': fontSize,
         'text-anchor': 'middle',
         'dominant-baseline': 'middle',
         fill: textOpts.fill ?? style.stroke ?? '#000',
@@ -967,11 +1005,9 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
       // would add a redundant attribute to every edge label ever drawn.
       if (textOpts.fontWeight !== undefined) font['font-weight'] = textOpts.fontWeight
       if (textOpts.fontStyle !== undefined) font['font-style'] = textOpts.fontStyle
-      const el = g.text(label.text).center(at.x, at.y).font(font)
-      if (label.sloped) {
-        el.attr({ transform: `rotate(${readableAngle(edge.tangentAt(label.pos ?? 0.5))} ${at.x} ${at.y})` })
-      }
-      el.lines(label.text, (font['font-size'] as number) * LINE_HEIGHT)
+      const el = g.text(content).center(at.x, at.y).font(font)
+      if (slope !== undefined) el.attr({ transform: `rotate(${slope} ${at.x} ${at.y})` })
+      el.lines(content, fontSize * LINE_HEIGHT)
     }
 
     return this.applyOptions(g, options)
@@ -985,18 +1021,15 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     const style = this.getStyle(options)
 
     // Check if it's LaTeX
-    if (this.isLaTeX(text)) {
-      return this.renderLaTeX(
-        text,
-        position,
-        this.getTarget(),
-        options,
-        this.ownStyle(options).fill ?? style.stroke ?? '#000'
-      )
+    if (isLaTeX(text)) {
+      const ink = this.ownStyle(options).fill ?? style.stroke ?? '#000'
+      if (isMixedLabel(text)) return this.renderRuns(labelLines(text), position, this.getTarget(), options, ink)
+      return this.renderLaTeX(text, position, this.getTarget(), options, ink)
     }
 
+    const content = labelBody(text)
     const el = this.getTarget()
-      .text(text)
+      .text(content)
       .move(position.x, position.y)
       .font({
         'font-family': options?.fontFamily ?? 'sans-serif',
@@ -1014,7 +1047,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
         'dominant-baseline': options?.dominantBaseline ?? 'auto',
         ...(options?.rotate ? { transform: `rotate(${options.rotate} ${position.x} ${position.y})` } : {}),
       })
-      .lines(text, (options?.fontSize ?? 14) * LINE_HEIGHT)
+      .lines(content, (options?.fontSize ?? 14) * LINE_HEIGHT)
 
     return this.applyOptions(el, options)
   }
@@ -1022,14 +1055,6 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   // ─────────────────────────────────────────────────────────────────────────────
   // LaTeX/KaTeX Rendering
   // ─────────────────────────────────────────────────────────────────────────────
-
-  private isLaTeX(text: string): boolean {
-    return isLaTeX(text)
-  }
-
-  private extractLaTeX(text: string): { tex: string; displayMode: boolean } {
-    return extractLaTeX(text)
-  }
 
   /**
    * Render LaTeX using KaTeX.
@@ -1060,80 +1085,24 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     color?: string
   ): SVGElement {
     const ink = color ?? '#000'
-    const container = target ?? this.getTarget()
-    const { tex, displayMode } = this.extractLaTeX(text)
+    let container = target ?? this.getTarget()
+    if (options?.rotate) container = this.rotated(container, options.rotate, position)
+    const { tex, displayMode } = extractLaTeX(text)
     const mathRenderer = resolveMathRenderer(this.mathRenderer)
 
-    if (mathRenderer) {
-      let html: string | undefined
-      try {
-        html = mathRenderer.renderToString(tex, {
-          displayMode,
-          throwOnError: false,
-          errorColor: '#cc0000',
-        })
-      } catch (e) {
-        warn('KaTeX rendering failed:', e)
+    const markup = mathRenderer && this.formulaMarkup(mathRenderer, tex, displayMode)
+    if (mathRenderer && markup !== undefined) {
+      // Size the box from the measured formula when the math renderer
+      // supports it (browser); otherwise keep the generous default —
+      // overflow:visible keeps long formulas unclipped either way.
+      const fontSize = options?.fontSize
+      const measured = mathRenderer.measure?.(tex, { displayMode, fontSize })
+      const size = {
+        width: Math.ceil(measured?.width ?? UNMEASURED_FORMULA.width),
+        height: Math.ceil(measured?.height ?? UNMEASURED_FORMULA.height),
       }
-
-      if (html !== undefined) {
-        // Size the box from the measured formula when the math renderer
-        // supports it (browser); otherwise keep the generous default —
-        // overflow:visible keeps long formulas unclipped either way.
-        const measured = mathRenderer.measure?.(tex, {
-          displayMode,
-          fontSize: options?.fontSize,
-        })
-        const w = Math.ceil(measured?.width ?? 200)
-        const h = Math.ceil(measured?.height ?? 50)
-
-        // SVG carries foreign content two ways and only two: native
-        // elements, or a foreignObject for HTML. The adapter says which
-        // it produced.
-        //
-        // Note the test: `=== 'svg'`, not a switch with a default that
-        // throws. An adapter declaring an output this version has never
-        // heard of is treated as HTML — it degrades rather than
-        // breaking, so a newer adapter can ship ahead of a jikz release
-        // instead of waiting on one.
-        if (mathRenderer.output === 'svg') {
-          // Nested <svg> rather than a <g>: it clips nothing (overflow
-          // visible), positions with x/y like the foreignObject does,
-          // and lets the adapter's own viewBox scale into the box.
-          const nested = container.el('svg', {
-            x: position.x - w / 2,
-            y: position.y - h / 2,
-            width: w,
-            height: h,
-            overflow: 'visible',
-            // `color` sets currentColor for the glyph paths inside.
-            color: ink,
-          })
-          nested.raw(html)
-          return this.applyOptions(nested, options)
-        }
-
-        const fo = container.foreignObject(w, h)
-        fo.attr({
-          x: position.x - w / 2, // Center horizontally
-          y: position.y - h / 2, // Center vertically
-          overflow: 'visible',
-        })
-        // white-space:nowrap is essential: KaTeX emits MULTIPLE `.base`
-        // spans (e.g. for `A \\cap B`), and katex.css applies nowrap only
-        // per `.base` — without a container-level nowrap the second base
-        // can wrap under the first whenever the measured box is even 1px
-        // narrow (e.g. when measure() ran before KaTeX's web fonts
-        // loaded). With nowrap, an undersized box simply overflows
-        // symmetrically (justify-content:center + overflow:visible) and
-        // the formula stays centered on the intended point.
-        fo.raw(
-          `<div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;` +
-          `justify-content:center;align-items:center;width:100%;height:100%;` +
-          `white-space:nowrap;font-size:${options?.fontSize ?? 14}px;color:${ink}">${html}</div>`
-        )
-        return this.applyOptions(fo, options)
-      }
+      const el = this.placeFormula(mathRenderer, markup, position, size, container, fontSize ?? 14, ink)
+      return this.applyOptions(el, options)
     }
 
     // Fallback: render as plain text with $ markers
@@ -1148,6 +1117,180 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
       })
 
     return this.applyOptions(el, options)
+  }
+
+  /** A formula's markup, or undefined (with a warning) when the renderer throws. */
+  private formulaMarkup(math: MathRenderer, tex: string, displayMode: boolean): string | undefined {
+    try {
+      return math.renderToString(tex, { displayMode, throwOnError: false, errorColor: '#cc0000' })
+    } catch (e) {
+      warn('KaTeX rendering failed:', e)
+      return undefined
+    }
+  }
+
+  /** Embed a formula's markup in a box of `size` centred on `center`. */
+  private placeFormula(
+    math: MathRenderer,
+    markup: string,
+    center: Point,
+    size: { width: number; height: number },
+    container: SVGBuilder,
+    fontSize: number,
+    ink: string
+  ): SVGElement {
+    const { width, height } = size
+    const x = center.x - width / 2
+    const y = center.y - height / 2
+
+    // SVG carries foreign content two ways and only two: native
+    // elements, or a foreignObject for HTML. The adapter says which
+    // it produced.
+    //
+    // Note the test: `=== 'svg'`, not a switch with a default that
+    // throws. An adapter declaring an output this version has never
+    // heard of is treated as HTML — it degrades rather than
+    // breaking, so a newer adapter can ship ahead of a jikz release
+    // instead of waiting on one.
+    if (math.output === 'svg') {
+      // Nested <svg> rather than a <g>: it clips nothing (overflow
+      // visible), positions with x/y like the foreignObject does,
+      // and lets the adapter's own viewBox scale into the box.
+      // `color` sets currentColor for the glyph paths inside.
+      const nested = container.el('svg', { x, y, width, height, overflow: 'visible', color: ink })
+      nested.raw(markup)
+      return nested
+    }
+
+    const fo = container.foreignObject(width, height)
+    fo.attr({ x, y, overflow: 'visible' })
+    // white-space:nowrap is essential: KaTeX emits MULTIPLE `.base`
+    // spans (e.g. for `A \\cap B`), and katex.css applies nowrap only
+    // per `.base` — without a container-level nowrap the second base
+    // can wrap under the first whenever the measured box is even 1px
+    // narrow (e.g. when measure() ran before KaTeX's web fonts
+    // loaded). With nowrap, an undersized box simply overflows
+    // symmetrically (justify-content:center + overflow:visible) and
+    // the formula stays centered on the intended point.
+    fo.raw(
+      `<div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;` +
+      `justify-content:center;align-items:center;width:100%;height:100%;` +
+      `white-space:nowrap;font-size:${fontSize}px;color:${ink}">${markup}</div>`
+    )
+    return fo
+  }
+
+  /**
+   * A label that mixes text and math — `CuSO$_4$`, `time $t$ in s` —
+   * as lines of runs (see {@link labelLines}), side by side on a shared
+   * baseline. The block sits on `position` as plain text would, by
+   * `textAnchor` (default: centred) and `dominantBaseline` (default:
+   * centred); `align` places the shorter lines of a centred block.
+   */
+  private renderRuns(
+    lines: readonly (readonly LabelRun[])[],
+    position: Point,
+    target: SVGBuilder,
+    options: TextOptions | undefined,
+    ink: string,
+    align: 'left' | 'center' | 'right' = 'center'
+  ): SVGElement {
+    const fontSize = options?.fontSize ?? 14
+    const font = {
+      fontSize,
+      fontFamily: options?.fontFamily ?? 'sans-serif',
+      fontWeight: String(options?.fontWeight ?? 'normal'),
+      fontStyle: options?.fontStyle,
+    }
+    const laid = lines.map((line) => {
+      const runs = line.map((run) => this.layRun(run, font, ink))
+      return {
+        runs,
+        width: runs.reduce((sum, run) => sum + run.width, 0),
+        height: measureText(runsBody(line), font).height,
+      }
+    })
+
+    const anchor = options?.textAnchor ?? 'middle'
+    const side = anchor === 'middle' ? align : anchor === 'start' ? 'left' : 'right'
+    const blockWidth = Math.max(...laid.map((l) => l.width))
+    const left = position.x - blockWidth * LINE_SHARE[anchor]
+
+    const toMiddle = BASELINE_TO_MIDDLE_EM[options?.dominantBaseline ?? 'middle']
+    let top =
+      toMiddle === undefined
+        ? position.y - laid.reduce((sum, l) => sum + l.height, 0) / 2
+        : position.y + toMiddle * fontSize - laid[0]!.height / 2
+
+    const g = options?.rotate ? this.rotated(target, options.rotate, position) : target.group()
+    for (const line of laid) {
+      const baseline = top + line.height / 2 + BASELINE_EM * fontSize
+      let x = left + (blockWidth - line.width) * LINE_SHARE[side]
+      for (const run of line.runs) {
+        run.paint(g, x, baseline)
+        x += run.width
+      }
+      top += line.height
+    }
+    return this.applyOptions(g, options)
+  }
+
+  /** The room one run takes on its line, and how to paint it there. */
+  private layRun(
+    run: LabelRun,
+    font: { fontSize: number; fontFamily: string; fontWeight?: string; fontStyle?: string },
+    ink: string
+  ): { width: number; paint: (g: SVGBuilder, x: number, baseline: number) => void } {
+    const { fontSize } = font
+    if (run.kind === 'text') {
+      return {
+        width: measureText(run.text, font).width,
+        paint: (g, x, baseline) => {
+          g.text(run.text)
+            .move(x, baseline)
+            .font({
+              'font-family': font.fontFamily,
+              'font-size': fontSize,
+              ...(font.fontWeight ? { 'font-weight': font.fontWeight } : {}),
+              ...(font.fontStyle ? { 'font-style': font.fontStyle } : {}),
+              fill: ink,
+            })
+            // A run after a formula starts with the space before `in`:
+            // SVG collapses a leading space unless told to keep it, and
+            // browsers take that from CSS, not from `xml:space`.
+            .attr({ 'text-anchor': 'start', style: 'white-space:pre' })
+        },
+      }
+    }
+
+    const math = resolveMathRenderer(this.mathRenderer)
+    const markup = math && this.formulaMarkup(math, run.tex, run.displayMode)
+    if (!math || markup === undefined) {
+      // A formula nothing can render is painted as its TeX. Among text it
+      // goes without the `$`s: the italic sets it apart, and the node was
+      // sized without them.
+      return this.layRun({ kind: 'text', text: run.tex }, { fontSize, fontFamily: 'serif', fontStyle: 'italic' }, ink)
+    }
+    const measured = math.measure?.(run.tex, { displayMode: run.displayMode, fontSize })
+    const width =
+      measured?.width ??
+      measureText(formulaGlyphs(run.tex), { fontSize: fontSize * FORMULA_EM, fontFamily: 'serif' }).width
+    // On the baseline when the renderer says where the formula's is, else
+    // centred on the line.
+    const rise =
+      measured?.depth !== undefined ? measured.height / 2 - measured.depth : BASELINE_EM * fontSize
+    return {
+      width,
+      paint: (g, x, baseline) => {
+        const center = new Point(x + width / 2, baseline - rise)
+        this.placeFormula(math, markup, center, measured ?? UNMEASURED_FORMULA, g, fontSize, ink)
+      },
+    }
+  }
+
+  /** A `<g>` turning its content `angle` degrees about `center`. */
+  private rotated(target: SVGBuilder, angle: number, center: Point): SVGBuilder {
+    return target.group().attr({ transform: `rotate(${angle} ${center.x} ${center.y})` })
   }
 
   /**

@@ -1240,7 +1240,7 @@ type MathOutput = 'html' | 'svg'
 interface MathRenderer
   renderToString(tex: string, options?: MathRendererOptions): string
   readonly output?: MathOutput
-  measure?(tex: string, options?: MathRendererOptions & { fontSize?: number; }): { width: number; height: number; } | undefined
+  measure?(tex: string, options?: MathRendererOptions & { fontSize?: number; }): { width: number; height: number; depth?: number; } | undefined
 interface MathRendererOptions
   displayMode?: boolean
   throwOnError?: boolean

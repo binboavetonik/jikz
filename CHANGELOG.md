@@ -1,5 +1,47 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A label mixing text and math leaked its `$` delimiters.**
+  `CuSO$_4$` or `time $t$` was routed whole to the math renderer,
+  which typeset the dollar signs as ordinary characters. Such a label
+  is now set as runs: text as `<text>`, each `$…$` (or `$$…$$`,
+  display style) through the math renderer, side by side, in the
+  label's font and ink. It breaks at `\n`, wraps to a node's
+  `textWidth` (never inside a formula, nor between a formula and text
+  it touches), and follows `align`, `textAnchor` and
+  `dominantBaseline` as plain text does. Text and formulas share a
+  baseline, so the 4 of `CuSO$_4$` hangs below the text. Nodes
+  auto-size it from its body, without the delimiters. Pinned as a
+  known defect since 2026-09-15.
+- **Prices were formulas.** `from $5 to $10` was typeset as math.
+  Inside a longer label a `$…$` is now math only where it reads as
+  math: no space just inside either `$`, no digit right after the
+  closing one. `\$` is a literal dollar sign, and a `$` with no partner
+  is text. A label that is `$…$` end to end is a formula, as before.
+- **`sloped` was ignored on math labels**, on edges and on drawn
+  paths.
+
+### Added
+
+- `MathRenderer.measure` may return a `depth`: how far the formula's
+  box reaches below its baseline, px. `mathjaxAdapter` reports it. An
+  adapter that does not has its formulas centred on the line of a
+  mixed label.
+
+### Changed
+
+- Math labels on edges default to 12 px, the size of every other edge
+  label; they were 14. `style: { fontSize: 14 }` on the label keeps
+  the old size.
+- A node's `textWidth` no longer makes room for wrapping a label that
+  is a single formula, which is always painted on one line.
+- Docs: the TikZ support matrix listed `mindmap` twice (once as
+  missing); the contributing guide said six subpaths where there are
+  thirteen.
+
 ## 0.10.1 — 2026-10-01
 
 ### Fixed

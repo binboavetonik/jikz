@@ -144,7 +144,8 @@ links there.
 ## Deprecation and versioning
 
 jikz follows semver from 1.0. Public API is what the root entry and
-the six subpaths export, as recorded in `api-report/jikz.api.md`
+the subpaths in `package.json`'s `exports` export (thirteen at the
+time of writing), as recorded in `api-report/jikz.api.md`
 (`npm run api:check` diffs it in CI; `npm run api:update` accepts a
 change on purpose). The rules:
 

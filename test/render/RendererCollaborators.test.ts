@@ -91,54 +91,51 @@ describe('MathRenderer injection', () => {
     spy.mockRestore()
   })
 
-  // ─────────────────────────────────────────────────────────────────
-  // KNOWN DEFECT — filed 2026-09-15, not yet fixed.
-  //
-  // A label that MIXES text and math renders its `$` delimiters as
-  // literal characters. `isLaTeX` (MathRenderer.ts:94) matches any
-  // string *containing* `$…$`, so a mixed label is routed to the math
-  // path; `extractLaTeX` (:109) only unwraps a string that *is* math
-  // (`/^\$(.*)\$$/`, anchored), so the match fails and the string
-  // falls through to the "raw LaTeX (no delimiters)" branch with its
-  // delimiters still attached. KaTeX then typesets them, since `$` is
-  // an ordinary character to KaTeX.
-  //
-  // Reproduces with KaTeX injected and without, so it is independent
-  // of the optional peer dependency. It bites ordinary jikz use
-  // (`pic.text(p, 'speed $v$')`) and every ported TikZ label of the
-  // form `\node {time $t$}`.
-  //
-  // Fixing it means splitting a label into text and math runs and
-  // rendering each — a feature, not a patch — which is why this is
-  // pinned rather than fixed here.
-  //
-  // `it.fails` asserts the CORRECT behaviour and expects it to fail
-  // today, so the suite stays green while the defect is recorded.
-  // Once MathRenderer handles mixed labels this flips to "expected to
-  // fail but passed": drop the `.fails` at that point.
-  it.fails('renders only the math run of a mixed text/math label', () => {
+  // A label that MIXES text and math (`CuSO$_4$`, `time $t$`) is set
+  // as runs: text runs as <text>, math runs through the math renderer,
+  // side by side. Filed 2026-09-15 as a pinned defect (the delimiters
+  // leaked into the formula); fixed 2026-10-05.
+  it('renders only the math run of a mixed text/math label', () => {
     const spy = vi.spyOn(fakeMath, 'renderToString')
     const renderer = new SVGRenderer(undefined, undefined, { mathRenderer: fakeMath })
     renderer.renderText('CuSO$_{4}$', point(50, 50))
     const svg = renderer.toSVG({ width: 100, height: 100 })
-    // Only `_{4}` is math; `CuSO` is text. Whatever the eventual split
-    // looks like, no `$` may reach the output.
     expect(spy).toHaveBeenCalledWith('_{4}', expect.objectContaining({ displayMode: false }))
+    expect(spy).toHaveBeenCalledTimes(1)
     expect(svg).not.toContain('$')
+    expect(svg).toContain('>CuSO<')
+    expect(svg).toContain('<span class="math">_{4}</span>')
     spy.mockRestore()
   })
 
-  it('currently leaks the delimiters instead — remove when the above is fixed', () => {
-    // The companion to the pin above: what actually happens today, so
-    // the defect has a green, readable record rather than only an
-    // inverted one.
+  it('lays the runs out left to right, centred as a whole, in the text ink', () => {
+    const renderer = new SVGRenderer(undefined, undefined, { mathRenderer: fakeMath })
+    renderer.renderText('time $t$ in s', point(100, 40), { fontSize: 10, style: { fill: '#336699' } })
+    const svg = renderer.toSVG({ width: 200, height: 80 })
+    // Three runs: text, math, text — in that order, on one row.
+    const texts = [...svg.matchAll(/<text[^>]*\sx="([-\d.]+)"[^>]*>([^<]*)<\/text>/g)].map((m) => [m[2], Number(m[1])] as const)
+    expect(texts.map((t) => t[0])).toEqual(['time ', ' in s'])
+    const fo = svg.match(/<foreignObject[^>]*\sx="([-\d.]+)"/)
+    expect(fo).not.toBeNull()
+    const [first, last] = texts
+    expect(first![1]).toBeLessThan(Number(fo![1]) + 100) // math box is centred on its slot, after the first run
+    expect(first![1]).toBeLessThan(last![1])
+    expect(first![1]).toBeLessThan(100) // the whole is centred on x = 100
+    expect(last![1]).toBeGreaterThan(first![1])
+    // Ink: both the text runs and the formula take the label's fill.
+    expect((svg.match(/fill="#336699"/g) ?? []).length).toBe(2)
+    expect(svg).toContain('color:#336699')
+  })
+
+  it('a label that is one formula still takes the single-math path', () => {
     const spy = vi.spyOn(fakeMath, 'renderToString')
     const renderer = new SVGRenderer(undefined, undefined, { mathRenderer: fakeMath })
-    renderer.renderText('CuSO$_{4}$', point(50, 50))
-    expect(spy).toHaveBeenCalledWith('CuSO$_{4}$', expect.anything())
+    renderer.renderText('$x^2$', point(50, 50))
+    const svg = renderer.toSVG({ width: 100, height: 100 })
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect((svg.match(/<text/g) ?? []).length).toBe(0)
     spy.mockRestore()
   })
-  // ─────────────────────────────────────────────────────────────────
 
   it('katexAdapter forwards renderToString calls', () => {
     const katexLike = { renderToString: vi.fn(() => '<b>y</b>') }

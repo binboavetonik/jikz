@@ -122,7 +122,6 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `chains`, `matrix of nodes`, `trees` (`child {…}`) | `chain()`, `matrix()`, `tree()` builders; `pic.add(result)` puts them in the picture | ✅ |
 | graphdrawing `layered layout`, `spring layout`, `simple necklace layout` | `layered()`, `graph().force()`, `graph().circular()` | ✅ |
 | `\graph { a -> b }` DSL | builder calls | 🟡 no string DSL |
-| `mindmap` | — | ❌ ext roadmap |
 
 ## Decorations, markings, text along paths
 
@@ -163,7 +162,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | TikZ | jikz | |
 |---|---|---|
 | `$…$` in a node | KaTeX (`katexAdapter`) or MathJax SVG (`mathjaxAdapter`), injected per picture | ✅ |
-| mixed text and math in one label (`time $t$`) | not yet; use two labels | 🟡 |
+| mixed text and math in one label (`time $t$`, `CuSO$_4$`) | text as text, each `$…$` through the math renderer, on one baseline; line breaks and `textWidth` apply | ✅ |
 | LaTeX inside a node (`\tabular`, `\textbf`) | plain text only | ❌ by design |
 
 ## Not supported, and why

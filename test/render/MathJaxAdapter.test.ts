@@ -61,6 +61,31 @@ describe('mathjaxAdapter with real MathJax output', () => {
     expect(adapter.measure!('\\frac{a}{b}')!.height).toBeGreaterThan(adapter.measure!('a')!.height)
   })
 
+  it('reports how far the formula reaches below its baseline', () => {
+    const adapter = mathjaxAdapter(real)
+    const depth = (tex: string, fontSize = 14) => adapter.measure!(tex, { fontSize })!.depth!
+    expect(depth('H')).toBe(0)
+    expect(depth('_4')).toBeGreaterThan(2)
+    expect(depth('\\frac{a}{b}')).toBeGreaterThan(depth('_4'))
+    expect(depth('\\cdot')).toBeLessThan(0) // all above the baseline
+    expect(depth('_4', 28)).toBeCloseTo(depth('_4') * 2, 6)
+    // No `vertical-align`, no guess.
+    const bare = mathjaxAdapter({ tex2svg: () => '<svg width="2ex" height="1ex"></svg>' })
+    expect(bare.measure!('x')).toEqual({ width: 14, height: 7 })
+  })
+
+  it('sets a subscript below the text it follows, and a superscript above', () => {
+    const svg = picture({ shapes: basicShapes, mathRenderer: mathjaxAdapter(real) })
+      .text(point(100, 50), 'CuSO$_4$ m$^2$')
+      .toSVG({ width: 200, height: 100 })
+    const baseline = Number(/<text[^>]* y="([\d.]+)"[^>]*>CuSO</.exec(svg)![1])
+    const boxes = [...svg.matchAll(/<svg color="[^"]+" height="([\d.]+)" overflow="visible" width="[\d.]+" x="[\d.]+" y="([\d.]+)">/g)]
+    const [sub, sup] = boxes.map(([, h, y]) => ({ top: Number(y), bottom: Number(y) + Number(h) }))
+    expect(sub!.bottom).toBeGreaterThan(baseline + 2)
+    expect(sub!.top).toBeGreaterThan(baseline - 0.5 * 14) // its top is mid-letter, not at the cap line
+    expect(sup!.bottom).toBeCloseTo(baseline, 4)
+  })
+
   it('converts each formula once, however often it is rendered and measured', () => {
     const adapter = mathjaxAdapter(real)
     calls = 0

@@ -15,7 +15,8 @@ import { nodeRight, nodeLeft, nodeAbove, nodeBelow } from './Positioning'
 import type { PointLike } from '../core/types'
 import { parseAnchorSpec, isTextAnchor, type AnchorSpec, type Anchorable, type TextAnchor } from '../core/Anchor'
 import type { Label, Pin, TextStyle } from '../text/Label'
-import { wrapText } from '../text/wrapText'
+import { labelLines, measureFont } from '../text/labelLines'
+import { runSource, runsBody } from '../render/MathRenderer'
 import type { Shape, ShapeOptions } from '../geometry/Shape'
 import { Rotated } from '../geometry/Rotated'
 
@@ -198,7 +199,10 @@ export class Node implements Anchorable {
   readonly rotateText: boolean
   /** Wrap width, when given (see {@link NodeOptions.textWidth}). */
   readonly textWidth?: number
-  /** Text lines as laid out: `\n` breaks plus wrapping to `textWidth`. */
+  /**
+   * Text lines as laid out: `\n` breaks plus wrapping to `textWidth`.
+   * Formulas keep their `$` delimiters.
+   */
   readonly lines: readonly string[]
   /** Horizontal alignment of the text block. */
   readonly align: 'left' | 'center' | 'right'
@@ -224,18 +228,20 @@ export class Node implements Anchorable {
     this.align = options.align ?? 'center'
     this.textStyle = options.textStyle
     this.pins = options.pins ?? []
-    const font = {
-      fontSize: options.textStyle?.fontSize,
-      fontFamily: options.textStyle?.fontFamily,
-      fontWeight:
-        options.textStyle?.fontWeight === undefined ? undefined : String(options.textStyle.fontWeight),
+    if (this.text) {
+      const font = measureFont(options.textStyle)
+      const lines = labelLines(this.text, font, options.textWidth)
+      const formula = lines.length === 1 && lines[0]!.length === 1 && lines[0]![0]!.kind === 'math'
+      const source = formula ? this.text : lines.map((l) => l.map(runSource).join('')).join('\n')
+      this.lines = source.split('\n')
+      // Text with formulas in it is sized without the `$`s, which are
+      // not painted. A label that is one formula keeps them: without a
+      // math renderer it is painted as written.
+      this.textBlock = measureText(formula ? source : lines.map(runsBody).join('\n'), font)
+    } else {
+      this.lines = []
+      this.textBlock = { width: 0, height: 0 }
     }
-    this.lines = this.text
-      ? options.textWidth !== undefined
-        ? wrapText(this.text, options.textWidth, font)
-        : this.text.split('\n')
-      : []
-    this.textBlock = this.text ? measureText(this.lines.join('\n'), font) : { width: 0, height: 0 }
 
     let shape: Shape
 

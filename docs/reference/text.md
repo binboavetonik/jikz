@@ -35,7 +35,7 @@ east' })`). `estimateLabelSize` backs label-collision avoidance.
 
 ## Math — `$...$` via KaTeX
 
-A label that is wholly `$...$` renders through the math renderer you
+A `$...$` in a label renders through the math renderer you
 **inject** — jikz never reads a global `katex` or `MathJax`, so
 loading one on the page is not enough:
 
@@ -59,8 +59,26 @@ its place — `textStyle.fill` (or a bare text's `style.fill`), else the
 pen's stroke, else black — and never the page's CSS `color`, so a
 formula reads the same on a dark-themed page as on a light one.
 
-Without a renderer: plain italic fallback, dollar signs and all. Works in Node too (the markup is
-a string either way). See [Node, SSR &
+A label may mix the two: `CuSO$_4$`, `time $t$ in s`, `mean $$\frac
+a b$$ of two`. Text is set as text and each formula goes through the
+renderer, side by side on one baseline, in one font size and ink.
+`$$…$$` is display style. Such a label breaks at `\n` and wraps to a
+node's `textWidth` like plain text, but never inside a formula, and a
+node auto-sizes to it without counting the `$`s.
+
+What counts as a formula:
+
+| label | |
+|---|---|
+| `$x^2$`, `$ x $`, `$$\sum_i$$` | delimited end to end: a formula |
+| `\alpha` | no `$`, but a TeX command: a formula |
+| `speed $v$ in m/s` | text and a formula |
+| `from $5 to $10`, `cost $5` | text. Among text, a formula has no space just inside its `$`s and no digit right after the closing one |
+| `\$5 for $n$` | `\$` is a literal dollar sign: “$5 for” and a formula |
+
+Without a renderer, a formula falls back to its TeX in italics: with
+its `$`s when it is the whole label, without them among text. Works in
+Node too (the markup is a string either way). See [Node, SSR &
 browser](../concepts/node-ssr-browser.md) and
 [`examples/katex-math.ts`](../../examples/katex-math.ts).
 
