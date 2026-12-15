@@ -36,6 +36,9 @@ import type { SVGAnimation } from '../render/Renderer'
 import { calculateRelativePosition, type PositionDirection } from '../node/Positioning'
 import { Frame, screen } from './Frame'
 import { path } from '../path/Path'
+import { everyText, Paint, type EveryOptions, type StyleLevel } from './cascade'
+
+export type { EveryOptions, StyleChain, StyleLevel } from './cascade'
 
 /**
  * Options for {@link ItemContainer.text} — `\node at (p) {text}`
@@ -89,23 +92,6 @@ export interface DrawOptions extends RenderOptions {
    * sizes the viewBox from the flagged items only.
    */
   useAsBoundingBox?: boolean
-}
-
-/**
- * Kind-scoped defaults — TikZ's `every node`, `every edge`, `every
- * path` and `every label`. They sit under a scope's `style` and above
- * the path-mode baseline, so `every: { edge: dashed }` dashes every
- * edge and an edge's own `style` still wins.
- */
-export interface EveryOptions {
-  /** Applied to every node's shape. */
-  node?: StyleSpec
-  /** Applied to every edge. */
-  edge?: StyleSpec
-  /** Applied to every bare shape and pen statement. */
-  path?: StyleSpec
-  /** Applied to every label, node text and bare text. */
-  text?: TextStyle
 }
 
 /** Extra names for a node — TikZ `alias=`. */
@@ -230,38 +216,10 @@ export function mergePathMode(
   mode: PathMode,
   options: RenderOptions | undefined
 ): RenderOptions {
-  return mergePathModeIn(mode, options, [])
-}
-
-/**
- * {@link mergePathMode} with an enclosing scope chain spliced in.
- *
- * Precedence, weakest first: mode baseline → scope styles (outermost
- * first) → the item's own style. Scopes beating the mode baseline is
- * what makes `scope({ style: { stroke: 'red' } }, s => s.draw(c))` draw
- * red rather than the `draw` baseline's black.
- *
- * `path` is the exception: its whole point is to paint nothing, so its
- * `none` baseline is applied *after* the scope chain and only an
- * explicit style on the call itself makes the shape visible. Without
- * that, any enclosing `stroke` would silently make every `\path`
- * visible.
- */
-export function mergePathModeIn(
-  mode: PathMode,
-  options: RenderOptions | undefined,
-  scopeStyles: readonly Partial<RenderStyle>[]
-): RenderOptions {
-  const base = PATH_MODE_STYLE[mode]
-  const own = styleList(options?.style)
-  // Merged to a flat object, not left as a chain: `options.style` has
-  // always reached backends as a resolved RenderStyle here, and
-  // third-party PictureRenderers read it as one.
-  const style =
-    mode === 'path'
-      ? mergeStyles(...scopeStyles, base, ...own)
-      : mergeStyles(base, ...scopeStyles, ...own)
-  return { ...options, style }
+  // Merged to a flat object, not left as a chain: third-party
+  // PictureRenderers read `style` as a resolved RenderStyle.
+  const paint = new Paint(PATH_MODE_STYLE[mode]).say(styleList(options?.style))
+  return { ...options, style: mergeStyles(paint.result) }
 }
 
 /**
@@ -321,9 +279,17 @@ export type PictureItem =
  * wrapping the scope's output.
  */
 export interface ScopeOptions {
-  /** Styles inherited by nodes, edges and bare shapes in this scope. */
+  /**
+   * Styles inherited by nodes, edges and bare shapes in this scope.
+   * `stroke` and `fill` are the colours for what is stroked and filled
+   * anyway: a `fill` here colours every `fill()` and leaves `draw()`
+   * and nodes unfilled. To fill every node, use `every: { node }`.
+   */
   style?: StyleSpec
-  /** Kind-scoped defaults for this scope — see {@link EveryOptions}. */
+  /**
+   * Kind-scoped defaults for this scope, above its `style` — see
+   * {@link EveryOptions}.
+   */
   every?: EveryOptions
   /**
    * Moves, turns or scales the coordinates inside — TikZ's `shift`,
@@ -385,7 +351,7 @@ export interface ContainerRoot {
   /** Flatten a style spec, picture-local names first. */
   resolveStyles(spec: StyleSpec | undefined, frame?: Frame): Partial<RenderStyle>[]
   /** Resolve the names inside an `every` block. */
-  resolveEvery(every: EveryOptions, frame?: Frame): EveryOptions
+  resolveEvery(every: EveryOptions, frame?: Frame): StyleLevel['every']
 }
 
 /**
@@ -515,11 +481,8 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
    */
   protected abstract get ownTransform(): Transform | undefined
 
-  /** Style chain from the root down to (and including) this container. */
-  protected abstract get inheritedStyles(): readonly Partial<RenderStyle>[]
-
-  /** `every` defaults from the root down to (and including) this container. */
-  protected abstract get inheritedEvery(): readonly EveryOptions[]
+  /** Styles and `every` defaults in force here, outermost level first. */
+  abstract get cascade(): readonly StyleLevel[]
 
   /**
    * The frame this container's statements are written in: the
@@ -545,13 +508,6 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     return this.frame.length(v)
   }
 
-  /** `every.text` in force here, outermost first, merged. */
-  protected everyText(): TextStyle | undefined {
-    let merged: TextStyle | undefined
-    for (const e of this.inheritedEvery) if (e.text) merged = { ...merged, ...e.text }
-    return merged
-  }
-
   /**
    * A label with its effective text style: the label default size,
    * then `every.text`, then the label's own `style`. Resolved once, at
@@ -561,7 +517,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
   labelStyle(label: Label): Label {
     return {
       ...label,
-      style: { fontSize: DEFAULT_LABEL_FONT_SIZE, ...this.everyText(), ...label.style },
+      style: { fontSize: DEFAULT_LABEL_FONT_SIZE, ...everyText(this.cascade), ...label.style },
     }
   }
 
@@ -600,10 +556,15 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
       this.registry,
       frame,
       canvas && this.ownTransform ? this.ownTransform.compose(canvas) : (canvas ?? this.ownTransform),
-      [...this.inheritedStyles, ...this.registry.resolveStyles(options.style, frame)],
-      options.every
-        ? [...this.inheritedEvery, this.registry.resolveEvery(options.every, frame)]
-        : this.inheritedEvery,
+      options.style === undefined && !options.every
+        ? this.cascade
+        : [
+            ...this.cascade,
+            {
+              style: this.registry.resolveStyles(options.style, frame),
+              every: this.registry.resolveEvery(options.every ?? {}, frame),
+            },
+          ],
       options,
       { transform: canvas, opacity, clip: clip && frame.clip(clip), fading, className, id }
     )
@@ -867,8 +828,9 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     const radius =
       obj instanceof Point
         ? pointMarkerRadius(
-            mergeStyles(...this.inheritedStyles, ...this.registry.resolveStyles(options?.style, frame))
-              .strokeWidth
+            mergeStyles(
+              new Paint().within(this.cascade, 'path').say(this.registry.resolveStyles(options?.style, frame)).result
+            ).strokeWidth
           )
         : 0
     for (const rawLabel of allLabels) {
@@ -989,7 +951,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
    * without a shape.
    */
   text(at: PointLike, text: string, options?: PictureTextOptions): this {
-    const every = this.everyText()
+    const every = everyText(this.cascade)
     let merged = every ? { ...options, style: { ...every, ...options?.style } } : options
     if (merged?.at !== undefined) merged = { ...merged, at: this.frame.anchor(merged.at) }
     if (merged?.rotate !== undefined) merged = { ...merged, rotate: this.frame.spin(merged.rotate) }
@@ -1102,16 +1064,12 @@ export class Scope<S extends ShapeSet = {}> extends ItemContainer<S> {
     return this.registry.shapeSet() as S | undefined
   }
 
-  protected readonly inheritedStyles: readonly Partial<RenderStyle>[]
-  protected readonly inheritedEvery: readonly EveryOptions[]
-
   constructor(
     root: ContainerRoot,
     frame: Frame,
     /** `canvas` transforms from the picture down to this scope, px. */
     accumulated: Transform | undefined,
-    styles: readonly Partial<RenderStyle>[],
-    every: readonly EveryOptions[],
+    readonly cascade: readonly StyleLevel[],
     /** This scope's options, as written. */
     readonly options: ScopeOptions,
     /** The group properties the backend puts on the wrapping element, px. */
@@ -1121,18 +1079,6 @@ export class Scope<S extends ShapeSet = {}> extends ItemContainer<S> {
     this.frame = frame
     this.registry = root
     this.ownTransform = accumulated
-    this.inheritedStyles = styles
-    this.inheritedEvery = every
-  }
-
-  /** Styles in force inside this scope, outermost first. */
-  get styleChain(): readonly Partial<RenderStyle>[] {
-    return this.inheritedStyles
-  }
-
-  /** `every` defaults in force inside this scope, outermost first. */
-  get everyChain(): readonly EveryOptions[] {
-    return this.inheritedEvery
   }
 
   /** Whether this scope needs a real group element in the output. */

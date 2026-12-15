@@ -149,7 +149,8 @@ included), so font size never causes collisions.
 | `every node/.style={…}`, `every edge` | `picture({ every: { node: {…}, edge: {…}, path: {…}, text: {…} } })` — scopes take `every` too |
 | `rounded corners=4pt` | `roundedCorners: 4` on any path |
 | `\clip (0,0) circle (1);` | `style: { clip: circle(p, r) }`, or `clip` on a scope |
-| `preaction={draw=yellow, line width=6pt}` | `preactions: [{ stroke: 'yellow', strokeWidth: pt(6) }]` — `postactions` too |
+| `preaction={draw=yellow, line width=6pt}` | `preactions: [{ stroke: 'yellow', strokeWidth: pt(6) }]` — before the item; `postactions` after it, starting from its own colours and widths |
+| `postaction={draw, dashed}` | `postactions: [{ stroke: 'inherit', dash: 'dashed' }]` — `'inherit'` is TikZ's bare `draw`/`fill` |
 | `path picture={…}` | `pathPicture: (inside) => inside.draw(…)` |
 | `use as bounding box` | `useAsBoundingBox: true` |
 | `even odd rule` | `fillRule: 'evenodd'` |
@@ -207,7 +208,8 @@ Results are plain `Point`s — draw them, label them, compute with them.
 | TikZ | jikz |
 |---|---|
 | `pgfonlayer{background}` | `renderer.defineLayers([...])` + `renderer.onLayer('background', () => ...)` |
-| canvas transformations | `Transform.translation(...)` on `picture({ transform })` |
+| `\begin{tikzpicture}[scale=2, shift={(1,0)}]` | `picture({ scale: 2, transform: … })` — coordinates only, as TikZ |
+| `transform canvas={scale=2}` | `picture({ canvas: Transform.scaling(2) })`, or on a scope |
 
 ## Math in labels (`$...$`)
 

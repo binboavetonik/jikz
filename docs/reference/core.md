@@ -35,8 +35,9 @@ Transform.scaling(2)
 t.compose(other)
 ```
 
-Passed to `picture({ transform })` as a canvas transform — the whole
-scene (strokes and markers included) maps through it. See
+Passed to `picture({ transform })` or a scope's `transform`, it moves
+the coordinates inside; as `canvas` it maps the finished drawing,
+strokes and markers included. See
 [Coordinate system](../concepts/coordinate-system.md#the-escape-hatch).
 
 ## Anchors

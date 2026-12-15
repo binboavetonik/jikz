@@ -29,7 +29,8 @@ itself.
 
 | option | effect |
 |---|---|
-| `style` | cascades onto nodes, edges and bare shapes inside |
+| `style` | cascades onto nodes, edges and bare shapes inside — see below for `stroke` and `fill` |
+| `every` | `{ node, edge, path, text }`: defaults for one kind of item |
 | `transform` / `scale` | moves, turns and scales the coordinates inside — TikZ `shift`, `rotate`, `scale` |
 | `canvas` | transforms the finished drawing of the scope — TikZ `transform canvas` |
 | `opacity` | composites the scope as one unit |
@@ -38,15 +39,30 @@ itself.
 
 ### Style cascade
 
-Weakest to strongest: path-mode baseline → outer scopes → inner scopes →
-the item's own style. Overriding is per key, so an item that sets only
+Weakest to strongest: the verb's baseline → the picture's `every` →
+each scope from the outside in, its `style` and then its `every` → the
+item's own style. Overriding is per key, so an item that sets only
 `stroke` keeps the scope's `strokeWidth`.
 
-Two deliberate carve-outs:
+The nearer level wins: a scope's `style` beats an `every` further out.
+(In TikZ an `every path` beats every scope option, wherever either is
+set.)
 
-- **`path()` stays invisible.** Its `none` baseline is applied *after*
-  the scope chain, so an enclosing `stroke` cannot silently make every
-  `\path` visible. An explicit style on the call itself still draws it.
+- **A scope gives colours; the item decides what is painted.** A
+  scope's `fill` colours what `fill()` and `filldraw()` paint, and
+  leaves `draw()`, nodes and edges unfilled, as
+  `\begin{scope}[fill=red]` does. The verb, an `every` for the item's
+  kind, or its own style turns painting on.
+
+  ```ts
+  pic.scope({ style: { stroke: '#2563eb', fill: '#dbeafe' } }, (s) => {
+    s.draw(a)                                  // blue outline, no fill
+     .filldraw(b)                              // blue outline, light fill
+     .draw(c, { style: { fill: 'inherit' } })  // the same, TikZ's \draw[fill]
+  })
+  pic.scope({ every: { node: { fill: '#dbeafe' } } }, …)   // fills every node
+  ```
+
 - **Text is not restyled.** A scope setting `fill` for its shapes would
   otherwise recolor every label inside it. Style text per call.
 
@@ -67,9 +83,9 @@ pic.scope({ transform: Transform.translation(120, 0).rotate(30).scale(2) }, (s) 
 
 `canvas` transforms the drawing instead of the coordinates: the scope is
 wrapped in a transform group, so strokes, tips, text and nodes turn and
-scale too. The picture's own `transform`/`scale` is a canvas transform.
-Use `canvas` for a thumbnail, or around an object that paints itself and
-does not know how to map itself.
+scale too. `picture({ transform, scale, canvas })` takes the same three
+for the whole drawing. Use `canvas` for a thumbnail, or around an object
+that paints itself and does not know how to map itself.
 
 Node names stay **global to the picture**, as in TikZ, and resolve into
 whichever container asks for them. So an edge declared at picture level
@@ -97,8 +113,9 @@ picture(options?: {
   frame?: 'screen' | 'math'   // the frame statements are written in (default screen)
   unit?: number               // px per coordinate unit — default 1, or cm(1) with frame: 'math'
   mathRenderer?: MathRenderer   // katexAdapter(katex) / mathjaxAdapter(MathJax)
-  transform?: Transform   // canvas transform — maps the whole scene
-  scale?: number          // uniform canvas scale (composes with transform)
+  transform?: Transform   // moves the coordinates, like a scope's
+  scale?: number          // uniform scale of the coordinates
+  canvas?: Transform      // transforms the finished drawing, strokes and text included
 })
 ```
 

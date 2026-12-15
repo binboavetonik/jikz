@@ -42,6 +42,11 @@ export type LineJoin = 'miter' | 'round' | 'bevel'
  */
 export interface RenderStyle {
   // Stroke
+  /**
+   * In a picture, `'inherit'` strokes in the colour already set around
+   * the item — by its scopes, or for a postaction by the item itself —
+   * as TikZ's bare `draw` does; `fill: 'inherit'` is its bare `fill`.
+   */
   stroke?: Color
   strokeWidth?: number
   strokeOpacity?: number
@@ -57,6 +62,7 @@ export interface RenderStyle {
   dash?: DashPatternName
 
   // Fill
+  /** See `stroke` for `'inherit'`. */
   fill?: Color
   fillOpacity?: number
   /** TikZ `even odd rule` / `nonzero rule`. */

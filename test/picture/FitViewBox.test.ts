@@ -62,7 +62,7 @@ describe('fit viewBox', () => {
   })
 
   it('composes with the canvas transform', () => {
-    const svg = picture({ transform: Transform.translation(160, 160) })
+    const svg = picture({ canvas: Transform.translation(160, 160) })
       .draw(circle(point(0, 0), 100))
       .toSVG({ fit: true, padding: 0 })
     // user-space [-100..100] translated → [60..260]

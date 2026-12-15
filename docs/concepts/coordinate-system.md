@@ -5,9 +5,9 @@ decision: **jikz draws in SVG screen space, natively.**
 
 ## The rules
 
-- **Units are pixels.** No cm/pt/inch layer — `2` means 2px. Scale is
-  your choice: multiply, use plot `xScale`/`yScale`, or apply a canvas
-  `Transform`.
+- **Units are pixels.** `2` means 2px. Scale is your choice:
+  `picture({ unit: cm(1) })`, `picture({ scale: 2 })`, plot
+  `xScale`/`yScale`, or multiply.
 - **y grows downward**, like SVG, canvas, and every browser API.
 - **Angles are screen-convention**: `0°` = east, `90°` = south (down),
   `180°` = west, `270°` = north (up). Positive angles rotate
@@ -102,19 +102,19 @@ already built in px goes in as `screen(obj)`. A shape that picks its
 own "up" — `regularPolygon`, `star` — picks the screen's, so it is
 drawn upside down; give it a rotation.
 
-And two things are in px whatever the frame: the picture's own
-`transform`/`scale`, which moves the finished drawing on its canvas,
-and nodes and edges built by hand or by a layout (`pic.add()`).
+And nodes and edges built by hand or by a layout (`pic.add()`) are in
+px whatever the frame.
 
 ## The escape hatch
 
 If your data lives in math coordinates (plots, physics), either negate
-y at the source — `plot((x) => -f(x), ...)` — or wrap the whole
-picture in a flipping transform:
+y at the source — `plot((x) => -f(x), ...)` — or flip the picture's
+coordinates around an origin of your choice:
 
 ```ts
-picture({ transform: Transform.translation(cx, cy) })
+picture({ transform: Transform.translation(cx, cy).scale(1, -1) })
 ```
 
-A canvas transform maps the whole scene at render time; geometry stays
-in whatever space you authored it.
+Coordinates move; text, nodes and stroke widths keep their size and
+stay upright. `picture({ canvas })` transforms the finished drawing
+instead, text and strokes included.

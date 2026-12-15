@@ -119,6 +119,61 @@ describe('Scope', () => {
       expect(bares[1]).toBe('bare:#f00/none/1')
     })
 
+    it('gives colours to what is painted anyway; it paints nothing itself', () => {
+      const b = recorder()
+      const c = circle(point(0, 0), 5)
+      picture({ shapes: SHAPES })
+        .scope({ style: { stroke: '#f00', fill: '#00f' } }, (s) => {
+          s.draw(c).fill(c).filldraw(c).path(c)
+          s.node('A', { at: point(0, 0), shape: SHAPES['circle'] }).edge(point(0, 0), point(9, 9))
+        })
+        .renderWith(b)
+      expect(b.calls).toEqual([
+        'bare:#f00/none/1',
+        'bare:none/#00f/1',
+        'bare:#f00/#00f/1',
+        'bare:none/none/1',
+        'node:A:#f00/undefined/undefined',
+        'edge:#f00/undefined/undefined',
+      ])
+    })
+
+    it('an item or an `every` turns painting on, in its colour or the inherited one', () => {
+      const b = recorder()
+      const c = circle(point(0, 0), 5)
+      picture({ shapes: SHAPES })
+        .scope({ style: { stroke: '#f00', fill: '#00f' } }, (s) => {
+          s.path(c, { style: { stroke: 'inherit' } }).draw(c, { style: { fill: 'inherit' } }).draw(c, { style: { fill: '#0f0' } })
+          s.node('A', { at: point(0, 0), shape: SHAPES['circle'], style: { fill: 'inherit', stroke: 'none' } })
+          s.scope({ every: { path: { fill: '#ff0' } } }, (t) => {
+            t.draw(c)
+            t.scope({ style: { fill: '#0ff' } }, (u) => u.draw(c))
+            t.draw(c, { style: { fill: 'none' } })
+          })
+        })
+        .path(c, { style: { stroke: 'inherit', fill: 'inherit' } })
+        .renderWith(b)
+      expect(b.calls).toEqual([
+        'bare:#f00/none/1',
+        'bare:#f00/#00f/1',
+        'bare:#f00/#0f0/1',
+        'node:A:none/#00f/undefined',
+        'bare:#f00/#ff0/1',
+        'bare:#f00/#0ff/1',
+        'bare:#f00/none/1',
+        'bare:#000000/#000000/1',
+      ])
+    })
+
+    it('a scope gradient fills what is filled, and gives way to a colour', () => {
+      const gradient = { type: 'linear' as const, stops: [{ offset: 0, color: '#fff' }, { offset: 1, color: '#000' }] }
+      const c = circle(point(10, 10), 5)
+      const svg = picture()
+        .scope({ style: { gradient } }, (s) => s.draw(c).fill(c).fill(c, { style: { fill: '#0f0' } }))
+        .toSVG({ width: 20, height: 20 })
+      expect([...svg.matchAll(/<circle[^>]* fill="([^"(]*)/g)].map((m) => m[1])).toEqual(['none', 'url', '#0f0'])
+    })
+
     it('does not restyle text — a scope fill must not recolor labels', () => {
       const svg = picture({ shapes: SHAPES })
         .scope({ style: { fill: '#00f' } }, (s) => s.text(point(20, 20), 'hi'))

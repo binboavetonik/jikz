@@ -120,11 +120,16 @@ export interface RenderOptions {
    * once per entry, with only what the entry says (a glow, a halo, a
    * shadow). Each entry is a style over the invisible `path` baseline,
    * so `{ stroke: '#fde68a', strokeWidth: 8 }` draws a halo and nothing
-   * else.
+   * else. It sees the styles of the scopes around, not the item's own.
    */
   preactions?: readonly StyleSpec[]
 
-  /** TikZ `postaction`: like {@link preactions}, painted AFTER the item. */
+  /**
+   * TikZ `postaction`: like {@link preactions}, painted AFTER the item,
+   * and starting from the item's own colours, widths and dashes. The
+   * colour `'inherit'` paints in the one the item has:
+   * `{ stroke: 'inherit', dash: 'dashed' }` is `postaction={draw, dashed}`.
+   */
   postactions?: readonly StyleSpec[]
 
   /**

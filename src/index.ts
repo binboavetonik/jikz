@@ -540,7 +540,6 @@ export {
   picture,
   PATH_MODE_STYLE,
   mergePathMode,
-  mergePathModeIn,
   ItemContainer,
   Scope,
   TransformedAnchorable,
@@ -548,7 +547,7 @@ export {
 export { Pen, Frame, rel, screen, isRelative, isFrameMappable } from './picture'
 export type { FrameOptions, FrameName, RelativePoint, FrameMappable } from './picture'
 export type { PenOptions, PenHost, PenPoint, ToOptions, PenArcOptions, PenGridOptions, PenCircleOptions } from './picture'
-export type { NodeOptionsFor, AddableItems, AddOptions, EveryOptions, PictureEdgeOptions, PlacementOptions, AliasOptions } from './picture'
+export type { NodeOptionsFor, AddableItems, AddOptions, EveryOptions, StyleChain, StyleLevel, PictureEdgeOptions, PlacementOptions, AliasOptions } from './picture'
 export type {
   PictureEndpoint,
   PictureItem,

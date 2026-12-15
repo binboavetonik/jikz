@@ -18,6 +18,11 @@
 | `in` was the direction of travel into the target: `out: 315, in: 45` | the side the path arrives on, seen from the target: `out: 315, in: 225`. Add 180° to every `in` — on edges, `toEdge`, `pen.to` and `bezierControlPoints`. `bendAngle` and `loop: 'above'` are unchanged |
 | `frame: 'math'` alone was 1px per unit | `cm(1)` per unit; write `unit: 1` for the old size |
 | `scope({ transform, scale })` scaled strokes, arrow tips, text and nodes too | it moves coordinates only; `scope({ canvas })` is the old behaviour (`scale: 2` → `canvas: Transform.scaling(2)`) |
+| `picture({ transform, scale })` scaled strokes, text and nodes too | it moves coordinates only, like a scope's; `picture({ canvas })` is the old behaviour |
+| a scope's `fill` filled every `draw()`, node and edge inside | it is the colour of what is filled anyway; to fill nodes write `every: { node: { fill } }`, to fill one shape `filldraw()` or `fill: 'inherit'` |
+| a scope's `style` beat its own `every` | its `every` beats its `style`; a scope further in still beats both |
+| a postaction started from the scope's style | from the item's: `[{ stroke: '#fff' }]` on a 4px dashed line is now 4px and dashed; say `strokeWidth` and `dash: 'solid'` to change that |
+| `mergePathModeIn()`, `scope.styleChain`, `scope.everyChain` | gone; `scope.cascade` lists the levels in force |
 | `pen.position` was in screen px | in the coordinates the pen is written in |
 | `pen.grid()` drew lines from the box's corner | at multiples of `step`, so through the origin |
 
@@ -41,14 +46,29 @@
   keep their size and stay upright, and everything written inside —
   points, radii, angles, pen verbs, clips, `resolve()` — is in the
   scope's own coordinates. A circle in an unevenly scaled scope is an
-  ellipse. A layout handed to `add()` moves with its scope.
+  ellipse. A layout handed to `add()` moves with its scope. The
+  picture's own `transform` and `scale` do the same for the whole
+  drawing.
+- **A scope gives colours; the item decides what is painted**, as in
+  TikZ. `scope({ style: { fill } })` used to fill every `draw()`, node
+  and edge inside. Now the verb, an `every` or the item's own style
+  turns a fill or a stroke on, and the scope says in which colour.
+- **`every` and `style` combine level by level.** All `every` defaults
+  used to sit under all scope styles. Now each scope adds its `style`
+  and then its `every`, and the nearer scope wins.
+- **A postaction starts from the item's own style**, as TikZ's does:
+  its colours, widths, dashes and opacity, but not its shadow, fading or
+  double line. It still paints only what it names.
 - **The pen's `grid` is aligned to its `step`**, as TikZ's: a grid from
   (−1.4, −1.4) has a line through the origin.
 
 ### Added
 
-- `scope({ canvas })`, TikZ's `transform canvas`: transforms the
-  finished drawing of a scope, strokes and text included.
+- `canvas`, on a scope or a picture, TikZ's `transform canvas`:
+  transforms the finished drawing, strokes and text included.
+- The colour `'inherit'`: paint in the colour the scopes around have
+  set, or for a postaction the item's. `fill: 'inherit'` is TikZ's bare
+  `fill`.
 - Conics, node shapes, marked paths and text along a path can be drawn
   in a `frame: 'math'` picture and a transformed scope; they threw.
 - `edge.between(from, to)`: the same edge between other ends, and
@@ -69,6 +89,8 @@
   of the statement instead of to its own corner, and a `close()` some
   way after a `rectangle`, `circle` or `grid` left the pen at the
   statement's start.
+- A preaction or postaction on an item with `roundedCorners` traced the
+  outline with sharp corners.
 - `arcThrough` read points on a line as an arc of enormous radius once
   their coordinates were in the thousands; it returns `null`.
 

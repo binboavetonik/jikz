@@ -86,7 +86,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 |---|---|---|
 | `[thick, dashed, red]` | `style: ['thick', 'dashed', 'red']` or the preset objects from `@ozan.e/jikz/styles` | ✅ |
 | `\tikzset{brand/.style={…}}` | `picture({ styles: { brand: {…} } })` per picture, `registerStyle('brand', …)` globally; recipes may name other styles | ✅ |
-| `every node`, `every edge`, `every path`, `every label` | `picture({ every: { node, edge, path, text } })`; scopes add their own | ✅ |
+| `every node`, `every edge`, `every path`, `every label` | `picture({ every: { node, edge, path, text } })`; scopes add their own, and the nearest level wins | ✅ |
 | `line width`, `ultra thin` … `ultra thick` | `strokeWidth`, the named presets | ✅ |
 | `dashed`, `densely dotted`, `dash pattern=`, `dash phase` | `dash: 'dashed'`, `strokeDasharray`, `strokeDashoffset` | ✅ |
 | `fill opacity`, `draw opacity`, `opacity` | `fillOpacity`, `strokeOpacity`, `opacity` | ✅ |
@@ -96,7 +96,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `shade`, `left color`, `ball color`, `shading angle` | `pic.shade(shape, { leftColor, … })`; `gradient` specs | ✅ |
 | `drop shadow` | `dropShadow` | ✅ |
 | `\clip` | `style: { clip: shape }` on an item, `clip` on a scope | ✅ |
-| `preaction`/`postaction` | `preactions: [style]`, `postactions: [style]` on any item | ✅ |
+| `preaction`/`postaction` | `preactions: [style]`, `postactions: [style]` on any item; a postaction inherits the item's style | ✅ |
 | `path picture` | `pathPicture: (inside) => …` on a draw verb, clipped, between fill and stroke | ✅ |
 | `use as bounding box` | `useAsBoundingBox: true` | ✅ |
 | `even odd rule` | `fillRule: 'evenodd'` | ✅ |
@@ -109,7 +109,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | TikZ | jikz | |
 |---|---|---|
 | `\begin{scope}[style, shift, rotate, scale]` | `pic.scope({ style, every, transform, scale, opacity, clip }, s => …)` — coordinates move, strokes and nodes keep their size | ✅ |
-| `transform canvas` | `pic.scope({ canvas }, s => …)`, or `picture({ transform })` for the whole drawing | ✅ |
+| `transform canvas` | `pic.scope({ canvas }, s => …)`, or `picture({ canvas })` for the whole drawing | ✅ |
 | `pgfonlayer`, `on background layer` | `SVGRenderer.defineLayers/onLayer` (renderer level only) | 🟡 |
 | `spy` scopes | `spy()` replays the picture's items through `ItemContainer.include()` | ✅ |
 | `local bounding box` | `pic.contentBounds()` for the whole picture | 🟡 |

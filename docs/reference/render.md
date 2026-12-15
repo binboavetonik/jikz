@@ -33,9 +33,17 @@ Every `style` option across the library resolves to this shape
 | `doubleLine` | `DoubleLineSpec \| boolean` | TikZ `double` |
 | `opacity` | `number` | whole-element |
 
+In a picture, the colour `'inherit'` paints in the one already set by
+the scopes around the item: `draw(c, { style: { fill: 'inherit' } })` is
+TikZ's `\draw[fill]`.
+
 On any item's options (not the style): `preactions` / `postactions`
-(TikZ `preaction`/`postaction`, a list of styles painted over the
-invisible `path` baseline before/after the item).
+(TikZ `preaction`/`postaction`), a list of styles that paint the outline
+again before/after the item. Each paints only what it names. A
+postaction starts from the item's own colours, widths and dashes, so
+`postactions: [{ stroke: 'inherit', dash: 'dashed' }]` goes over the
+line once more in its colour and width; a preaction sees only the scopes
+around.
 
 ## The array form — TikZ's option list as data
 

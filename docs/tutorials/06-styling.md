@@ -108,7 +108,10 @@ pic.node('A', { ..., text: 'CLOSED', style: { stroke: '#334155', fill: '#f1f5f9'
   against the picture's own `styles`, then `registerStyle`, then the
   built-in presets — and throws on a name nothing knows.
 - **`every` is TikZ's `every node`**: `picture({ every: { node, edge,
-  path, text } })` sits under scope styles and above the mode baseline.
+  path, text } })`. Scopes take one too; the nearest level wins, and an
+  item's own style beats them all.
+- **Scopes give colours, verbs paint**: a scope's `fill` colours what
+  `fill` and `filldraw` paint and never fills a `draw`.
 - **User style wins over mode baseline** — `fill` on a `draw` verb is
   honored; you're overriding, not fighting defaults.
 - **Compose by array**: `[thick, myBrand, { dash: 'dashed' }]` reads

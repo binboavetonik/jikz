@@ -33,13 +33,12 @@ decorations all count — nothing clips.
 
 ## Canvas transforms interact with fit
 
-If the picture was created with a transform —
-`picture({ transform: Transform.translation(160, 100) })` — fit maps
-the content bounds *through* the transform before sizing. A scene
-authored around a local origin `(0,0)` fits correctly wherever the
-transform places it. The
-[unit-circle example](../../examples/unit-circle-derivative.ts) relies
-on this: geometry around `(0,0)`, translated to center, `fit: true`.
+If the picture was created with a canvas transform —
+`picture({ canvas: Transform.scaling(2) })` — fit maps the content
+bounds *through* it before sizing. `transform` and `scale` move the
+coordinates themselves, so fit sees the result directly. Either way a
+scene drawn around a local origin `(0,0)` fits wherever it lands, and a
+fitted picture needs no transform to centre it.
 
 ## Node / SSR
 

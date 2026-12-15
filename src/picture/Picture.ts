@@ -20,7 +20,7 @@ import { placeText } from '../text/placeText'
 import {
   ItemContainer,
   composeTransform,
-  mergePathModeIn,
+  PATH_MODE_STYLE,
   type ContainerRoot,
   type EveryOptions,
   type GroupRenderOptions,
@@ -28,7 +28,8 @@ import {
   type PictureTextOptions,
   type Scope,
 } from './Container'
-import { styleList } from '../render/StyleMapper'
+import { mergeStyles, styleList } from '../render/StyleMapper'
+import { everyText, Paint, type StyleLevel } from './cascade'
 import { pathFromSVG } from '../path/svgPath'
 import { Frame, type FrameOptions } from './Frame'
 
@@ -39,7 +40,6 @@ export type { FrameOptions, FrameName, RelativePoint } from './Frame'
 export {
   PATH_MODE_STYLE,
   mergePathMode,
-  mergePathModeIn,
   ItemContainer,
   Scope,
   TransformedAnchorable,
@@ -49,6 +49,8 @@ export type {
   AddOptions,
   DrawOptions,
   EveryOptions,
+  StyleChain,
+  StyleLevel,
   PictureEdgeOptions,
   PlacementOptions,
   ShadeOptions,
@@ -181,18 +183,23 @@ export interface PictureOptions<S extends ShapeSet = {}> extends FrameOptions {
   every?: EveryOptions
 
   /**
-   * Canvas-level transform applied to the entire scene at render time
-   * (TikZ canvas transformation). All geometry — coordinates, anchors,
-   * edge endpoints — stays in user space; the SVG backend wraps the
-   * scene in a `<g transform>`, so strokes and markers scale too.
+   * Moves, turns or scales the picture's coordinates — TikZ's
+   * `\begin{tikzpicture}[shift=…, rotate=…, scale=…]`. Positions and
+   * shapes follow it; stroke widths, arrow tips, text and nodes keep
+   * their size, and text and nodes stay upright. The same as a scope's
+   * (see {@link ScopeOptions.transform}).
    */
   transform?: Transform
-  /**
-   * Uniform canvas scale — convenience for
-   * `transform: Transform.scaling(s)`. Composes with `transform`
-   * (applied after it) when both are given.
-   */
+  /** Uniform scale — sugar for `transform: Transform.scaling(s)`. */
   scale?: number
+  /**
+   * Transforms the finished drawing instead — TikZ's `transform
+   * canvas` — so strokes, arrow tips, text and nodes turn and scale
+   * too. Coordinates stay as written; the SVG backend wraps the scene
+   * in a `<g transform>`. Written in the picture's frame, and applied
+   * outside `transform`.
+   */
+  canvas?: Transform
 }
 
 /**
@@ -203,7 +210,7 @@ export interface PictureOptions<S extends ShapeSet = {}> extends FrameOptions {
  * `beginGroup`/`endGroup` are optional. A backend without them still
  * receives every item — and the scope *style* cascade still applies,
  * because styles are folded into each item's options before dispatch.
- * Only a scope's visual group properties (transform, clip, opacity,
+ * Only a scope's visual group properties (canvas, clip, opacity,
  * class, id) need real grouping; asking for those on a backend that
  * cannot group throws rather than silently dropping them.
  */
@@ -258,6 +265,8 @@ export class Picture<S extends ShapeSet = {}>
   >()
   private readonly options: PictureOptions<S>
   private readonly pictureFrame: Frame
+  /** The options' `canvas` in px, for the SVG backend. */
+  private readonly canvasTransform: Transform | undefined
 
   /** The frame statements are written in — see {@link Frame}. */
   override get frame(): Frame {
@@ -272,15 +281,17 @@ export class Picture<S extends ShapeSet = {}>
   constructor(options: PictureOptions<S> = {}) {
     super()
     this.options = options
-    this.pictureFrame = Frame.of(options)
+    const frame = Frame.of(options)
+    const moved = composeTransform(options.transform, options.scale)
+    this.pictureFrame = moved ? frame.within(moved) : frame
+    this.canvasTransform = options.canvas && frame.transform(options.canvas)
   }
 
   // ── ItemContainer wiring ────────────────────────────────────────────────
-  // The picture is the root: it is its own registry, its coordinates are
-  // picture space, and it contributes no inherited style. (The canvas
-  // transform is deliberately NOT part of `ownTransform` — it is applied
-  // outside the scene by the backend and folded into the viewBox by
-  // `resolveViewBox`, exactly as before scopes existed.)
+  // The picture is the root: it is its own registry, and it contributes
+  // `every` but no style. (`canvas` is deliberately NOT part of
+  // `ownTransform` — it is applied outside the scene by the backend and
+  // folded into the viewBox by `resolveViewBox`.)
 
   protected get registry(): ContainerRoot {
     return this
@@ -299,16 +310,12 @@ export class Picture<S extends ShapeSet = {}>
     return undefined
   }
 
-  protected get inheritedStyles(): readonly Partial<RenderStyle>[] {
-    return EMPTY_STYLES
-  }
-
-  private everyCache?: readonly EveryOptions[]
-  protected get inheritedEvery(): readonly EveryOptions[] {
-    if (!this.options.every) return EMPTY_EVERY
+  private levels?: readonly StyleLevel[]
+  get cascade(): readonly StyleLevel[] {
     // Names inside `every` resolve against this picture's styles once.
-    this.everyCache ??= [this.resolveEvery(this.options.every)]
-    return this.everyCache
+    const { every } = this.options
+    this.levels ??= every ? [{ style: [], every: this.resolveEvery(every) }] : []
+    return this.levels
   }
 
   // ── ContainerRoot (name registries) ─────────────────────────────────────
@@ -339,13 +346,13 @@ export class Picture<S extends ShapeSet = {}>
   }
 
   /** Resolve every name inside an `every` block against this picture's styles. */
-  resolveEvery(every: EveryOptions, frame?: Frame): EveryOptions {
-    const out: EveryOptions = {}
-    if (every.node !== undefined) out.node = this.resolveStyles(every.node, frame)
-    if (every.edge !== undefined) out.edge = this.resolveStyles(every.edge, frame)
-    if (every.path !== undefined) out.path = this.resolveStyles(every.path, frame)
-    if (every.text !== undefined) out.text = every.text
-    return out
+  resolveEvery(every: EveryOptions, frame?: Frame): StyleLevel['every'] {
+    return {
+      node: this.resolveStyles(every.node, frame),
+      edge: this.resolveStyles(every.edge, frame),
+      path: this.resolveStyles(every.path, frame),
+      text: every.text,
+    }
   }
 
   /**
@@ -378,14 +385,6 @@ export class Picture<S extends ShapeSet = {}>
   }
 
   /**
-   * The canvas transform for the SVG backend, or undefined when the
-   * scene renders untransformed.
-   */
-  private canvasTransform(): Transform | undefined {
-    return composeTransform(this.options.transform, this.options.scale)
-  }
-
-  /**
    * Compile this picture through any renderer implementing
    * {@link PictureRenderer}. Walks items in insertion order (which is
    * paint order), descending into scopes; bare renderables carry their
@@ -397,8 +396,7 @@ export class Picture<S extends ShapeSet = {}>
    */
   renderWith(renderer: PictureRenderer): this {
     const cascade: Cascade = {
-      styles: EMPTY_STYLES,
-      every: this.inheritedEvery,
+      levels: this.cascade,
       frame: this.frame,
       resolve: (spec, frame) => this.resolveStyles(spec, frame),
     }
@@ -408,8 +406,8 @@ export class Picture<S extends ShapeSet = {}>
 
   /**
    * Bounding box of everything in the picture, in picture space
-   * (undefined when empty). Scope transforms are folded in; the canvas
-   * transform is not (it is applied by `resolveViewBox`). Text boxes are
+   * (undefined when empty). Every transform is folded in but the
+   * picture's own `canvas` (it is applied by `resolveViewBox`). Text boxes are
    * measured estimates (KaTeX formulas measure as their raw source
    * string); edge label boxes and stroke widths are not included — pad
    * in fit mode to cover them.
@@ -447,7 +445,7 @@ export class Picture<S extends ShapeSet = {}>
     }
     const pad = viewBox.padding ?? 4
     let [minX, minY, maxX, maxY] = bounds
-    const t = this.canvasTransform()
+    const t = this.canvasTransform
     if (t) {
       // The viewBox lives OUTSIDE the scene's transform group, so the
       // content bounds must be mapped through the canvas transform.
@@ -469,7 +467,7 @@ export class Picture<S extends ShapeSet = {}>
    */
   toSVG(viewBox?: PictureViewBox): string {
     const renderer = new SVGRenderer(undefined, undefined, {
-      transform: this.canvasTransform(),
+      transform: this.canvasTransform,
       mathRenderer: viewBox?.mathRenderer ?? this.mathRenderer,
       arrowTips: this.options.arrowTips,
     })
@@ -491,7 +489,7 @@ export class Picture<S extends ShapeSet = {}>
   ): ReturnType<SVGRenderer['builder']['mount']> | PanZoomController {
     const panZoom = viewBox?.panZoom
     const renderer = new SVGRenderer(undefined, undefined, {
-      transform: this.canvasTransform(),
+      transform: this.canvasTransform,
       viewportGroup: !!panZoom,
       mathRenderer: viewBox?.mathRenderer ?? this.mathRenderer,
       arrowTips: this.options.arrowTips,
@@ -540,37 +538,15 @@ export class Picture<S extends ShapeSet = {}>
   }
 }
 
-/** Shared empty chains, so the common case allocates nothing. */
-const EMPTY_STYLES: readonly Partial<RenderStyle>[] = []
-const EMPTY_EVERY: readonly EveryOptions[] = []
-
 /**
- * What cascades onto an item: the scope style chain and the `every`
- * chain, outermost first, plus the picture's name resolver — an item's
- * own `style` may name picture-local styles, which only the root knows.
+ * What cascades onto an item: the levels around it, outermost first,
+ * plus the picture's name resolver — an item's own `style` may name
+ * picture-local styles, which only the root knows.
  */
 interface Cascade {
-  styles: readonly Partial<RenderStyle>[]
-  every: readonly EveryOptions[]
+  levels: readonly StyleLevel[]
   frame: Frame
   resolve: (spec: StyleSpec | undefined, frame: Frame) => Partial<RenderStyle>[]
-}
-
-/** The `every` entries for one kind, flattened outermost first. */
-function everyStyles(
-  every: readonly EveryOptions[],
-  kind: 'node' | 'edge' | 'path'
-): Partial<RenderStyle>[] {
-  const out: Partial<RenderStyle>[] = []
-  for (const e of every) out.push(...styleList(e[kind]))
-  return out
-}
-
-/** `every.text` merged outermost first, under the item's own style. */
-function everyText(every: readonly EveryOptions[]): PictureTextOptions['style'] {
-  let merged: PictureTextOptions['style']
-  for (const e of every) if (e.text) merged = { ...merged, ...e.text }
-  return merged
 }
 
 /** Map an axis-aligned box through a transform, returning its new AABB. */
@@ -594,11 +570,12 @@ function mapBox(
 }
 
 /**
- * Dispatch one item, carrying the enclosing cascade. Precedence for a
- * node or edge, weakest first: `every.<kind>` (outermost first) → scope
- * `style` chain → the item's own style. Bare shapes get the path-mode
- * baseline under all of that (see {@link mergePathModeIn}). Scopes
- * recurse; a scope needing a real group opens one first.
+ * Dispatch one item, carrying the enclosing cascade. Precedence,
+ * weakest first: the verb's baseline → each level around the item,
+ * outermost first, its `style` and then its `every.<kind>` → the
+ * item's own style. What is stroked and filled is the item's to say,
+ * not a scope's — see {@link Paint}. Scopes recurse; a scope needing a
+ * real group opens one first.
  */
 function renderItem(
   renderer: PictureRenderer,
@@ -606,36 +583,31 @@ function renderItem(
   cascade: Cascade
 ): void {
   if (item.kind === 'node') {
-    actions(renderer, item.node.shape, item.options?.preactions, cascade)
-    renderer.renderNode(
-      item.node,
-      withStyles(item.options, [...everyStyles(cascade.every, 'node'), ...cascade.styles], cascade)
-    )
-    actions(renderer, item.node.shape, item.options?.postactions, cascade)
+    const paint = paintOf({}, 'node', item.options, cascade)
+    preactions(renderer, item.node.shape, item.options, paint, cascade)
+    renderer.renderNode(item.node, withPaint(item.options, paint, cascade))
+    postactions(renderer, item.node.shape, item.options, paint, cascade)
   } else if (item.kind === 'edge') {
     const outline = pathFromSVG(item.edge.toSVGPath())
-    actions(renderer, outline, item.options?.preactions, cascade)
-    renderer.renderEdge(
-      item.edge,
-      withStyles(item.options, [...everyStyles(cascade.every, 'edge'), ...cascade.styles], cascade)
-    )
-    actions(renderer, outline, item.options?.postactions, cascade)
+    const paint = paintOf({}, 'edge', item.options, cascade)
+    preactions(renderer, outline, item.options, paint, cascade)
+    renderer.renderEdge(item.edge, withPaint(item.options, paint, cascade))
+    postactions(renderer, outline, item.options, paint, cascade)
   } else if (item.kind === 'bare') {
-    const merged = mergePathModeIn(item.mode, resolveOwn(item.options, cascade), [
-      ...everyStyles(cascade.every, 'path'),
-      ...cascade.styles,
-    ])
-    actions(renderer, item.obj, item.options?.preactions, cascade)
+    const paint = paintOf(PATH_MODE_STYLE[item.mode], 'path', item.options, cascade)
+    // Flat, with every default filled in: third-party PictureRenderers
+    // read a bare shape's `style` as a resolved RenderStyle.
+    const style = mergeStyles(paint.result)
+    preactions(renderer, item.obj, item.options, paint, cascade)
     if (item.inside) {
       // TikZ order: fill → path picture → stroke.
-      const style = merged.style as Partial<RenderStyle>
-      renderer.render(item.obj, { ...merged, style: { ...style, stroke: 'none' } })
+      renderer.render(item.obj, { ...item.options, style: { ...style, stroke: 'none' } })
       renderScope(renderer, item.inside, cascade)
-      renderer.render(item.obj, { ...merged, style: { ...style, fill: 'none' } })
+      renderer.render(item.obj, { ...item.options, style: { ...style, fill: 'none' } })
     } else {
-      renderer.render(item.obj, merged)
+      renderer.render(item.obj, { ...item.options, style })
     }
-    actions(renderer, item.obj, item.options?.postactions, cascade)
+    postactions(renderer, item.obj, item.options, paint, cascade)
   } else if (item.kind === 'pen') {
     // A pen statement expands to its path + labels, in place.
     for (const sub of item.pen.items()) renderItem(renderer, sub, cascade)
@@ -648,25 +620,59 @@ function renderItem(
     // backend gets it for free. Scope `style` deliberately does NOT
     // cascade onto text: a scope setting `fill` for its shapes would
     // otherwise recolor every label inside it. `every.text` does.
-    renderer.renderText(item.text, textCenter(item), toTextOptions(item.options, cascade.every))
+    renderer.renderText(item.text, textCenter(item), toTextOptions(item.options, cascade.levels))
+  }
+}
+
+/** An item's paint: the levels around it, then its own style. */
+function paintOf(
+  base: Partial<RenderStyle>,
+  kind: 'node' | 'edge' | 'path',
+  options: RenderOptions | undefined,
+  cascade: Cascade
+): Paint {
+  return new Paint(base).within(cascade.levels, kind).say(cascade.resolve(options?.style, cascade.frame))
+}
+
+/**
+ * TikZ `preaction`: paint `outline` once per entry before the item,
+ * with the scopes' styles and what the entry says. Nothing paints
+ * unless the entry asks for it. TikZ runs these before the item's own
+ * options apply, so only the rounding of its corners — part of the
+ * outline — carries over.
+ */
+function preactions(
+  renderer: PictureRenderer,
+  outline: Renderable,
+  options: RenderOptions | undefined,
+  item: Paint,
+  cascade: Cascade
+): void {
+  if (!options?.preactions) return
+  const { roundedCorners } = item.result
+  for (const action of options.preactions) {
+    const paint = new Paint(PATH_MODE_STYLE.path)
+    for (const level of cascade.levels) paint.under(level.style)
+    if (roundedCorners !== undefined) paint.under([{ roundedCorners }])
+    paint.say(cascade.resolve(action, cascade.frame))
+    renderer.render(outline, { style: mergeStyles(paint.result) })
   }
 }
 
 /**
- * TikZ `preaction`/`postaction`: paint `outline` once per entry with
- * only what the entry says — over the invisible `path` baseline, so
- * nothing paints unless the action asks for it. Scope styles are
- * spliced under it, as for any path.
+ * TikZ `postaction`: the same after the item, inside its options — an
+ * entry starts from the item's own colours, widths and dashes.
  */
-function actions(
+function postactions(
   renderer: PictureRenderer,
   outline: Renderable,
-  list: readonly StyleSpec[] | undefined,
+  options: RenderOptions | undefined,
+  item: Paint,
   cascade: Cascade
 ): void {
-  if (!list) return
-  for (const action of list) {
-    renderer.render(outline, mergePathModeIn('path', { style: cascade.resolve(action, cascade.frame) }, cascade.styles))
+  for (const action of options?.postactions ?? []) {
+    const paint = item.again().say(cascade.resolve(action, cascade.frame))
+    renderer.render(outline, { style: mergeStyles(paint.result) })
   }
 }
 
@@ -677,10 +683,10 @@ function actions(
  */
 function toTextOptions(
   options: PictureTextOptions | undefined,
-  every: readonly EveryOptions[]
+  levels: readonly StyleLevel[]
 ): TextOptions {
   const { at: _at, distance: _distance, style: own, ...rest } = options ?? {}
-  const style = { ...everyText(every), ...own }
+  const style = { ...everyText(levels), ...own }
   const out: TextOptions = {
     textAnchor: 'middle',
     dominantBaseline: 'middle',
@@ -711,8 +717,7 @@ function renderScope(renderer: PictureRenderer, scope: Scope<any>, parent: Casca
     renderer.beginGroup(scope.groupOptions)
   }
   const cascade: Cascade = {
-    styles: scope.styleChain,
-    every: scope.everyChain,
+    levels: scope.cascade,
     frame: scope.frame,
     resolve: parent.resolve,
   }
@@ -720,36 +725,21 @@ function renderScope(renderer: PictureRenderer, scope: Scope<any>, parent: Casca
   if (grouped) renderer.endGroup!()
 }
 
-/**
- * Splice the scope chain under an item's own style, and `every.text`
- * under its `textStyle`.
- */
-function withStyles(
+/** A node's or edge's options with its paint, and `every.text` under its `textStyle`. */
+function withPaint(
   options: RenderOptions | undefined,
-  styles: readonly Partial<RenderStyle>[],
+  paint: Paint,
   cascade: Cascade
 ): RenderOptions | undefined {
-  const text = everyText(cascade.every)
-  const resolved = resolveOwn(options, cascade)
-  if (styles.length === 0 && !text) return resolved
-  const ownList = resolved?.style ? (resolved.style as Partial<RenderStyle>[]) : []
-  const out: RenderOptions = { ...resolved }
-  if (styles.length > 0) out.style = [...styles, ...ownList]
-  if (text) out.textStyle = { ...text, ...options?.textStyle }
-  return out
-}
-
-/**
- * An item's own options with any style NAMES resolved to objects
- * (picture-local first), so backends and `mergeStyles` only ever see
- * objects and a local name never leaks to the global registry.
- */
-function resolveOwn(
-  options: RenderOptions | undefined,
-  cascade: Cascade
-): RenderOptions | undefined {
-  if (options?.style === undefined) return options
-  return { ...options, style: cascade.resolve(options.style, cascade.frame) }
+  const style = paint.result
+  const text = everyText(cascade.levels)
+  const styled = Object.keys(style).length > 0
+  if (!styled && !text) return options
+  return {
+    ...options,
+    ...(styled ? { style } : {}),
+    ...(text ? { textStyle: { ...text, ...options?.textStyle } } : {}),
+  }
 }
 
 /** Resolved render point for a text item (placement-aware). */
@@ -868,10 +858,7 @@ function growBounds(
   }
 }
 
-/**
- * Create a new, empty picture. Accepts optional {@link PictureOptions}
- * (canvas transform/scale).
- */
+/** Create a new, empty picture — see {@link PictureOptions}. */
 export function picture<S extends ShapeSet = {}>(
   options: PictureOptions<S> = {}
 ): Picture<S> {
