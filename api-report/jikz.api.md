@@ -56,19 +56,20 @@ interface AngleOptions
 function applyPreset(name: StylePreset): Partial<RenderStyle>;
 function applyPresets(...names: StylePreset[]): RenderStyle;
 function approxEqual(a: number, b: number, epsilon = EPSILON): boolean;
-function arc(center: PointLike, radius: number, startAngle: number, endAngle: number, clockwise = false): Arc;
+function arc(center: PointLike, radius: number, startAngle: number, endAngle: number): Arc;
 class Arc
   readonly kind = 'arc' as const
   readonly center: Point
   readonly radius: number
   readonly startAngle: number
-  readonly endAngle: number
-  readonly clockwise: boolean
-  constructor(center: PointLike, radius: number, startAngle: number, endAngle: number, clockwise = false)
+  readonly delta: number
+  constructor(center: PointLike, radius: number, startAngle: number, endAngle: number)
   get start(): Point
   get end(): Point
   get midpoint(): Point
+  get endAngle(): number
   get sweep(): number
+  get clockwise(): boolean
   get length(): number
   get isFullCircle(): boolean
   get circle(): Circle
@@ -84,8 +85,8 @@ class Arc
   get bounds(): [ number, number, number, number ]
   toSVGPath(): string
   toString(): string
-function arcFromBulge(start: PointLike, end: PointLike, bulge: number): Arc;
-function arcFromRadius(start: PointLike, end: PointLike, radius: number, largeArc = false, clockwise = false): Arc | null;
+function arcFromBulge(start: PointLike, end: PointLike, bulge: number): Arc | null;
+function arcFromRadius(start: PointLike, end: PointLike, radius: number, largeArc = false, clockwise = true): Arc | null;
 function arcThrough(start: PointLike, middle: PointLike, end: PointLike): Arc | null;
 function arrow(from: PointLike | Anchorable, to: PointLike | Anchorable, options: Omit<EdgeOptions, "arrowEnd"> = {}): Edge;
 function arrowBox(options?: ArrowBoxOptions): ArrowBox;
@@ -840,9 +841,11 @@ class Frame
   vector(dx: number, dy: number): Point
   length(v: number): number
   angle(a: number): number
+  transform(t: Transform): Transform
   anchor(spec: AnchorSpec): AnchorSpec
   anchorString(anchor: string): string
   renderable<T extends Renderable>(obj: T): T
+  clip(spec: ClipSpec): ClipSpec
   path(p: Path): Path
 interface FrameMappable
   mapFrame(frame: Frame): Renderable
@@ -995,7 +998,7 @@ class ItemContainer<S extends ShapeSet = {}>
   protected abstract get inheritedStyles(): readonly Partial<RenderStyle>[]
   protected abstract get inheritedEvery(): readonly EveryOptions[]
   get frame(): Frame
-  point(p: PointLike): Point
+  point(p: PointLike | string): Point
   point(x: number, y: number): Point
   length(v: number): number
   protected everyText(): TextStyle | undefined
@@ -1587,7 +1590,7 @@ interface PenGridOptions
   ystep?: number
 interface PenHost
   coordinate(name: string, at: PointLike): unknown
-  resolve(spec: string): Point
+  point(spec: string): Point
   readonly frame?: Frame
   labelStyle?(label: Label): Label
   node?(name: string, options: Record<string, unknown>): unknown

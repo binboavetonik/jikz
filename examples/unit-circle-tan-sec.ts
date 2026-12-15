@@ -7,7 +7,7 @@ import { picture, polar, circle, line, arc, point } from 'jikz'
 //
 // Convention note (as in unit-circle-derivative): TikZ math angles are
 // ccw/y-up, jikz is cw/y-down, so (θ:r) → polar(-θ, r) and
-// arc(0:θ:1) → arc(o, r, 0, -θ, true).
+// arc(0:θ:1) → arc(o, r, 0, -θ).
 
 export default function render(container: HTMLElement) {
   const THETA = 55
@@ -44,7 +44,7 @@ export default function render(container: HTMLElement) {
   pic.draw(line(O, onCircle), { style: { stroke: '#334155', strokeWidth: 1.5 } })
 
   // θ arc + labels
-  pic.draw(arc(O, 34, 0, -THETA, true), { style: { stroke: '#64748b' } })
+  pic.draw(arc(O, 34, 0, -THETA), { style: { stroke: '#64748b' } })
   pic.text(O.add(P(THETA / 2, 50)), '$\\theta$', { style: { fontSize: 12 } })
   pic.text(point(O.x + R + 8, O.y - tanLen / 2), '$\\tan\\theta$', { textAnchor: 'start', style: { fontSize: 12, fill: '#dc2626' } })
   // sec labels the hypotenuse itself, so it rides further down the ray

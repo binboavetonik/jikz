@@ -85,9 +85,10 @@ const off = offsetPath(ln, 5)
 check('offsetPath starts at y=-5 or +5', Math.abs(off.pointAt(0).y), 5, 1e-9)
 
 // arcFromBulge: bulge 1 = semicircle
-const bulge = arcFromBulge(point(0, 0), point(10, 0), 1)
+const bulge = arcFromBulge(point(0, 0), point(10, 0), 1)!
 check('bulge semicircle radius', bulge.radius, 5, 1e-9)
-check('bulge semicircle center y', Math.abs(bulge.center.y), 5, 1e-9)
+check('bulge semicircle center y', bulge.center.y, 0, 1e-9)
+check('bulge semicircle ends on the chord', bulge.end.x, 10, 1e-9)
 
 console.log(results.join('\n'))
 const fails = results.filter((r) => r.startsWith('FAIL'))

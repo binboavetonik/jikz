@@ -6,10 +6,11 @@
  * angles. `picture({ frame: 'math', unit })` lets a picture be
  * written in the latter: every point, angle and numeric anchor that
  * enters through a picture verb (`node`, `edge`, `coordinate`,
- * `text`, `draw`, the pen) is mapped here, once, at insertion — so
- * the geometry the picture holds, and everything `resolve()` hands
- * back, is screen space as always. Nothing in rendering changes,
- * which is what keeps text upright and stroke widths in px.
+ * `text`, `draw`, `scope`, the pen) is mapped here, once, at
+ * insertion — so the geometry the picture holds is screen space as
+ * always, and `resolve()` maps it back for the reader. Nothing in
+ * rendering changes, which is what keeps text upright and stroke
+ * widths in px.
  *
  * `unit` is px per coordinate unit and applies to coordinates only;
  * lengths given as options (`width`, `distance`, `innerSep`, …) stay
@@ -26,8 +27,11 @@ import { Polygon } from '../geometry/Polygon'
 import { Triangle } from '../geometry/Triangle'
 import { Arc } from '../geometry/Arc'
 import { Ellipse } from '../geometry/Ellipse'
+import { Plot } from '../geometry/Plot'
+import { Transform } from '../core/Transform'
 import { Path, type PathSegment } from '../path/Path'
 import type { Renderable } from '../render/Renderer'
+import type { ClipSpec } from '../render/StyleMapper'
 
 export type FrameName = 'screen' | 'math'
 
@@ -117,13 +121,14 @@ export class Frame {
   /** A frame coordinate to screen px. */
   point(p: PointLike): Point {
     if (this.identity) return p instanceof Point ? p : point(p.x, p.y)
-    return point(p.x * this.unit, (this.flip ? -p.y : p.y) * this.unit)
+    // `0 - y`, not `-y`: zero stays +0.
+    return point(p.x * this.unit, (this.flip ? 0 - p.y : p.y) * this.unit)
   }
 
   /** Screen px back to a frame coordinate — the inverse of {@link point}. */
   unmap(p: PointLike): Point {
     if (this.identity) return p instanceof Point ? p : point(p.x, p.y)
-    return point(p.x / this.unit, (this.flip ? -p.y : p.y) / this.unit)
+    return point(p.x / this.unit, (this.flip ? 0 - p.y : p.y) / this.unit)
   }
 
   /** A frame displacement to a screen displacement (no origin). */
@@ -139,6 +144,13 @@ export class Frame {
   /** A frame angle to a screen angle. */
   angle(a: number): number {
     return this.flip ? -a : a
+  }
+
+  /** A transform written in this frame, as the same motion on screen. */
+  transform(t: Transform): Transform {
+    if (this.identity) return t
+    const toScreen = Transform.scaling(this.unit, this.flip ? -this.unit : this.unit)
+    return toScreen.compose(t).compose(toScreen.inverse())
   }
 
   /** An anchor spec: numeric angles are frame angles; names are convention-free. */
@@ -159,9 +171,9 @@ export class Frame {
   /**
    * A geometry object written in this frame, as its screen-space
    * twin. Points, lines, circles, rectangles, polygons, arcs,
-   * ellipses and paths map; anything else (plots, conics, node
+   * ellipses, plots and paths map; anything else (conics, node
    * shapes, marked and text paths) throws — build those in px with
-   * `pic.point()` and `pic.length()`.
+   * `pic.point()` and `pic.length()` and wrap them in {@link screen}.
    */
   renderable<T extends Renderable>(obj: T): T {
     return this.mapRenderable(obj) as T
@@ -187,13 +199,13 @@ export class Frame {
         this.point(obj.center),
         this.length(obj.radius),
         this.angle(obj.startAngle),
-        this.angle(obj.endAngle),
-        this.flip ? !obj.clockwise : obj.clockwise
+        this.angle(obj.endAngle)
       )
     }
     if (obj instanceof Ellipse) {
       return new Ellipse(this.point(obj.center), this.length(obj.a), this.length(obj.b), this.angle(obj.rotation))
     }
+    if (obj instanceof Plot) return new Plot(obj.points.map((p) => this.point(p)), obj.closed, obj.marks)
     if (obj instanceof Path) return this.path(obj)
     const kind =
       (obj as { kind?: string; type?: string }).kind ??
@@ -203,8 +215,17 @@ export class Frame {
     throw new JikzError(
       'unsupported',
       `Picture: a ${kind} cannot be mapped into the '${this.name}' frame — ` +
-        `build it in screen px (pic.point(x, y), pic.length(v)) and draw that instead.`
+        `build it in screen px (pic.point(x, y), pic.length(v)) and wrap it in screen().`
     )
+  }
+
+  /**
+   * A clip region written in this frame. A placed node is in screen px
+   * already. Mapping the result again leaves it as it is.
+   */
+  clip(spec: ClipSpec): ClipSpec {
+    if (this.identity || (spec as { kind?: string }).kind === 'node') return spec
+    return screen(this.renderable(spec as ClipSpec & Renderable))
   }
 
   /** A path written in this frame, in screen space. */

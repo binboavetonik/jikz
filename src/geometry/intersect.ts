@@ -1,5 +1,5 @@
 import { Point, point } from '../core/Point'
-import { EPSILON, PIXEL_EPSILON, approxEqual } from '../utils/math'
+import { EPSILON, PIXEL_EPSILON, approxEqual, normalizeAngle } from '../utils/math'
 import { Line } from './Line'
 import { Circle } from './Circle'
 import { Arc } from './Arc'
@@ -320,23 +320,10 @@ export function intersectArcArc(arc1: Arc, arc2: Arc, epsilon = EPSILON): Inters
  * arc doesn't cross the 0/360 boundary; two ranges otherwise.
  */
 function arcAngleRanges(arc: Arc): Array<[number, number]> {
-  const start = arc.startAngle
-  const sweep = arc.sweep
-  if (sweep >= 360 - EPSILON) {
-    return [[0, 360]]
-  }
-  let lo: number
-  let hi: number
-  if (arc.clockwise) {
-    hi = start
-    lo = start - sweep
-  } else {
-    lo = start
-    hi = start + sweep
-  }
-  if (lo >= 0 && hi <= 360) return [[lo, hi]]
-  if (lo < 0) return [[0, hi], [lo + 360, 360]]
-  return [[0, hi - 360], [lo, 360]]
+  if (arc.isFullCircle) return [[0, 360]]
+  const lo = normalizeAngle(Math.min(arc.startAngle, arc.endAngle))
+  const hi = lo + arc.sweep
+  return hi <= 360 ? [[lo, hi]] : [[0, hi - 360], [lo, 360]]
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -465,7 +452,7 @@ export function intersect(
 
   if (shape1 instanceof Circle && shape2 instanceof Arc) {
     return intersectArcArc(
-      new Arc(shape1.center, shape1.radius, 0, 360, false),
+      new Arc(shape1.center, shape1.radius, 0, 360),
       shape2,
       epsilon
     )
@@ -474,7 +461,7 @@ export function intersect(
   if (shape1 instanceof Arc && shape2 instanceof Circle) {
     return intersectArcArc(
       shape1,
-      new Arc(shape2.center, shape2.radius, 0, 360, false),
+      new Arc(shape2.center, shape2.radius, 0, 360),
       epsilon
     )
   }

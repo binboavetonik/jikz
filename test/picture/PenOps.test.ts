@@ -36,6 +36,28 @@ describe('pen path operations', () => {
     expect(d(a.toSVG({ width: 100, height: 100 }))[0]).toBe('M 30 20 A 10 10 0 0 0 20 10')
   })
 
+  it('rectangle after a drawn segment is its own subpath, and cycles to itself', () => {
+    const pic = picture()
+    pic.pen().moveTo(0, 0).lineTo(10, 10).rectangle(40, 20)
+    expect(pic.toSVG({ width: 100, height: 100 })).toContain(
+      'M 0 0 L 10 10 M 10 10 L 40 10 L 40 20 L 10 20 Z'
+    )
+    // A later `close` runs back to the corner the pen was parked at.
+    const p = picture()
+    const pen = p.pen().moveTo(0, 0).rectangle(40, 20).lineTo(60, 20).lineTo(60, 40).close()
+    expect(pen.position).toEqual(point(40, 20))
+  })
+
+  it('arc of a full turn or more is drawn, on the same circle', () => {
+    const pic = picture()
+    const pen = pic.pen().moveTo(30, 20).arc(0, 360, 10)
+    expect(pic.toSVG({ width: 100, height: 100 })).toContain('M 30 20 A 10 10 0 0 1 10 20 A 10 10 0 0 1 30 20')
+    expect(pen.position).toEqual(point(30, 20))
+    const more = picture()
+    expect(more.pen().moveTo(30, 20).arc(0, 450, 10).position).toEqual(point(20, 30))
+    expect(more.contentBounds()!.map((v) => Math.round(v * 1e6) / 1e6)).toEqual([10, 10, 30, 30])
+  })
+
   it('arc in the math frame is counter-clockwise, as TikZ writes it', () => {
     const pic = picture({ frame: 'math', unit: 10 })
     pic.pen().moveTo(1, 0).arc({ start: 0, end: 90, radius: 1 })
@@ -82,6 +104,6 @@ describe('pen path operations', () => {
   it('node in the math frame lands where the pen is', () => {
     const pic = picture({ shapes: basicShapes, frame: 'math', unit: 10 })
     pic.pen().moveTo(1, 2).node('P', { shape: 'circle' })
-    expect(pic.resolve('P')).toEqual(point(10, -20))
+    expect(pic.point('P')).toEqual(point(10, -20))
   })
 })

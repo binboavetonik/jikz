@@ -224,8 +224,8 @@ function arrowAt<S extends ShapeSet>(
 ): void {
   const where = options.where ?? 'left'
   const side = SIDE[where]
-  const border = pic.resolve(`${name}.${side.border}`)
-  const centre = pic.resolve(name)
+  const border = pic.point(`${name}.${side.border}`)
+  const centre = pic.point(name)
   if (border.equals(centre)) {
     throw new JikzError('unknown-name', `automata: "${name}" is a coordinate, not a state node.`)
   }

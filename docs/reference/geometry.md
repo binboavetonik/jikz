@@ -33,10 +33,18 @@ Properties: `center`, `radius`, `diameter`, `circumference`, `area`,
 
 | factory | purpose |
 |---|---|
-| `arc(c, r, fromDeg, toDeg, sweep?)` | center/radius/angle range, screen convention |
-| `arcThrough(a, b, c)` | arc through three points |
-| `arcFromBulge(a, b, bulge)` | AutoCAD-style bulge factor |
-| `arcFromRadius(a, b, r, largeArc?, sweep?)` | SVG endpoint parameterization |
+| `arc(c, r, fromDeg, toDeg)` | center, radius and angles — TikZ `arc (from:to:r)` |
+| `arcThrough(a, b, c)` | arc from `a` through `b` to `c` (`null` if collinear) |
+| `arcFromBulge(a, b, bulge)` | `bulge` = tan(sweep/4); positive turns clockwise on screen (`null` for 0) |
+| `arcFromRadius(a, b, r, largeArc?, clockwise?)` | SVG's endpoint form (`null` if `r` is too small) |
+
+The angles are taken as written: they say which way the arc turns and
+how far, and may run past 360°. Properties: `startAngle`, `endAngle`,
+`delta` (signed sweep), `sweep` (`|delta|`), `clockwise` (as seen on
+screen), `isFullCircle`, `length`, `start`, `end`, `midpoint`, `circle`,
+`bounds`; methods `pointAt(t)`, `angleAt(t)`, `parameterOfAngle(deg)`,
+`containsPoint(p)`, `closestPoint(p)`, `reverse()`, `split(t)`,
+`subArc(t1, t2)`.
 
 ## Rectangles
 

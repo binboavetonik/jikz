@@ -28,6 +28,7 @@ import { Rectangle } from '../../geometry/Rectangle'
 import { Line } from '../../geometry/Line'
 import type { ShapeSet } from '../../geometry/ShapeKind'
 import type { ItemContainer, PictureItem } from '../../picture/Container'
+import { screen } from '../../picture/Frame'
 import type { StyleSpec } from '../../render/StyleMapper'
 
 export interface SpyOptions {
@@ -81,7 +82,10 @@ export function spy<S extends ShapeSet>(pic: ItemContainer<S>, options: SpyOptio
   // group's clip-path inside its transform), so the clip is the small
   // region around `on` — the transform carries it onto the lens.
   pic.scope(
-    { clip: region, transform: Transform.translation(q.x, q.y).scale(m).translate(-p.x, -p.y) },
+    {
+      clip: screen(region),
+      transform: Transform.translation(options.in.x, options.in.y).scale(m).translate(-options.on.x, -options.on.y),
+    },
     (inside) => {
       inside.include(snapshot)
     }

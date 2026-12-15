@@ -20,7 +20,7 @@ export default function render(container: HTMLElement) {
 
   // Along an arc, on the reverse side so it reads inside the bend —
   // the guide accepts any outline (Arc, Circle, shapes), not just Path.
-  const bend = arc(point(330, 120), 55, 200, -20)
+  const bend = arc(point(330, 120), 55, 200, 340)
   pic.draw(bend, { style: { stroke: '#2563eb', strokeWidth: 1.5 } })
   pic.draw(
     textAlongPath(bend, 'inside the bend', {

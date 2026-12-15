@@ -45,7 +45,7 @@ export default function render(container: HTMLElement) {
     .close()
 
   // Angle arc along the unit circle: TikZ arc(0:θ:1)
-  pic.draw(arc(origin, R, 0, -THETA, true))
+  pic.draw(arc(origin, R, 0, -THETA))
 
   // 'h' at (θ/2 : 1/4)
   pic.text(P(THETA / 2, 30), 'h', { style: { fontSize: 13 } })

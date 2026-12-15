@@ -354,6 +354,13 @@ export class Picture<S extends ShapeSet = {}>
    * recipe may itself name other styles (local or global).
    */
   resolveStyles(spec: StyleSpec | undefined): Partial<RenderStyle>[] {
+    const { frame } = this
+    const styles = this.styleChain(spec)
+    if (frame.identity) return styles
+    return styles.map((s) => (s.clip ? { ...s, clip: frame.clip(s.clip) } : s))
+  }
+
+  private styleChain(spec: StyleSpec | undefined): Partial<RenderStyle>[] {
     const local = this.options.styles
     if (!local) return styleList(spec)
     const lookup = (name: string, depth = 0): Partial<RenderStyle> | undefined => {

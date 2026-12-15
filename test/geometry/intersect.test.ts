@@ -180,7 +180,7 @@ describe('intersect', () => {
   describe('intersectLineArc', () => {
     it('finds intersection within arc sweep', () => {
       const l = line(point(-20, 0), point(20, 0))
-      const a = arc(point(0, 0), 10, 270, 90) // right half (CCW from south through east to north)
+      const a = arc(point(0, 0), 10, 270, 450) // right half: north through east to south
       const result = intersectLineArc(l, a)
 
       // The arc includes the east point (10, 0) at 0°
@@ -277,14 +277,15 @@ describe('intersect', () => {
       })
 
       it('handles arcs that wrap across 0°', () => {
-        // arc1 wraps: 300°-60° (covers 300-360 and 0-60).
+        // arc1 wraps: 300°-420° (covers 300-360 and 0-60), either way round.
         // arc2: 30°-120°. Overlap: 30°-60°.
-        const a1 = arc(point(0, 0), 10, 300, 60)
         const a2 = arc(point(0, 0), 10, 30, 120)
-        const result = intersectArcArc(a1, a2)
+        for (const a1 of [arc(point(0, 0), 10, 300, 420), arc(point(0, 0), 10, 60, -60)]) {
+          const result = intersectArcArc(a1, a2)
 
-        expect(result.coincident).toBe(true)
-        expect(result.points.length).toBeGreaterThanOrEqual(2)
+          expect(result.coincident).toBe(true)
+          expect(result.points.length).toBeGreaterThanOrEqual(2)
+        }
       })
     })
   })

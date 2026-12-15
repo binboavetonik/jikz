@@ -34,7 +34,7 @@ import { Line } from '../geometry/Line'
 import { pathTangentAngle } from '../text/shapeLabels'
 import type { SVGAnimation } from '../render/Renderer'
 import { calculateRelativePosition, type PositionDirection } from '../node/Positioning'
-import type { Frame } from './Frame'
+import { screen, type Frame } from './Frame'
 
 /**
  * Options for {@link ItemContainer.text} — `\node at (p) {text}`
@@ -55,7 +55,7 @@ export interface PictureTextOptions {
   textAnchor?: 'start' | 'middle' | 'end'
   /** Vertical alignment on the point (default `'middle'`). */
   dominantBaseline?: 'auto' | 'middle' | 'hanging' | 'alphabetic'
-  /** Rotate the text about its point, degrees clockwise. */
+  /** Rotate the text about its point, degrees, in the picture's frame (clockwise by default). */
   rotate?: number
   className?: string
   id?: string
@@ -325,10 +325,11 @@ export interface ScopeOptions {
   /** Kind-scoped defaults for this scope — see {@link EveryOptions}. */
   every?: EveryOptions
   /**
-   * Transform applied to the whole scope. Geometry inside stays in the
-   * scope's own coordinates; the backend wraps it in a transform group,
-   * so strokes and arrow tips scale with it (as with `Picture`'s
-   * canvas transform).
+   * Transform applied to the whole scope, written in the picture's
+   * frame: in a `frame: 'math'` picture a translation is in coordinate
+   * units, y up, and a rotation turns counter-clockwise. Geometry
+   * inside stays in the scope's own coordinates; the backend wraps it
+   * in a transform group, so strokes and arrow tips scale with it.
    */
   transform?: Transform
   /** Uniform scale — sugar for `transform: Transform.scaling(s)`. */
@@ -337,8 +338,9 @@ export interface ScopeOptions {
   opacity?: number
   /**
    * Clip everything in the scope to this region, given in the scope's
-   * own coordinates (a transformed scope's clip travels with it, as
-   * SVG applies a group's `clip-path` inside its transform).
+   * own coordinates and the picture's frame (a transformed scope's
+   * clip travels with it, as SVG applies a group's `clip-path` inside
+   * its transform).
    */
   clip?: ClipSpec
   /** TikZ `scope fading`: fade the whole scope as one. */
@@ -498,14 +500,15 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
   }
 
   /**
-   * A coordinate written in this picture's frame, as screen px — for
-   * building geometry (`circle(pic.point(1, 2), pic.length(0.5))`) or
-   * reading positions back in a `frame: 'math'` picture. Identity in
-   * the default frame.
+   * A coordinate written in this picture's frame, or a name
+   * (`'A.north'`), as screen px — for building px geometry to draw
+   * with {@link screen}. {@link resolve} reads a name in the frame's
+   * own coordinates; in the default frame the two agree.
    */
-  point(p: PointLike): Point
+  point(p: PointLike | string): Point
   point(x: number, y: number): Point
-  point(a: PointLike | number, b?: number): Point {
+  point(a: PointLike | string | number, b?: number): Point {
+    if (typeof a === 'string') return this.locate(a)
     return this.frame.point(typeof a === 'number' ? { x: a, y: b ?? 0 } : a)
   }
 
@@ -561,7 +564,8 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
 
   /** A scope nested in this container, not yet added to the item list. */
   private makeScope(options: ScopeOptions): Scope<S> {
-    const local = composeTransform(options.transform, options.scale)
+    const written = composeTransform(options.transform, options.scale)
+    const local = written && this.frame.transform(written)
     const accumulated =
       local && this.ownTransform
         ? this.ownTransform.compose(local)
@@ -573,7 +577,12 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
       options.every
         ? [...this.inheritedEvery, this.registry.resolveEvery(options.every)]
         : this.inheritedEvery,
-      { ...options, transform: local, scale: undefined }
+      {
+        ...options,
+        transform: local,
+        scale: undefined,
+        ...(options.clip ? { clip: this.frame.clip(options.clip) } : {}),
+      }
     )
   }
 
@@ -804,7 +813,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
       if (typeof (obj as { toSVGPath?: unknown }).toSVGPath !== 'function') {
         throw new JikzError('invalid-argument', 'pathPicture: the shape needs an outline (toSVGPath) to clip to.')
       }
-      inside = this.makeScope({ clip: obj as { toSVGPath(): string } })
+      inside = this.makeScope({ clip: screen(obj) as ClipSpec })
       pathPicture(inside)
     }
     this.itemList.push({
@@ -946,9 +955,8 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
   text(at: PointLike, text: string, options?: PictureTextOptions): this {
     const every = this.everyText()
     let merged = every ? { ...options, style: { ...every, ...options?.style } } : options
-    if (merged?.at !== undefined && !this.frame.identity) {
-      merged = { ...merged, at: this.frame.anchor(merged.at) }
-    }
+    if (merged?.at !== undefined) merged = { ...merged, at: this.frame.anchor(merged.at) }
+    if (merged?.rotate !== undefined) merged = { ...merged, rotate: this.frame.angle(merged.rotate) }
     this.itemList.push({ kind: 'text', at: this.frame.point(at), text, options: merged })
     return this
   }
@@ -970,16 +978,25 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
   }
 
   /**
-   * Resolve a string spec to a point in THIS container's coordinates.
+   * Resolve a string spec to a point in THIS container's coordinates,
+   * as you would write it: in a `frame: 'math'` picture the result is
+   * y up and in units, so it goes straight back into any verb
+   * ({@link point} gives screen px instead).
    *
    * - `"A"` → `A.center`
    * - `"A.north"`, `"A.n"` → `A.anchor(spec)`
-   * - `"A.45"` → `A.anchor(45)` (screen convention: 0° = east, clockwise)
+   * - `"A.45"` → the anchor at 45° in the picture's frame (by default
+   *   0° = east, clockwise)
    *
    * The separator is the *first* `.`, so node names cannot contain one.
    * Throws on unknown names.
    */
   resolve(spec: string): Point {
+    return this.frame.unmap(this.locate(spec))
+  }
+
+  /** A name's point in this container's coordinates, screen px. */
+  private locate(spec: string): Point {
     const parsed = parseSpec(spec)
     const entry = this.registry.lookupNode(parsed.name)
     if (entry) {
@@ -1021,27 +1038,14 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
       // already (its anchors are screen space).
       return 'anchor' in spec ? spec : this.frame.point(spec)
     }
-    const parsed = parseSpec(spec)
-    const entry = this.registry.lookupNode(parsed.name)
-    if (entry) {
-      const local = this.relativeTo(entry.transform)
-      if (parsed.anchor === undefined) {
-        // Bare name → keep it Anchorable, so Edge auto-resolves the
-        // boundary point along the ray toward the other endpoint.
-        return local ? new TransformedAnchorable(entry.node, local) : entry.node
-      }
-      // Explicit anchor → resolve now to a fixed point.
-      const p = entry.node.anchor(this.frame.anchorString(parsed.anchor))
-      return local ? local.apply(p) : p
-    }
-    const coord = this.registry.lookupCoordinate(parsed.name)
-    if (coord) {
-      const local = this.relativeTo(coord.transform)
-      return local ? local.apply(coord.at) : coord.at
-    }
-    throw new JikzError('unknown-name', 
-      `Picture: unknown node "${parsed.name}" (known: ${this.registry.knownNames()}).`
-    )
+    // Bare node name → keep it Anchorable, so Edge auto-resolves the
+    // boundary point along the ray toward the other endpoint. Anything
+    // else is a fixed point.
+    const { name, anchor } = parseSpec(spec)
+    const entry = anchor === undefined ? this.registry.lookupNode(name) : undefined
+    if (!entry) return this.locate(spec)
+    const local = this.relativeTo(entry.transform)
+    return local ? new TransformedAnchorable(entry.node, local) : entry.node
   }
 }
 

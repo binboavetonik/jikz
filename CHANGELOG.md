@@ -1,5 +1,53 @@
 # Changelog
 
+## Unreleased
+
+### Upgrading to 0.11
+
+| 0.10 | 0.11 |
+|---|---|
+| `arc(c, r, 300, 60)` wrapped through east | angles are taken as written, so that goes 240° back; write `300, 420` (or `-60, 60`) |
+| `arc(c, r, 90, 0, true)`, the `clockwise` flag | `arc(c, r, 90, 0)` — the angles say which way; `arc(c, r, 0, 270, true)` is `0, -90` |
+| `arc(c, r, 0, 0)` claimed to be a full circle (and drew nothing) | `0, 360` is the full circle; `0, 0` is empty |
+| `arc.clockwise` was true for decreasing angles | true when the arc turns clockwise on screen: increasing angles |
+| `arc.startAngle`/`endAngle` were folded into 0–360 | as given; `arc.delta` is the signed sweep |
+| `arcFromRadius(a, b, r)` drew the larger arc, `largeArc` the smaller; the fifth argument was inverted too | the smaller, and the larger, turning clockwise on screen unless `clockwise` is `false` |
+| `arcFromBulge(a, b, bulge)` drew the larger arc for a `bulge` below 1 | the arc that turns by 4·atan(bulge); `null` for 0 |
+| `pic.resolve('A')` gave screen px in a `frame: 'math'` picture | coordinates in the frame; `pic.point('A')` gives screen px |
+| a `frame: 'math'` scope's `transform` and `clip`, a `clip` style, `text({ rotate })` and `pen.label({ at: 90 })` were in screen px and angles | in the frame: units, y up, counter-clockwise |
+| `PenHost.resolve(name)` | `PenHost.point(name)`, screen px |
+
+### Changed
+
+- **An arc goes where its angles say**, as TikZ's `arc (start:end:r)`
+  does: `0 → 90` and `90 → 0` are the same quarter in opposite
+  directions, and an arc may run past 360°. The old model folded both
+  angles into 0–360 and needed a flag for the direction, so an arc
+  with a negative or wrapped angle could silently draw the other part
+  of the circle — the θ arc of the *pendulum* example did.
+- **`resolve()` speaks the picture's frame.** In a `frame: 'math'`
+  picture `coordinate('B', pic.resolve('A'))` mapped the point twice;
+  now what you read is what you would write. The default frame is
+  unchanged.
+
+### Fixed
+
+- **Full circles drawn as arcs were invisible**: `arc(c, r, 0, 360)`
+  and the pen's `arc(0, 360, r)` end where they start, which SVG
+  draws as nothing. They are drawn as half-turns. The pen also drew
+  an arc past 360° on the wrong circle.
+- **Leaks in `frame: 'math'`.** Scope transforms and clips, a `clip`
+  style, `text` rotation, a pen label's numeric direction and the
+  pen's `horizontalTo`, `verticalTo` and `lineBy` ignored the frame or
+  went through it twice. `draw(plot(…))` works there instead of
+  throwing.
+- **`pen.rectangle()` after a drawn segment** closed back to the start
+  of the statement instead of to its own corner, and a `close()` some
+  way after a `rectangle`, `circle` or `grid` left the pen at the
+  statement's start.
+- `arcThrough` read points on a line as an arc of enormous radius once
+  their coordinates were in the thousands; it returns `null`.
+
 ## 0.10.2 — 2026-12-15
 
 ### Fixed

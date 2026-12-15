@@ -81,7 +81,8 @@ export type ToOptions = BezierRouteOptions
  */
 export interface PenHost {
   coordinate(name: string, at: PointLike): unknown
-  resolve(spec: string): Point
+  /** A name's position, screen px. */
+  point(spec: string): Point
   /** The frame the pen's coordinates are written in. */
   readonly frame?: Frame
   /** A label with the container's `every.text` and the label default folded in. */
@@ -242,18 +243,20 @@ export class Pen {
 
   /** Horizontal segment to x (TikZ `… -| (x,y)` horizontal leg). */
   horizontalTo(x: number): this {
-    return this.lineTo(x, this.requirePen('horizontalTo').y)
+    const to = point(this.frame.point({ x, y: 0 }).x, this.requirePen('horizontalTo').y)
+    return this.apply('horizontalTo', (p) => p.lineTo(to))
   }
 
   /** Vertical segment to y. */
   verticalTo(y: number): this {
-    return this.lineTo(this.requirePen('verticalTo').x, y)
+    const to = point(this.requirePen('verticalTo').x, this.frame.point({ x: 0, y }).y)
+    return this.apply('verticalTo', (p) => p.lineTo(to))
   }
 
   /** Relative segment (TikZ `++`). */
   lineBy(dx: number, dy: number): this {
-    const p = this.requirePen('lineBy')
-    return this.lineTo(p.x + dx, p.y + dy)
+    const to = this.requirePen('lineBy').add(this.frame.vector(dx, dy))
+    return this.apply('lineBy', (p) => p.lineTo(to))
   }
 
   /**
@@ -358,7 +361,15 @@ export class Pen {
     const c = this.pt(a, b)
     return this.subpath(
       'rectangle',
-      (p) => p.lineTo({ x: c.x, y: from.y }).lineTo(c).lineTo({ x: from.x, y: c.y }).close().moveTo(c),
+      // Its own subpath: after a drawn segment, start one, or `close`
+      // would run back to the start of the statement.
+      (p) =>
+        (p.segments[p.segments.length - 1]?.type === 'M' ? p : p.moveTo(from))
+          .lineTo({ x: c.x, y: from.y })
+          .lineTo(c)
+          .lineTo({ x: from.x, y: c.y })
+          .close()
+          .moveTo(c),
       c
     )
   }
@@ -413,14 +424,21 @@ export class Pen {
     // Screen angles from here on.
     const s = f.angle(start)
     const e = f.angle(end)
+    const turn = e - s
     const sr = degToRad(s)
-    const er = degToRad(e)
     const snap = (v: number) => Math.round(v * 1e9) / 1e9 // cos(90°) is 6e-17, not 0
     const center = { x: from.x - rx * Math.cos(sr), y: from.y - ry * Math.sin(sr) }
-    const to = point(snap(center.x + rx * Math.cos(er)), snap(center.y + ry * Math.sin(er)))
-    const sweep = e > s // increasing screen angle is clockwise = SVG sweep 1
-    const largeArc = Math.abs(e - s) > 180
-    return this.apply('arc', (p) => p.arcTo(rx, ry, 0, largeArc, sweep, to))
+    const at = (angle: number) =>
+      point(snap(center.x + rx * Math.cos(degToRad(angle))), snap(center.y + ry * Math.sin(degToRad(angle))))
+    const sweep = turn > 0 // increasing screen angle is clockwise = SVG sweep 1
+    // SVG draws nothing for an arc that ends where it starts: one that
+    // comes (nearly) all the way round is drawn as half-turns.
+    const pieces = Math.abs(turn) < 359 ? 1 : Math.ceil(Math.abs(turn) / 180 - 1e-9)
+    const largeArc = pieces === 1 && Math.abs(turn) > 180
+    return this.apply('arc', (p) => {
+      for (let i = 1; i <= pieces; i++) p = p.arcTo(rx, ry, 0, largeArc, sweep, at(s + (turn * i) / pieces))
+      return p
+    })
   }
 
   /**
@@ -607,7 +625,7 @@ export class Pen {
    */
   label(text: string, spec: Omit<Label, 'text'> = {}): this {
     const pen = this.requirePen('label')
-    const raw: Label = { text, ...spec }
+    const raw: Label = { text, ...spec, ...(spec.at === undefined ? {} : { at: this.frame.anchor(spec.at) }) }
     const label = this.host?.labelStyle?.(raw) ?? {
       ...raw,
       style: { fontSize: DEFAULT_LABEL_FONT_SIZE, ...raw.style },
@@ -706,6 +724,7 @@ export class Pen {
   private subpath(verb: string, draw: (p: Path) => Path, after: Point): this {
     this.apply(verb, draw)
     this.penPoint = after
+    this.subpathStart = after
     return this
   }
 
@@ -729,7 +748,7 @@ export class Pen {
           `pen: string coordinates ('${a}') need a picture — create pens via pic.pen().`
         )
       }
-      return this.host.resolve(a)
+      return this.host.point(a)
     }
     if (isRelative(a)) {
       const from = this.requirePen('relative coordinate')

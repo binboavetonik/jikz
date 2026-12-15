@@ -26,7 +26,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `xyz`, `canvas polar`, `node cs`, `intersection cs`, `tangent cs` | intersections via `intersect*()` functions; the rest have no analogue | 🟡 |
 | lengths `1cm`, `10pt` | `cm(1)`, `pt(10)`, `length('3mm')`; `picture({ unit: cm(1) })` for coordinates | ✅ |
 | colours `blue!30!white` | `color('blue!30!white')`, `mix(a, b, t)`, `defineColor`, the 19 xcolor names | ✅ |
-| y up, counter-clockwise, `A.90` = top | `picture({ frame: 'math', unit })` — mapped at insertion; geometry stays screen space | ✅ |
+| y up, counter-clockwise, `A.90` = top | `picture({ frame: 'math', unit })` — mapped at insertion; geometry stays screen space, `resolve()` reads back in the frame | ✅ |
 
 ## Paths and the pen
 

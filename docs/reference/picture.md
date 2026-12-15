@@ -30,9 +30,9 @@ itself.
 | option | effect |
 |---|---|
 | `style` | cascades onto nodes, edges and bare shapes inside |
-| `transform` / `scale` | wraps the group in a transform |
+| `transform` / `scale` | wraps the group in a transform, written in the picture's frame |
 | `opacity` | composites the scope as one unit |
-| `clip` | clips everything in the scope |
+| `clip` | clips everything in the scope, to a region in the picture's frame |
 | `className` / `id` | attributes on the group element |
 
 ### Style cascade
@@ -116,7 +116,8 @@ is TikZ's `node[right]{x}` inside the statement.
 | `pic.node(name, options)` | register + paint a node — geometry, `style`/`textStyle`, `labels`, and `rightOf: 'A'` placement in one bag |
 | `pic.edge(from, to, options)` | boundary-aware edge by name/anchor/point; `label`/`labels`, `style` in the same bag |
 | `pic.coordinate(name, at)` | name a raw point (TikZ `\coordinate`) |
-| `pic.point(x, y)`, `pic.length(v)` | a frame coordinate / length as screen px |
+| `pic.resolve(name)` | where a node, anchor or coordinate is, in the picture's frame |
+| `pic.point(x, y)`, `pic.point(name)`, `pic.length(v)` | a frame coordinate / name / length as screen px |
 | `pic.add(result, { nodes?, edges? })` | take a layout result (or a list of nodes/edges) whole; named nodes register |
 | `pic.getNode(name)` | look up (returns `Node \| undefined`) |
 | `pic.pen(options?)` | start a fluent path statement |

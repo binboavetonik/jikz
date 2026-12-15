@@ -1,31 +1,35 @@
 import { Point, point } from '../core/Point'
 import type { PointLike } from '../core/types'
-import { degToRad, normalizeAngle, EPSILON, approxEqual } from '../utils/math'
+import { degToRad, radToDeg, normalizeAngle, EPSILON, approxEqual } from '../utils/math'
 import { Circle } from './Circle'
 
 /**
- * An arc of a circle, defined by center, radius, start angle, and end angle
+ * An arc of a circle, swept from `startAngle` to `endAngle` — TikZ's
+ * `arc (start:end:r)`, with the centre given instead of the start point.
+ *
+ * The angles are taken as written, so they say which way the arc goes
+ * and how far: `0 → 90` is a quarter clockwise on screen (y points
+ * down), `90 → 0` the same quarter backwards, `0 → 360` the whole
+ * circle and `0 → 0` nothing. To cross east, count past it: `300 → 420`,
+ * not `300 → 60`, which goes the long way back.
+ *
+ * An arc written for a `frame: 'math'` picture turns the other way on
+ * screen, so there `0 → 90` is counter-clockwise, as in TikZ.
  */
 export class Arc {
   readonly kind = 'arc' as const
   readonly center: Point
   readonly radius: number
-  readonly startAngle: number // degrees
-  readonly endAngle: number // degrees
-  readonly clockwise: boolean
+  /** Where the arc starts, degrees, as given. */
+  readonly startAngle: number
+  /** Signed sweep, degrees: positive turns clockwise on screen. */
+  readonly delta: number
 
-  constructor(
-    center: PointLike,
-    radius: number,
-    startAngle: number,
-    endAngle: number,
-    clockwise = false
-  ) {
+  constructor(center: PointLike, radius: number, startAngle: number, endAngle: number) {
     this.center = point(center.x, center.y)
     this.radius = Math.abs(radius)
-    this.startAngle = normalizeAngle(startAngle)
-    this.endAngle = normalizeAngle(endAngle)
-    this.clockwise = clockwise
+    this.startAngle = startAngle
+    this.delta = endAngle - startAngle
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -53,27 +57,19 @@ export class Arc {
     return this.pointAt(0.5)
   }
 
-  /**
-   * Sweep angle in degrees (always positive)
-   * When startAngle equals endAngle, returns 360 (full circle)
-   */
-  get sweep(): number {
-    // When start equals end, it's a full circle
-    if (approxEqual(this.startAngle, this.endAngle, EPSILON)) {
-      return 360
-    }
+  /** Where the arc ends, degrees: `startAngle + delta`. */
+  get endAngle(): number {
+    return this.startAngle + this.delta
+  }
 
-    if (this.clockwise) {
-      if (this.startAngle > this.endAngle) {
-        return this.startAngle - this.endAngle
-      }
-      return 360 - this.endAngle + this.startAngle
-    } else {
-      if (this.endAngle > this.startAngle) {
-        return this.endAngle - this.startAngle
-      }
-      return 360 - this.startAngle + this.endAngle
-    }
+  /** How far the arc turns, degrees, whichever way: `|delta|`. */
+  get sweep(): number {
+    return Math.abs(this.delta)
+  }
+
+  /** Whether the arc turns clockwise as seen on screen. */
+  get clockwise(): boolean {
+    return this.delta > 0
   }
 
   /**
@@ -84,10 +80,10 @@ export class Arc {
   }
 
   /**
-   * Check if this is a full circle (sweep is 360)
+   * Whether the arc goes all the way round
    */
   get isFullCircle(): boolean {
-    return approxEqual(this.sweep, 360, EPSILON)
+    return this.sweep >= 360 - EPSILON
   }
 
   /**
@@ -117,65 +113,19 @@ export class Arc {
    * Get angle at parameter t (0 = startAngle, 1 = endAngle)
    */
   angleAt(t: number): number {
-    if (this.clockwise) {
-      // Clockwise: angles decrease
-      const angle = this.startAngle - t * this.sweep
-      return normalizeAngle(angle)
-    } else {
-      // Counter-clockwise: angles increase
-      const angle = this.startAngle + t * this.sweep
-      return normalizeAngle(angle)
-    }
+    return this.startAngle + t * this.delta
   }
 
   /**
-   * Get the parameter t for a given angle
-   * Returns null if angle is not on the arc
+   * Get the parameter t for a given angle (any multiple of 360° away
+   * counts as the same angle). Returns null if angle is not on the arc
    */
   parameterOfAngle(angle: number, epsilon = EPSILON): number | null {
-    angle = normalizeAngle(angle)
-
-    if (this.clockwise) {
-      let t: number
-      if (this.startAngle >= this.endAngle) {
-        if (angle <= this.startAngle && angle >= this.endAngle) {
-          t = (this.startAngle - angle) / this.sweep
-        } else {
-          return null
-        }
-      } else {
-        if (angle <= this.startAngle || angle >= this.endAngle) {
-          if (angle <= this.startAngle) {
-            t = (this.startAngle - angle) / this.sweep
-          } else {
-            t = (this.startAngle + 360 - angle) / this.sweep
-          }
-        } else {
-          return null
-        }
-      }
-      return t >= -epsilon && t <= 1 + epsilon ? Math.max(0, Math.min(1, t)) : null
-    } else {
-      let t: number
-      if (this.endAngle >= this.startAngle) {
-        if (angle >= this.startAngle && angle <= this.endAngle) {
-          t = (angle - this.startAngle) / this.sweep
-        } else {
-          return null
-        }
-      } else {
-        if (angle >= this.startAngle || angle <= this.endAngle) {
-          if (angle >= this.startAngle) {
-            t = (angle - this.startAngle) / this.sweep
-          } else {
-            t = (angle + 360 - this.startAngle) / this.sweep
-          }
-        } else {
-          return null
-        }
-      }
-      return t >= -epsilon && t <= 1 + epsilon ? Math.max(0, Math.min(1, t)) : null
-    }
+    // Degrees travelled from the start before reaching `angle`.
+    let travelled = normalizeAngle(this.delta < 0 ? this.startAngle - angle : angle - this.startAngle)
+    if (travelled > 360 - epsilon) travelled = 0
+    if (travelled > this.sweep + epsilon) return null
+    return this.sweep === 0 ? 0 : Math.min(1, travelled / this.sweep)
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -224,7 +174,7 @@ export class Arc {
    * Reverse the arc direction
    */
   reverse(): Arc {
-    return new Arc(this.center, this.radius, this.endAngle, this.startAngle, !this.clockwise)
+    return new Arc(this.center, this.radius, this.endAngle, this.startAngle)
   }
 
   /**
@@ -233,8 +183,8 @@ export class Arc {
   split(t: number): [Arc, Arc] {
     const midAngle = this.angleAt(t)
     return [
-      new Arc(this.center, this.radius, this.startAngle, midAngle, this.clockwise),
-      new Arc(this.center, this.radius, midAngle, this.endAngle, this.clockwise),
+      new Arc(this.center, this.radius, this.startAngle, midAngle),
+      new Arc(this.center, this.radius, midAngle, this.endAngle),
     ]
   }
 
@@ -242,9 +192,7 @@ export class Arc {
    * Get a sub-arc from t1 to t2
    */
   subArc(t1: number, t2: number): Arc {
-    const angle1 = this.angleAt(t1)
-    const angle2 = this.angleAt(t2)
-    return new Arc(this.center, this.radius, angle1, angle2, this.clockwise)
+    return new Arc(this.center, this.radius, this.angleAt(t1), this.angleAt(t2))
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -269,18 +217,23 @@ export class Arc {
   }
 
   /**
-   * Convert to SVG arc path data
+   * Convert to SVG arc path data. SVG draws nothing for an arc that
+   * ends where it starts, so one that comes (nearly) all the way round
+   * is written as half-turns.
    */
   toSVGPath(): string {
-    const largeArc = this.sweep > 180 ? 1 : 0
-    const sweepFlag = this.clockwise ? 0 : 1
-
-    return `M ${this.start.x} ${this.start.y} A ${this.radius} ${this.radius} 0 ${largeArc} ${sweepFlag} ${this.end.x} ${this.end.y}`
+    const sweepFlag = this.clockwise ? 1 : 0
+    const arcTo = (largeArc: number, to: Point): string =>
+      `A ${this.radius} ${this.radius} 0 ${largeArc} ${sweepFlag} ${to.x} ${to.y}`
+    const move = `M ${this.start.x} ${this.start.y}`
+    if (this.sweep < 359) return `${move} ${arcTo(this.sweep > 180 ? 1 : 0, this.end)}`
+    const pieces = Math.ceil(this.sweep / 180 - EPSILON)
+    const ends = Array.from({ length: pieces }, (_, i) => this.pointAt((i + 1) / pieces))
+    return [move, ...ends.map((to) => arcTo(0, to))].join(' ')
   }
 
   toString(): string {
-    const dir = this.clockwise ? 'CW' : 'CCW'
-    return `Arc(${this.center}, r=${this.radius}, ${this.startAngle}° -> ${this.endAngle}° ${dir})`
+    return `Arc(${this.center}, r=${this.radius}, ${this.startAngle}° -> ${this.endAngle}°)`
   }
 }
 
@@ -289,16 +242,11 @@ export class Arc {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Create an arc from center, radius, and angles
+ * An arc around `center` from `startAngle` to `endAngle`, degrees. The
+ * angles say which way it turns and how far — see {@link Arc}.
  */
-export function arc(
-  center: PointLike,
-  radius: number,
-  startAngle: number,
-  endAngle: number,
-  clockwise = false
-): Arc {
-  return new Arc(center, radius, startAngle, endAngle, clockwise)
+export function arc(center: PointLike, radius: number, startAngle: number, endAngle: number): Arc {
+  return new Arc(center, radius, startAngle, endAngle)
 }
 
 /**
@@ -306,104 +254,84 @@ export function arc(
  * Returns null if points are collinear
  */
 export function arcThrough(start: PointLike, middle: PointLike, end: PointLike): Arc | null {
-  // Find circumcircle
   const a = point(start.x, start.y)
-  const b = point(middle.x, middle.y)
-  const c = point(end.x, end.y)
+  // The circumcircle, measured from `a`.
+  const bx = middle.x - a.x
+  const by = middle.y - a.y
+  const cx = end.x - a.x
+  const cy = end.y - a.y
+  const bSq = bx * bx + by * by
+  const cSq = cx * cx + cy * cy
 
-  const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y))
-  if (approxEqual(d, 0, EPSILON)) {
+  // `d` is the triangle's area, against its size: pixel coordinates on
+  // a line leave a rounding residue that is not a curve.
+  const d = 2 * (bx * cy - by * cx)
+  if (Math.abs(d) <= EPSILON * Math.max(bSq, cSq)) {
     return null
   }
 
-  const aSq = a.x * a.x + a.y * a.y
-  const bSq = b.x * b.x + b.y * b.y
-  const cSq = c.x * c.x + c.y * c.y
-
-  const centerX = (aSq * (b.y - c.y) + bSq * (c.y - a.y) + cSq * (a.y - b.y)) / d
-  const centerY = (aSq * (c.x - b.x) + bSq * (a.x - c.x) + cSq * (b.x - a.x)) / d
-
-  const center = point(centerX, centerY)
-  const radius = center.distanceTo(a)
+  const ux = (cy * bSq - by * cSq) / d
+  const uy = (bx * cSq - cx * bSq) / d
+  const center = a.add(ux, uy)
+  const radius = Math.hypot(ux, uy)
 
   const startAngle = center.angleTo(a)
-  const middleAngle = center.angleTo(b)
-  const endAngle = center.angleTo(c)
-
-  // Determine direction based on middle point
-  // Counter-clockwise from start to end should pass through middle
-  const ccwSweep = normalizeAngle(endAngle - startAngle)
-  const middleFromStart = normalizeAngle(middleAngle - startAngle)
-
-  const clockwise = middleFromStart > ccwSweep
-
-  return new Arc(center, radius, startAngle, endAngle, clockwise)
-}
-
-/**
- * Create an arc from start point, end point, and bulge
- * Bulge = tan(sweep/4), positive = CCW, negative = CW
- */
-export function arcFromBulge(start: PointLike, end: PointLike, bulge: number): Arc {
-  if (approxEqual(bulge, 0, EPSILON)) {
-    // Straight line - create a large radius arc
-    const mid = point(start.x, start.y).midpoint(end)
-    return new Arc(mid, 0, 0, 0, false)
-  }
-
-  const chord = point(start.x, start.y).distanceTo(end)
-  const sagitta = (chord / 2) * Math.abs(bulge)
-  const radius = (chord * chord / 4 + sagitta * sagitta) / (2 * sagitta)
-
-  const mid = point(start.x, start.y).midpoint(end)
-  const chordAngle = point(start.x, start.y).angleTo(end)
-
-  // Center is perpendicular to chord
-  const perpAngle = chordAngle + (bulge > 0 ? -90 : 90)
-  const centerDist = radius - sagitta
-  const center = point(
-    mid.x + centerDist * Math.cos(degToRad(perpAngle)),
-    mid.y + centerDist * Math.sin(degToRad(perpAngle))
-  )
-
-  const startAngle = center.angleTo(start)
+  const middleAngle = center.angleTo(middle)
   const endAngle = center.angleTo(end)
 
-  return new Arc(center, radius, startAngle, endAngle, bulge < 0)
+  // Turning clockwise (increasing angles), is the middle point met
+  // before the end? If not, the arc turns the other way.
+  const toEnd = normalizeAngle(endAngle - startAngle)
+  const toMiddle = normalizeAngle(middleAngle - startAngle)
+  const delta = toMiddle > toEnd ? toEnd - 360 : toEnd
+
+  return new Arc(center, radius, startAngle, startAngle + delta)
 }
 
 /**
- * Create an arc from start, end, and radius
- * Returns the smaller arc unless largeArc is true
+ * Create an arc from start point, end point, and bulge.
+ * Bulge = tan(sweep/4): 1 is a half circle, positive turns clockwise on
+ * screen, negative counter-clockwise. Returns null for a bulge of 0,
+ * which is a straight line.
+ */
+export function arcFromBulge(start: PointLike, end: PointLike, bulge: number): Arc | null {
+  if (approxEqual(bulge, 0, EPSILON)) return null
+  const sweep = 4 * Math.atan(Math.abs(bulge))
+  const chord = point(start.x, start.y).distanceTo(end)
+  return arcOnChord(start, end, chord / 2 / Math.sin(sweep / 2), radToDeg(sweep), bulge > 0)
+}
+
+/**
+ * Create an arc from start, end, and radius — SVG's endpoint form.
+ * Returns the smaller arc unless largeArc is true, turning clockwise on
+ * screen unless `clockwise` is false. Returns null when the radius is
+ * too small to span the points.
  */
 export function arcFromRadius(
   start: PointLike,
   end: PointLike,
   radius: number,
   largeArc = false,
-  clockwise = false
+  clockwise = true
 ): Arc | null {
   const chord = point(start.x, start.y).distanceTo(end)
+  if (chord > 2 * radius) return null
+  const minor = radToDeg(2 * Math.asin(chord / (2 * radius)))
+  return arcOnChord(start, end, radius, largeArc ? 360 - minor : minor, clockwise)
+}
 
-  if (chord > 2 * radius) {
-    return null // Impossible arc
-  }
-
-  // Find center (two possible centers)
-  const mid = point(start.x, start.y).midpoint(end)
-  const chordAngle = point(start.x, start.y).angleTo(end)
-  const halfChord = chord / 2
-  const centerDist = Math.sqrt(radius * radius - halfChord * halfChord)
-
-  // Choose which center based on clockwise and largeArc
-  const perpAngle = chordAngle + (clockwise !== largeArc ? 90 : -90)
+/** The arc from `start` to `end` that turns through `sweep` degrees. */
+function arcOnChord(start: PointLike, end: PointLike, radius: number, sweep: number, clockwise: boolean): Arc {
+  const from = point(start.x, start.y)
+  // Turning clockwise, the centre lies to the right of the chord for
+  // less than half a turn and to the left of it for more.
+  const toCenter = from.angleTo(end) + (clockwise ? 90 : -90)
+  const offset = radius * Math.cos(degToRad(sweep / 2))
+  const mid = from.midpoint(end)
   const center = point(
-    mid.x + centerDist * Math.cos(degToRad(perpAngle)),
-    mid.y + centerDist * Math.sin(degToRad(perpAngle))
+    mid.x + offset * Math.cos(degToRad(toCenter)),
+    mid.y + offset * Math.sin(degToRad(toCenter))
   )
-
-  const startAngle = center.angleTo(start)
-  const endAngle = center.angleTo(end)
-
-  return new Arc(center, radius, startAngle, endAngle, clockwise)
+  const startAngle = center.angleTo(from)
+  return new Arc(center, radius, startAngle, startAngle + (clockwise ? sweep : -sweep))
 }
