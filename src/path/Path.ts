@@ -600,8 +600,11 @@ export class Path {
       points: seg.points.map((p) =>
         point(center.x + (p.x - center.x) * sx, center.y + (p.y - center.y) * sy)
       ),
-      rx: seg.rx !== undefined ? seg.rx * sx : undefined,
-      ry: seg.ry !== undefined ? seg.ry * sy : undefined,
+      rx: seg.rx !== undefined ? Math.abs(seg.rx * sx) : undefined,
+      ry: seg.ry !== undefined ? Math.abs(seg.ry * sy) : undefined,
+      // A mirror image turns the other way.
+      sweep: sx * sy < 0 && seg.sweep !== undefined ? !seg.sweep : seg.sweep,
+      rotation: sx * sy < 0 && seg.rotation ? 360 - seg.rotation : seg.rotation,
     }))
     return new Path(newSegments)
   }
@@ -623,55 +626,33 @@ export class Path {
   }
 
   /**
-   * Reverse the path direction
+   * The same outline drawn the other way: every piece reversed, the
+   * last one first.
    */
   reverse(): Path {
-    if (this._segments.length === 0) return new Path()
-
-    const reversed: PathSegment[] = []
-    const wasClosed = this.isClosed
-
-    // Work backwards through segments
-    for (let i = this._segments.length - 1; i >= 0; i--) {
-      const seg = this._segments[i]!
-
-      if (seg.type === 'Z') continue
-      if (seg.type === 'M' && i === 0) continue
-
-      if (seg.type === 'M') {
-        // Convert M to L when reversing (except first)
-        reversed.push({ type: 'L', points: [...seg.points] })
-      } else if (seg.type === 'L') {
-        // Get the previous segment's end point as the target
-        const prevSeg = this._segments[i - 1]
-        if (prevSeg && prevSeg.points.length > 0) {
-          const target = prevSeg.points[prevSeg.points.length - 1]!
-          reversed.push({ type: 'L', points: [target] })
-        }
-      } else if (seg.type === 'C') {
-        // Reverse cubic: swap control points
-        const prevSeg = this._segments[i - 1]
-        if (prevSeg && prevSeg.points.length > 0) {
-          const target = prevSeg.points[prevSeg.points.length - 1]!
-          reversed.push({
-            type: 'C',
-            points: [seg.points[1]!, seg.points[0]!, target],
-          })
-        }
+    const pieces: PathSegment[][] = []
+    let at = point(0, 0)
+    let start = at
+    for (const seg of this._segments) {
+      const end = seg.points[seg.points.length - 1]
+      if (seg.type === 'M' || pieces.length === 0) {
+        start = at = seg.type === 'M' && end ? end : at
+        pieces.unshift([{ type: 'M', points: [at] }])
+        if (seg.type === 'M') continue
       }
+      const piece = pieces[0]!
+      if (!end) {
+        piece.push(seg) // Z: back where the piece began, either way round
+        at = start
+        continue
+      }
+      // The piece now begins where this segment ended, and goes back to `at`.
+      const back: PathSegment = { ...seg, points: [...seg.points.slice(0, -1).reverse(), at] }
+      if (seg.type === 'A') back.sweep = !seg.sweep
+      piece.splice(0, 1, { type: 'M', points: [end] }, back)
+      at = end
     }
-
-    // Add starting M
-    if (this.endPoint) {
-      reversed.unshift({ type: 'M', points: [this.endPoint] })
-    }
-
-    // Re-close if was closed
-    if (wasClosed) {
-      reversed.push({ type: 'Z', points: [] })
-    }
-
-    return new Path(reversed)
+    return new Path(pieces.flat())
   }
 
   // ─────────────────────────────────────────────────────────────────────────────

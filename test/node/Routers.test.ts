@@ -35,7 +35,7 @@ describe('edge routers', () => {
     const svg = picture()
       .edge(point(0, 0), point(100, 100), { route: orthogonalRouter(), arrowEnd: 'stealth' })
       .toSVG({ width: 110, height: 110 })
-    expect(svg).toContain('d="M 0 0 L 100 0 L 100 100"')
+    expect(svg).toMatch(/d="M 0 0 L 100 0 L 100 95\.\d+"/) // the tip covers the rest
     expect(svg).toContain('marker-end')
   })
 })

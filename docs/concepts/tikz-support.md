@@ -71,7 +71,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | TikZ | jikz | |
 |---|---|---|
 | `\draw (A) -- (B)` (border to border) | `pic.edge('A', 'B')` — no tip by default, as TikZ | ✅ |
-| `\draw[->]`, `<-`, `<->` | `arrowEnd: '->'` / `'<-'` / `'<->'`, or `'stealth'`, `'latex'`, `'to'`, `'\|'`, `'\|\|'`, `'*'`, `'o'`, `'square'`, `'diamond'`, `'roundCap'` | ✅ 10 tips |
+| `\draw[->]`, `<-`, `<->` | `arrowEnd: '->'` / `'<-'` / `'<->'`, or `'stealth'`, `'latex'`, `'to'`, `'\|'`, `'\|\|'`, `'*'`, `'o'`, `'square'`, `'diamond'`, `'roundCap'`; on an edge or in any style | ✅ 10 tips, PGF's sizes |
 | `{Stealth[length=3mm, open]}`, `>>` | `arrowEnd: { tip: 'stealth', length: 12, open: true }`, `['stealth', 'stealth']`; `width`, `scale`, `fill`, `color`, `reversed`, `sep` | ✅ |
 | `bend left=`, `out=`/`in=`, `looseness=` | `bendAngle`, `out`/`in`, `looseness` | ✅ |
 | `loop above` … | `loop: 'above'` | ✅ |

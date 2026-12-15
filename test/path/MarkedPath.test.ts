@@ -60,9 +60,9 @@ describe('markPath', () => {
   it('resolves names present in both namespaces as arrow tips', () => {
     // 'circle' is both an arrow tip and a plot mark — the tip wins.
     const mp = markPath(straight(), { mark: 'circle', at: 0.5 })
-    expect(mp.marks[0]!.refY).toBe(5) // arrow-tip artwork box
+    expect(mp.marks[0]!.arrow).toBeDefined()
     const forced = markPath(straight(), { mark: { plotMark: 'circle' }, at: 0.5 })
-    expect(forced.marks[0]!.refY).toBe(0) // plot marks center on the origin
+    expect(forced.marks[0]!.arrow).toBeUndefined()
   })
 
   it('accepts custom artwork', () => {
@@ -76,13 +76,9 @@ describe('markPath', () => {
   })
 
   it('accepts user-registered arrow tips', () => {
-    registerArrowTip('pennant', {
-      filled: true,
-      end: { d: 'M 0 0 L 10 5 L 0 10 Z', refX: 9 },
-      start: { d: 'M 10 0 L 0 5 L 10 10 Z', refX: 1 },
-    })
+    registerArrowTip('pennant', { d: 'M 0 -5 L 10 0 L 0 5 Z' })
     const mp = markPath(straight(), { mark: 'pennant', at: 0.5 })
-    expect(mp.marks[0]!.d).toBe('M 0 0 L 10 5 L 0 10 Z')
+    expect(mp.marks[0]!.d).toBe('M 0 -3.75 L 7.5 0 L 0 3.75 Z') // as on a 1px line
   })
 
   it('throws on unknown mark names, listing both namespaces', () => {
@@ -129,10 +125,14 @@ describe('MarkedPath rendering', () => {
     expect(svg).toContain('fill="#ff0000"')
   })
 
-  it('applies mark scale in the transform', () => {
-    const svg = picture()
-      .draw(markPath(straight(), { mark: 'stealth', at: 0.5, scale: 2 }))
-      .toSVG({ width: 120, height: 40 })
-    expect(svg).toContain('scale(2)')
+  it('an arrow tip is as big as one at the end of the line, times its scale', () => {
+    const svg = (scale?: number) =>
+      picture()
+        .draw(markPath(straight(), { mark: 'stealth', at: 0.5, scale }), { style: { strokeWidth: 2 } })
+        .toSVG({ width: 120, height: 40 })
+    expect(svg()).toMatch(/<path d="M 12 0 [^>]*translate\(-12 0\)/) // its point on the mark
+    expect(svg(2)).toContain('d="M 24 0 ')
+    const dot = picture().draw(markPath(straight(), { mark: 'circle', at: 0.5 })).toSVG({ width: 120, height: 40 })
+    expect(dot).toContain('translate(-2.7926') // its middle
   })
 })

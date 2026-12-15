@@ -736,7 +736,7 @@ bendAngle curves to the LEFT of travel when positive; out/in name the side of ea
 
 ![Arrow tips & TikZ specs](img/arrow-tips.svg)
 
-stealth, latex, to, bar — plus the TikZ spellings ->, <-, <->, ||, *, o — and the geometric tips circle, square, diamond, roundCap. Arrowheads always take the edge's stroke color.
+stealth, latex, to, bar — plus the TikZ spellings ->, <-, <->, ||, *, o — and the geometric tips circle, square, diamond, roundCap. Tips take the edge's stroke color, grow with its width and end exactly on the border.
 
 **Source:** [`examples/arrow-tips.ts`](../../examples/arrow-tips.ts)
 

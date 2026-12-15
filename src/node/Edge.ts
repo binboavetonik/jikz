@@ -16,8 +16,8 @@ import type { EdgeRouter } from './routers'
 export type ArrowTip =
   | 'none'
   | 'stealth'    // TikZ stealth arrow
-  | 'latex'      // LaTeX-style arrow
-  | 'to'         // Simple triangle
+  | 'latex'      // Filled, with curved sides and a flat back
+  | 'to'         // Open, curved barbs: TikZ's default
   | '>'          // Alias for 'to'
   | '->'         // Right arrow only
   | '<-'         // Left arrow only
@@ -36,27 +36,26 @@ export type ArrowTip =
 
 /**
  * A parameterised arrow tip — TikZ `arrows.meta`'s `Stealth[length=3mm,
- * open]`. Sizes are px; unset, a tip is 6 stroke-widths long and wide
- * (the classic marker). `reversed` points the tip backwards; `sep`
- * pulls it back along the path.
+ * open]`. Sizes are px; unset, a tip grows with its line: a `stealth`
+ * is 3px plus 4.5 times the line's width long.
  */
 export interface ArrowTipSpec {
   tip: ArrowTip
-  /** Tip length along the path, px (sets absolute size). */
+  /** Tip length along the path, px. */
   length?: number
-  /** Tip width across the path, px. Defaults to `length` when only that is given. */
+  /** Tip width across the path, px. Default: in proportion to the length. */
   width?: number
-  /** Multiply the default (stroke-relative) size. Ignored when `length`/`width` are set. */
+  /** Multiply the size the line gives the tip; a `length` or `width` of your own is taken as it is. */
   scale?: number
   /** Draw the outline only (TikZ `open`). */
   open?: boolean
-  /** Fill colour for a filled tip (TikZ `fill=`); default: the edge stroke. */
+  /** Fill for a tip outlined in the line's colour (TikZ `fill=`). */
   fill?: string
   /** Colour for the whole tip (TikZ `color=`); default: the edge stroke. */
   color?: string
   /** Point the tip the other way (TikZ `reversed`). */
   reversed?: boolean
-  /** Gap between the tip and the path end, px (TikZ `sep`). */
+  /** Gap in front of the tip, px: to the end of the path, or to the next tip out (TikZ `sep`). */
   sep?: number
 }
 
@@ -133,7 +132,8 @@ export interface EdgeOptions {
   toAnchor?: EdgeAnchorSpec
 
   /**
-   * Arrow tip(s) at the start — a name, an {@link ArrowTipSpec}, or a list.
+   * Arrow tip(s) at the start — a name, an {@link ArrowTipSpec}, or a
+   * list. Beats the style's, and `'none'` turns that off.
    */
   arrowStart?: ArrowSpec
 
@@ -255,8 +255,8 @@ export interface EdgeOptions {
 const DEFAULT_EDGE_OPTIONS = {
   fromAnchor: 'auto' as EdgeAnchorSpec,
   toAnchor: 'auto' as EdgeAnchorSpec,
-  arrowStart: 'none' as ArrowSpec,
-  arrowEnd: 'none' as ArrowSpec,
+  arrowStart: undefined as ArrowSpec | undefined,
+  arrowEnd: undefined as ArrowSpec | undefined,
   routing: 'straight' as EdgeRouting,
   bendAngle: 0,
   loop: undefined as LoopDirection | undefined,
@@ -293,23 +293,19 @@ function isSameEndpoint(
 }
 
 /**
- * Interpret TikZ-style arrow specs. `'->'`/`'<-'`/`'<->'` describe the
- * whole path's decoration in one token, so they redistribute across
- * start/end: `arrowEnd: '<-'` puts the tip at the START, exactly like
- * TikZ `\draw[<-]`. Concrete tip names ('stealth', 'latex', 'to', '|')
- * are positional and left alone. Pure — the constructor assigns the
- * result to its readonly fields once.
+ * The tips an edge or a style asks for at each end, outermost first.
+ * `'->'`, `'<-'` and `'<->'` describe the whole path in one token, so
+ * they are dealt out to its ends: `arrowEnd: '<-'` puts the tip at the
+ * START, exactly like TikZ `\draw[<-]`. Tip names ('stealth', 'latex',
+ * 'to', '|') stay where they are.
  */
-function normalizeArrowTips(
-  arrowStart: ArrowSpec,
-  arrowEnd: ArrowSpec
+export function arrowTips(
+  spec: { arrowStart?: ArrowSpec; arrowEnd?: ArrowSpec }
 ): { start: ArrowTipSpec[]; end: ArrowTipSpec[] } {
-  let start = arrowStart
-  let end = arrowEnd
-  for (const [key, value] of [
-    ['arrowEnd', arrowEnd],
-    ['arrowStart', arrowStart],
-  ] as const) {
+  let start = spec.arrowStart ?? 'none'
+  let end = spec.arrowEnd ?? 'none'
+  for (const key of ['arrowEnd', 'arrowStart'] as const) {
+    const value = spec[key]
     if (value === '->') {
       end = 'to'
     } else if (value === '<-') {
@@ -439,7 +435,7 @@ export class Edge {
       this.to = point(to.x, to.y)
     }
 
-    const tips = normalizeArrowTips(opts.arrowStart, opts.arrowEnd)
+    const tips = arrowTips(opts)
     this.startTips = tips.start
     this.endTips = tips.end
     this.arrowStart = tips.start[0]?.tip ?? 'none'
@@ -503,6 +499,18 @@ export class Edge {
       return node.anchor(angle)
     }
     return node.anchor(spec)
+  }
+
+  /**
+   * The tips this edge is drawn with in a style: its own, and the
+   * style's where the edge says nothing — `arrowEnd: 'none'` on an edge
+   * keeps it plain under `every: { edge: { arrowEnd: 'to' } }`.
+   */
+  tipsIn(style: { arrowStart?: ArrowSpec; arrowEnd?: ArrowSpec }): { start: ArrowTipSpec[]; end: ArrowTipSpec[] } {
+    return arrowTips({
+      arrowStart: this.given.arrowStart ?? style.arrowStart,
+      arrowEnd: this.given.arrowEnd ?? style.arrowEnd,
+    })
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -754,46 +762,6 @@ export class Edge {
           .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`)
           .join(' ')
       }
-    }
-  }
-
-  /**
-   * Generate SVG marker ID for arrow tips
-   */
-  static arrowMarkerId(tip: ArrowTip): string {
-    return `arrow-${tip}`
-  }
-
-  /**
-   * Generate SVG marker definition for an arrow tip
-   */
-  static arrowMarkerDef(tip: ArrowTip, color = '#000'): string {
-    const id = Edge.arrowMarkerId(tip)
-
-    switch (tip) {
-      case 'stealth':
-        return `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10 L 3 5 z" fill="${color}"/>
-        </marker>`
-
-      case 'latex':
-        return `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10" fill="none" stroke="${color}" stroke-width="1.5"/>
-        </marker>`
-
-      case 'to':
-      case '>':
-        return `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="${color}"/>
-        </marker>`
-
-      case '|':
-        return `<marker id="${id}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 5 0 L 5 10" stroke="${color}" stroke-width="2"/>
-        </marker>`
-
-      default:
-        return ''
     }
   }
 

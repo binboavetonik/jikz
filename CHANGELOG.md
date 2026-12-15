@@ -28,6 +28,15 @@
 | the `dashed`, `dotted`, … presets held a `strokeDasharray` | they hold `dash` |
 | the colour presets were a flat-UI palette: `red` `#e74c3c`, `blue` `#3498db`, `green` `#2ecc71`, `orange` `#e67e22`, `purple` `#9b59b6`, `gray` `#7f8c8d`, and `fill red` … | xcolor's, as `color('red')`: `#ff0000`, `#0000ff`, `#00ff00`, `#ff8000`, `#bf0040`, `#808080` |
 | `registerStyle()`, `resolveStyle()`, `parseStyleString()` and `applyPresets()` returned every default key | only the keys the style sets; `mergeStyles()` fills in defaults |
+| `'to'`, `'->'`, `'<-'`, `'<->'` drew a filled triangle, `'latex'` an open chevron | `to` is TikZ's open, curved barbs and `latex` its filled tip; for a filled `->` write `'latex'` |
+| a tip was 6 line widths long and wide | `stealth` and `latex` are 3px + 4.5 line widths long, the others as in TikZ: 7.5px instead of 6 on a 1px line, 21 instead of 24 on a 4px one |
+| a dot, ring or square tip was centred on the end of the path | it ends there, like every tip |
+| a tip spec's `length` set the width too, and `width` the length | the other keeps its own size: `{ length: 12 }` is 12 by 9 |
+| `registerArrowTip(name, { filled, end: { d, refX }, start })`, also `arrowTips` | `{ d }`, pointing right along y = 0: no box, no mirrored copy, `tip` for `refX`, `line` for where the line stops |
+| a misspelled tip name drew nothing | it throws, listing the known tips |
+| an arrow tip placed by `markPath` was 10px at any line width | the size it has at the end of that line, times `scale` |
+| marker ids were `arrow-<tip>-<colour>` | `arrow-<tip>-<hash>`; match on the `arrow-<tip>-` prefix |
+| `Edge.arrowMarkerId()`, `Edge.arrowMarkerDef()` | gone; `SVGRenderer` makes the markers |
 | `pen.position` was in screen px | in the coordinates the pen is written in |
 | `pen.grid()` drew lines from the box's corner | at multiples of `step`, so through the origin |
 
@@ -62,8 +71,8 @@
   used to sit under all scope styles. Now each scope adds its `style`
   and then its `every`, and the nearer scope wins.
 - **A postaction starts from the item's own style**, as TikZ's does:
-  its colours, widths, dashes and opacity, but not its shadow, fading or
-  double line. It still paints only what it names.
+  its colours, widths, dashes and opacity, but not its shadow, fading,
+  double line or arrow tips. It still paints only what it names.
 - **Line widths keep TikZ's ratios.** The presets were TikZ's pt
   numbers under a 1px default, so `thick` drew a thinner line than no
   style at all. `thin` is now the default 1px, `thick` twice that. The
@@ -73,6 +82,15 @@
   out solid, and any dashed line a few px wide did too.
 - **One name, one colour**: the colour presets are xcolor's values, the
   same `color()` gives.
+- **Arrow tips have TikZ's shapes and sizes.** A tip is a fixed part
+  plus so much per px of line, so it is neither lost on a thin line nor
+  huge on a thick one. `->` is TikZ's open arrow; `to` and `latex` had
+  each other's shape.
+- **A tip ends exactly where the path does**, and the line stops beneath
+  it. Tips overshot by half a line width, and the line showed through
+  open ones and past sharp ones. On a curve, tip and line both stay on
+  the curve.
+- A see-through line and its tips fade as one shape.
 - **The pen's `grid` is aligned to its `step`**, as TikZ's: a grid from
   (−1.4, −1.4) has a line through the origin.
 
@@ -83,6 +101,11 @@
 - The colour `'inherit'`: paint in the colour the scopes around have
   set, or for a postaction the item's. `fill: 'inherit'` is TikZ's bare
   `fill`.
+- **Arrows in a style**, TikZ's `[->]`: `arrowStart` and `arrowEnd` in
+  the style of a line, arc, path, pen statement, scope, `every` or named
+  style. `every: { edge: { arrowEnd: 'stealth' } }` points every edge.
+- An arrow tip of your own can be a function of the line's width, and
+  `fill` works on the ring tip, `'o'`.
 - `dashdotdotted`, and the densely and loosely variants of it and of
   `dashdotted`: five dash names, with presets.
 - `color()` knows the CSS colour names, behind xcolor's, and reads
@@ -112,6 +135,11 @@
 - **A registered style reset everything it did not mention**: after
   `registerStyle('brand', { stroke })`, `['thick', 'brand']` was 1px
   wide again and `filldraw(c, { style: 'brand' })` lost its fill.
+- Two arrow tips could share a marker and draw each other's shape: a
+  picture's own tip and the built-in of the same name on one page, two
+  `rgb()` colours with the same digits, a `sep` at two line widths.
+- `path.reverse()` dropped quadratic curves and arcs and joined separate
+  pieces, and `path.scale(-1, 1)` left arcs bulging the wrong way.
 - A later `dash` did not replace an earlier `strokeDasharray`.
 - `styleToCSSString()` left out `dash`.
 - `arcThrough` read points on a line as an arc of enormous radius once

@@ -20,7 +20,7 @@ import { Rotated } from '../geometry/Rotated'
 import { Plot } from '../geometry/Plot'
 import { plotMarkPath, plotMarkFilled } from '../geometry/PlotMark'
 import { Node } from '../node/Node'
-import { Edge, type ArrowTipSpec } from '../node/Edge'
+import { Edge, arrowTips } from '../node/Edge'
 import {
   Renderer,
   Renderable,
@@ -73,8 +73,16 @@ import type { LayerName } from './Layer'
 import { createSVGBuilder, SVGBuilder, SVGElement } from './SVGBuilder'
 import { DefsManager } from './DefsManager'
 import { LayerStack } from './LayerStack'
-import { getArrowTip, resolveArrowTipKind, type ArrowTipDefinition } from './ArrowTip'
-import { roundCorners } from '../path/PathOperations'
+import {
+  getArrowTip,
+  layTips,
+  registeredArrowTips,
+  resolveArrowTipKind,
+  type ArrowTipDefinition,
+  type TipRow,
+} from './ArrowTip'
+import { tipMark } from '../path/MarkedPath'
+import { roundCorners, trimEnd } from '../path/PathOperations'
 import { normalizeFading, generateFadingId, fadingMaskMarkup, type FadingSpec } from './Fading'
 import { pathFromSVG } from '../path/svgPath'
 import {
@@ -138,11 +146,6 @@ const FORMULA_EM = 1.4
 
 /** Box for a formula whose size nobody knows, px; it overflows visibly. */
 const UNMEASURED_FORMULA = { width: 200, height: 50 } as const
-
-/** Make a CSS color safe for use inside an SVG id. */
-function colorKey(color: string): string {
-  return color.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'none'
-}
 
 /**
  * Construction options for {@link SVGRenderer}.
@@ -254,95 +257,71 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   // ─────────────────────────────────────────────────────────────────────────────
 
   /**
-   * Lazily define a marker for (tip kind, color, position) and return
-   * its url(). Markers are per-color because SVG marker paint cannot
-   * inherit the referencing path's stroke — a red edge needs a red
-   * arrowhead, which requires a marker whose artwork is painted red.
-   * Start and end markers are separate defs (pre-mirrored artwork,
-   * orient=auto) to avoid auto-start-reverse renderer bugs.
+   * Put arrow tips on path data: a marker for each end, and the line
+   * cut short beneath it. Tips belong to the line — there are none
+   * where nothing is stroked, and none on a path with a closed piece.
+   * `attrs` go on the path the tips end: a see-through line fades as
+   * one with them, or the overlap would show.
    */
+  private withTips(
+    d: string,
+    tips: ReturnType<typeof arrowTips>,
+    style: RenderStyle,
+    weight?: number
+  ): { d: string; attrs: SVGAttributes } {
+    const attrs: SVGAttributes = {}
+    const width = style.strokeWidth ?? 1
+    if ((tips.start.length === 0 && tips.end.length === 0) || style.stroke === 'none' || width <= 0) {
+      return { d, attrs }
+    }
+    let path = pathFromSVG(d)
+    if (path.segments.some((s) => s.type === 'Z')) return { d, attrs }
+    const pen = { color: style.stroke ?? '#000000', width, weight }
+    const faint = style.strokeOpacity ?? 1
+    const together = faint !== 1 && weight === undefined && (style.fill ?? 'none') === 'none'
+    if (together) Object.assign(attrs, { opacity: faint * (style.opacity ?? 1), 'stroke-opacity': 1 })
+    for (const end of ['end', 'start'] as const) {
+      if (tips[end].length === 0) continue
+      const row = layTips(tips[end].map((spec) => ({ spec, def: this.arrowTip(spec.tip) })), end, pen)
+      const trimmed = trimEnd(end === 'end' ? path : path.reverse(), row.cut)
+      path = end === 'end' ? trimmed.path : trimmed.path.reverse()
+      const names = tips[end].map((t) => resolveArrowTipKind(t.tip).replace(/[^\w-]/g, '')).join('-')
+      attrs[`marker-${end}`] = this.ensureMarker(names, row, end, trimmed.cut, together ? 1 : faint)
+    }
+    return { d: path.toSVGPath(4), attrs }
+  }
+
+  /** The tip of this name: the picture's own, or a registered one. */
+  private arrowTip(name: string): ArrowTipDefinition {
+    const kind = resolveArrowTipKind(name)
+    const def = this.arrowTips?.[kind] ?? getArrowTip(kind)
+    if (def) return def
+    const known = [...Object.keys(this.arrowTips ?? {}), ...registeredArrowTips()]
+    throw new JikzError('unknown-name', `Unknown arrow tip "${name}". Known tips: ${[...new Set(known)].join(', ')}.`)
+  }
+
+  /** The marker drawing a row of tips where a line now ends `cut` px short. */
   private ensureMarker(
-    tips: readonly ArrowTipSpec[],
-    color: string,
-    position: 'start' | 'end',
-    strokeWidth: number
-  ): string | null {
-    const resolved = tips
-      .map((t) => {
-        const kind = resolveArrowTipKind(t.tip)
-        const shape = this.arrowTips?.[kind] ?? getArrowTip(kind)
-        return shape ? { spec: t, kind, shape } : null
-      })
-      .filter((t): t is NonNullable<typeof t> => t !== null)
-    if (resolved.length === 0) return null
-
-    const n = resolved.length
-    const first = resolved[0]!.spec
-    // Size: stroke-relative by default (6 stroke widths per tip); absolute
-    // px when `length`/`width` are given.
-    const absolute = first.length !== undefined || first.width !== undefined
-    const scale = first.scale ?? 1
-    const slotPx = absolute ? (first.length ?? first.width!) : 6 * scale * strokeWidth
-    const heightPx = absolute ? (first.width ?? first.length!) : 6 * scale * strokeWidth
-    const unitsPerPx = 10 / slotPx
-
-    // `arrow-<kind>[-start]-<color>` for the plain single tip, exactly
-    // as before; parameters append to the key so each variant gets its
-    // own def.
-    const kinds = resolved
-      .map((r) => `${r.kind}${r.spec.reversed ? '~r' : ''}${r.spec.open ? '~o' : ''}`)
-      .join('+')
-    const extras = [
-      absolute ? `${slotPx}x${heightPx}` : scale !== 1 ? `s${scale}` : '',
-      first.sep ? `sep${first.sep}` : '',
-      resolved.some((r) => r.spec.fill || r.spec.color)
-        ? resolved
-            .map((r) => (r.spec.fill ? colorKey(r.spec.fill) : '') + (r.spec.color ? colorKey(r.spec.color) : ''))
-            .join('_')
-        : '',
-    ]
-      .filter(Boolean)
-      .map((e) => `-${e}`)
-      .join('')
-    const id = `arrow-${kinds}${position === 'start' ? '-start' : ''}-${colorKey(color)}${extras}`
-
+    names: string,
+    row: TipRow,
+    end: 'start' | 'end',
+    cut: number,
+    opacity: number
+  ): string {
+    const num = (n: number) => Math.round(n * 1e4) / 1e4
+    const [x0, y0, x1, y1] = row.box
+    const size = [num(x1 - x0), num(y1 - y0)] as const
+    const attrs = {
+      viewBox: [num(x0), num(y0), ...size].join(' '),
+      refX: num(end === 'end' ? -cut : cut),
+      refY: 0,
+      markerUnits: 'userSpaceOnUse',
+      orient: 'auto',
+    }
+    const parts = row.parts.map(({ d, paint }) => ({ d, ...paint, ...(opacity === 1 ? {} : { opacity }) }))
+    const id = `arrow-${names}-${contentId(JSON.stringify([attrs, parts]))}`
     return this.defsManager.ensure(id, (defs) => {
-      // Tip 0 sits at the path end, later tips behind it. End artwork
-      // points +x, so tip i occupies slot (n-1-i); start artwork points
-      // −x and tip i occupies slot i.
-      const slotOf = (i: number) => (position === 'end' ? n - 1 - i : i)
-      const art0 = resolved[0]!.shape[first.reversed ? (position === 'end' ? 'start' : 'end') : position]
-      const sepUnits = (first.sep ?? 0) * unitsPerPx
-      const refX = slotOf(0) * 10 + art0.refX + (position === 'end' ? sepUnits : -sepUnits)
-
-      const marker = defs
-        .marker(10 * n, 10, (add) => {
-          resolved.forEach(({ spec, shape }, i) => {
-            const art = shape[spec.reversed ? (position === 'end' ? 'start' : 'end') : position]
-            const tipColor = spec.color ?? color
-            const artwork: Record<string, unknown> =
-              shape.filled && !spec.open
-                ? { fill: spec.fill ?? tipColor, ...(spec.fill ? { stroke: tipColor, 'stroke-width': 1 } : {}) }
-                : { fill: 'none', stroke: tipColor, 'stroke-width': shape.strokeWidth ?? 1.5 }
-            const slot = slotOf(i)
-            const el = add.path(art.d).attr(artwork)
-            if (slot !== 0) el.attr({ transform: `translate(${slot * 10} 0)` })
-          })
-        })
-        .attr({
-          id,
-          refX,
-          refY: 5,
-          markerWidth: absolute ? slotPx * n : 6 * scale * n,
-          markerHeight: absolute ? heightPx : 6 * scale,
-          orient: 'auto',
-        })
-      if (absolute) {
-        marker.attr({ markerUnits: 'userSpaceOnUse' })
-        if (first.length !== undefined && first.width !== undefined) {
-          marker.attr({ preserveAspectRatio: 'none' })
-        }
-      }
+      defs.marker(...size, (add) => parts.forEach((part) => add.el('path', part))).attr({ id, ...attrs })
     })
   }
 
@@ -622,9 +601,10 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   }
 
   renderLine(line: Line, options?: RenderOptions): SVGElement {
-    // Double lines go through the shared path pipeline
+    // Double lines and arrows go through the shared path pipeline
     const style = this.getStyle(options)
-    if (style.doubleLine) {
+    const tips = arrowTips(style)
+    if (style.doubleLine || tips.start.length > 0 || tips.end.length > 0) {
       return this.renderPathData(
         `M ${line.start.x} ${line.start.y} L ${line.end.x} ${line.end.y}`,
         options
@@ -655,14 +635,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   }
 
   renderArc(arc: Arc, options?: RenderOptions): SVGElement {
-    const style = this.getStyle(options)
-    const attrs = this.resolveStyleAttributes(style)
-
-    const el = this.getTarget()
-      .path(arc.toSVGPath())
-      .attr(attrs)
-
-    return this.applyOptions(el, options)
+    return this.renderPathData(arc.toSVGPath(), options)
   }
 
   renderEllipse(ellipse: Ellipse, options?: RenderOptions): SVGElement {
@@ -763,9 +736,8 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
    * Render a {@link MarkedPath}: the base path with the caller's style,
    * then each mark as its own element — placed at its position, rotated
    * to the tangent, painted in the path's stroke color (the arrowhead
-   * convention). Arrow-tip artwork is drawn in a 10×10 box with the tip
-   * pointing +x and (refX, 5) on the path, so the transform mirrors
-   * SVG's `orient=auto` marker placement.
+   * convention). An arrow tip has the size it would have at the end of
+   * this line.
    */
   renderMarkedPath(mp: MarkedPath, options?: RenderOptions): SVGElement {
     const el = this.renderPathData(mp.path.toSVGPath(), options)
@@ -776,11 +748,17 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     const target = this.getTarget()
 
     for (const m of mp.marks) {
+      const place = `translate(${m.point.x} ${m.point.y}) rotate(${m.angle})`
+      if (m.arrow) {
+        const { d, paint, refX } = tipMark(m.arrow, { color, width: style.strokeWidth ?? 1 }, m.scale)
+        target.path(d).attr({ ...paint, transform: `${place} translate(${-refX} 0)` })
+        continue
+      }
       const paint = m.filled
         ? { fill: color, stroke: 'none' }
         : { fill: 'none', stroke: color, 'stroke-width': m.strokeWidth ?? 1.5 }
       const transform =
-        `translate(${m.point.x} ${m.point.y}) rotate(${m.angle})` +
+        place +
         (m.scale !== 1 ? ` scale(${m.scale})` : '') +
         ` translate(${-m.refX} ${-m.refY})`
       target.path(m.d).attr({ ...paint, transform })
@@ -840,14 +818,20 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   private renderPathData(rawPathData: string, options?: RenderOptions): SVGElement {
     const style = this.getStyle(options)
     const attrs = this.resolveStyleAttributes(style)
-    const pathData = this.pathData(rawPathData, style)
+    const double: DoubleLineSpec | undefined = style.doubleLine === true ? {} : style.doubleLine || undefined
+    const spacing = double?.spacing ?? 3
+    const strokeWidth = style.strokeWidth ?? 1
+    const { d: pathData, attrs: tipped } = this.withTips(
+      this.pathData(rawPathData, style),
+      arrowTips(style),
+      style,
+      // PGF sizes a tip by 0.6 of a double line's full width less 0.4 of its gap.
+      double && strokeWidth + 0.2 * spacing
+    )
 
     // Handle double line
-    if (style.doubleLine) {
-      const spec: DoubleLineSpec = typeof style.doubleLine === 'boolean' ? {} : style.doubleLine
-      const spacing = spec.spacing ?? 3
-      const innerColor = spec.innerColor ?? 'white'
-      const strokeWidth = style.strokeWidth ?? 1
+    if (double) {
+      const innerColor = double.innerColor ?? 'white'
 
       const g = this.getTarget().group()
 
@@ -865,6 +849,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
           'stroke-width': spacing - strokeWidth,
           'stroke-linecap': attrs['stroke-linecap'] ?? 'round',
           fill: 'none',
+          ...tipped,
         })
 
       return this.applyOptions(g, options)
@@ -872,7 +857,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
 
     const el = this.getTarget()
       .path(pathData)
-      .attr(attrs)
+      .attr({ ...attrs, ...tipped })
 
     return this.applyOptions(el, options)
   }
@@ -949,29 +934,8 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
 
     const g = this.getTarget().group()
 
-    // Add marker references. Arrowheads take the edge's stroke color:
-    // SVG marker paint cannot inherit it, so ensureMarker defines a
-    // per-color variant and we reference that.
-    const markerColor = style.stroke ?? '#000000'
-    const pathAttrs: Record<string, unknown> = { ...attrs }
-    const strokeWidth = style.strokeWidth ?? 1
-
-    if (edge.endTips.length > 0) {
-      const marker = this.ensureMarker(edge.endTips, markerColor, 'end', strokeWidth)
-      if (marker) {
-        pathAttrs['marker-end'] = marker
-      }
-    }
-
-    if (edge.startTips.length > 0) {
-      const marker = this.ensureMarker(edge.startTips, markerColor, 'start', strokeWidth)
-      if (marker) {
-        pathAttrs['marker-start'] = marker
-      }
-    }
-
-    // Render path
-    g.path(edge.toSVGPath()).attr(pathAttrs)
+    const { d, attrs: tipped } = this.withTips(edge.toSVGPath(), edge.tipsIn(style), style)
+    g.path(d).attr({ ...attrs, ...tipped })
 
     // Labels ride the edge. Each answers to its own `style`, then to
     // the edge's `textStyle` — and not to `style.fill`, which on an

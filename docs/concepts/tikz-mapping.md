@@ -130,7 +130,8 @@ included), so font size never causes collisions.
 | TikZ | jikz |
 |---|---|
 | `\draw (A) -- (B);` | `pic.edge('A', 'B')` — clips at node boundaries |
-| `\draw[->] (A) -- (B);` | `{ arrowEnd: 'stealth' }` — also `'latex'`, `'to'`, `'->'`, `'<-'`, `'<->'`, `'bar'`, `'\|'` |
+| `\draw[->] (A) -- (B);` | `{ arrowEnd: '->' }` — also `'stealth'`, `'latex'`, `'to'`, `'<-'`, `'<->'`, `'bar'`, `'\|'` |
+| `\draw[->] (0,0) -- (1,1);`, `\begin{scope}[->]` | `style: { arrowEnd: '->' }` on a path or a scope |
 | `-{Stealth[length=3mm, open]}`, `->>` | `arrowEnd: { tip: 'stealth', length: length('3mm'), open: true }`, `arrowEnd: ['to', 'to']` |
 | `node[midway, sloped]{x}` | `label: { text: 'x', sloped: true }` |
 | custom `to path` | `route: orthogonalRouter()`, `busRouter({ y })`, or your own `(from, to) => Path` |

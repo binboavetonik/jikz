@@ -3,6 +3,7 @@ import type { FillPatternSpec, PatternKind } from './FillPattern'
 import type { GradientSpec } from './Gradient'
 import type { DropShadowSpec } from './Shadow'
 import type { FadingSpec } from './Fading'
+import type { ArrowSpec } from '../node/Edge'
 
 /**
  * Color specification
@@ -92,6 +93,17 @@ export interface RenderStyle {
 
   // Double line
   doubleLine?: DoubleLineSpec | boolean
+
+  /**
+   * Arrow tips on an edge or an open path, TikZ's `[->]`: a name, an
+   * {@link ArrowTipSpec}, or a list, outermost first. They are drawn
+   * with the line, so a path that is only filled has none, and neither
+   * has one with a closed piece. An edge's own `arrowStart` and
+   * `arrowEnd` win; `'none'` turns an outer style's off.
+   */
+  arrowStart?: ArrowSpec
+  /** See `arrowStart`. */
+  arrowEnd?: ArrowSpec
 
   // Overall opacity
   opacity?: number

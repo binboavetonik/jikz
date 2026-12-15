@@ -176,7 +176,7 @@ export {
   registeredArrowTips,
   resolveArrowTipKind,
 } from './ArrowTip'
-export type { ArrowTipDefinition, ArrowTipArtwork } from './ArrowTip'
+export type { ArrowTipDefinition, ArrowTipArtwork, ArrowTipSize, ArrowTipLength } from './ArrowTip'
 
 // SVG Builder (string-first element AST — no SVG.js dependency)
 export { SVGBuilder, createSVGBuilder } from './SVGBuilder'

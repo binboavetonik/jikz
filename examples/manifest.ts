@@ -263,7 +263,7 @@ const meta: DemoMeta[] = [
     id: "arrow-tips",
     category: "nodes-edges",
     title: "Arrow tips & TikZ specs",
-    description: "stealth, latex, to, bar — plus the TikZ spellings ->, <-, <->, ||, *, o — and the geometric tips circle, square, diamond, roundCap. Arrowheads always take the edge's stroke color.",
+    description: "stealth, latex, to, bar — plus the TikZ spellings ->, <-, <->, ||, *, o — and the geometric tips circle, square, diamond, roundCap. Tips take the edge's stroke color, grow with its width and end exactly on the border.",
   },
   {
     id: "path-builder",

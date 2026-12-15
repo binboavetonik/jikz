@@ -229,25 +229,6 @@ describe('Edge', () => {
     })
   })
 
-  describe('arrow markers', () => {
-    it('arrowMarkerId returns consistent ID', () => {
-      expect(Edge.arrowMarkerId('stealth')).toBe('arrow-stealth')
-      expect(Edge.arrowMarkerId('latex')).toBe('arrow-latex')
-    })
-
-    it('arrowMarkerDef generates SVG marker', () => {
-      const def = Edge.arrowMarkerDef('stealth')
-      expect(def).toContain('<marker')
-      expect(def).toContain('arrow-stealth')
-      expect(def).toContain('</marker>')
-    })
-
-    it('returns empty string for none arrow', () => {
-      const def = Edge.arrowMarkerDef('none')
-      expect(def).toBe('')
-    })
-  })
-
   describe('control points', () => {
     it('bent edge has non-collinear control points', () => {
       const e = bentEdge(point(0, 0), point(100, 0), 45)
@@ -360,7 +341,7 @@ describe('Edge', () => {
       const r = new SVGRenderer()
       r.renderEdge(edge(point(0, 0), point(100, 0), { arrowEnd: '->' }))
       const svg = r.toSVG({ width: 120, height: 20 })
-      expect(svg).toContain('marker-end="url(#arrow-to-000000)"')
+      expect(svg).toContain('marker-end="url(#arrow-to-')
     })
   })
 

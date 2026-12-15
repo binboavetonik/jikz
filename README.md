@@ -321,12 +321,8 @@ picture({ shapes: { house } })
   .node('H', { shape: 'house', at: point(80, 60), width: 60, height: 50 })
 // …or skip names entirely: .node('H', { shape: house, at: … })
 
-// 2. Custom arrow tip (marker artwork in a 10×10 box, +x = travel direction)
-registerArrowTip('pennant', {
-  filled: true,
-  end:   { d: 'M 0 0 L 10 5 L 0 5 Z', refX: 9 },
-  start: { d: 'M 10 0 L 0 5 L 10 5 Z', refX: 1 },
-})
+// 2. Custom arrow tip: artwork of any size, pointing right along y = 0
+registerArrowTip('spike', { d: 'M 0 -3 L 10 0 L 0 3 Z' })
 
 // 3. Custom fill pattern (SVG tile fragment) — a value, like a shape
 const wavy = definePattern('wavy', {
@@ -344,7 +340,7 @@ Registered names for arrow tips and decorations are accepted everywhere
 built-ins are — `edge(a, b, { arrowEnd })`, `decoratePath` — and unknown
 names throw errors listing the known ones. A picture can also carry
 its own tips, resolved before the global table:
-`picture({ arrowTips: { pennant: { … } } })`.
+`picture({ arrowTips: { spike: { … } } })`.
 
 Shapes and fill patterns are values instead: hand the ones you use to
 the picture or the style, and a drawing that never fills with a pattern

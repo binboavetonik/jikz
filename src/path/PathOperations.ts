@@ -1,6 +1,7 @@
 import { Point, point } from '../core/Point'
 import type { PointLike } from '../core/types'
-import { degToRad } from '../utils/math'
+import { degToRad, EPSILON } from '../utils/math'
+import { arcAnglePoint, endpointToCenter } from './arcMath'
 import { Path, path, type PathSegment } from './Path'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -508,6 +509,82 @@ export function shortenPath(p: Path, start: number, end: number): Path {
     last.points[last.points.length - 1] = endPt.towardByDistance(prev, Math.min(end, endPt.distanceTo(prev)))
   }
   return new Path(segs)
+}
+
+function lastPoint(segs: readonly PathSegment[]): Point {
+  const points = segs[segs.length - 1]!.points
+  return points[points.length - 1]!
+}
+
+/** The first part of a segment leaving `from`, up to parameter `t`. */
+function segmentHead(from: Point, seg: PathSegment, t: number): PathSegment {
+  const arc = seg.type === 'A' ? endpointToCenter(from, seg) : null
+  if (arc) {
+    const sweep = arc.sweepAngle * t
+    return { ...seg, points: [arcAnglePoint(arc, arc.startAngle + sweep)], largeArc: Math.abs(sweep) > 180 }
+  }
+  // De Casteljau: a line and both curves.
+  const points: Point[] = []
+  let row: readonly Point[] = [from, ...seg.points]
+  while (row.length > 1) {
+    const last = row
+    row = last.slice(1).map((p, i) => last[i]!.toward(p, t))
+    points.push(row[0]!)
+  }
+  return { ...seg, points }
+}
+
+/** Whether a path turns by more than 45° where segment `i` begins. */
+function isCorner(segs: readonly PathSegment[], i: number): boolean {
+  const heading = (k: number, t: number) => {
+    const from = lastPoint(segs.slice(0, k))
+    const at = (u: number) => lastPoint([segmentHead(from, segs[k]!, u)])
+    return at(t).angleTo(at(t + 0.01))
+  }
+  const turn = Math.abs(heading(i, 0) - heading(i - 1, 0.99)) % 360
+  return Math.min(turn, 360 - turn) > 45
+}
+
+/**
+ * Cut an open path off `dist` px short of its end, as the crow flies,
+ * and leave it heading for where it ended: a tip that long set on the
+ * new end reaches the old one, along a curve as well. `cut` is how far
+ * the end moved — less than `dist` where the path, or its last leg
+ * after a corner, is shorter than that.
+ */
+export function trimEnd(p: Path, dist: number): { path: Path; cut: number } {
+  const segs = p.segments
+  const end = p.endPoint
+  if (dist <= 0 || !end) return { path: p, cut: 0 }
+  const finish = (kept: PathSegment[], cut: number) => ({
+    path: new Path([...kept, { type: 'L' as const, points: [end.towardByDistance(lastPoint(kept), cut)] }]),
+    cut,
+  })
+  // A curve's last px is straight, which settles the way it points.
+  const far = dist + 1
+  for (let i = segs.length - 1; i > 0; i--) {
+    const seg = segs[i]!
+    const kept = segs.slice(0, i)
+    const from = lastPoint(kept)
+    const span = from.distanceTo(end)
+    if (i === segs.length - 1 && seg.type === 'L' && span > dist + 0.1) return finish(kept, dist)
+    if (span > far) {
+      let lo = 0
+      let hi = 1
+      for (let k = 0; k < 24; k++) {
+        const t = (lo + hi) / 2
+        if (lastPoint([segmentHead(from, seg, t)]).distanceTo(end) > far) lo = t
+        else hi = t
+      }
+      return finish([...kept, segmentHead(from, seg, lo)], dist)
+    }
+    const first = segs[i - 1]!.type === 'M'
+    if (span < EPSILON && !first) continue
+    if (first || isCorner(segs, i)) {
+      return span < EPSILON ? { path: p, cut: 0 } : finish(kept, Math.min(dist, span - Math.min(1, span / 2)))
+    }
+  }
+  return { path: p, cut: 0 }
 }
 
 /**

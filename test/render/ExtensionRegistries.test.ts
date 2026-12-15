@@ -20,11 +20,7 @@ import { allShapes } from '../../src/geometry/shapes'
 
 const SHAPES = allShapes
 
-registerArrowTip('pennant', {
-  filled: true,
-  end: { d: 'M 0 0 L 10 5 L 0 5 Z', refX: 9 },
-  start: { d: 'M 10 0 L 0 5 L 10 5 Z', refX: 1 },
-})
+registerArrowTip('pennant', { d: 'M 0 -5 L 10 0 L 0 0 Z' })
 
 const wavy = definePattern('wavy', {
   width: 12,
@@ -62,9 +58,7 @@ describe('arrow tip registry', () => {
     renderer.renderEdge(new Edge(a, b, { arrowEnd: 'doubleBar' }))
     const svg = renderer.toSVG({ width: 180, height: 80 })
     expect(svg).toContain('arrow-circle-')
-    expect(svg).toContain('M 7.5 5 A 2.5 2.5 0 0 0 2.5 5 A 2.5 2.5 0 0 0 7.5 5 Z')
     expect(svg).toContain('arrow-doubleBar-')
-    expect(svg).toContain('M 4 0 L 4 10 M 6 0 L 6 10')
     expect(svg).toContain('marker-end')
   })
 
@@ -75,8 +69,32 @@ describe('arrow tip registry', () => {
     renderer.renderEdge(new Edge(a, b, { arrowEnd: 'pennant' }))
     const svg = renderer.toSVG({ width: 180, height: 80 })
     expect(svg).toContain('arrow-pennant-')
-    expect(svg).toContain('M 0 0 L 10 5 L 0 5 Z')
+    // Scaled to 7.5px, its point on the end of the line.
+    expect(svg).toContain('d="M -7.5 -3.75 L 0 0 L -7.5 0 Z"')
     expect(svg).toContain('marker-end')
+  })
+
+  it('a tip sizes itself, or draws itself at the size it is given', () => {
+    registerArrowTip('fixed', { d: 'M 0 -5 L 10 0 L 0 5 Z', length: [6, 0], width: 0.5, line: 4 })
+    registerArrowTip('drawn', {
+      length: [0, 5],
+      width: [2, 1],
+      draw: ({ length, width, lineWidth }) => ({ d: `M 0 ${-width / 2} L ${length} 0 L 0 ${width / 2} Z`, line: lineWidth }),
+    })
+    const svgOf = (arrowEnd: string) => {
+      const renderer = new SVGRenderer()
+      renderer.renderEdge(new Edge(point(0, 0), point(50, 0), { arrowEnd }), { style: { strokeWidth: 2 } })
+      return renderer.toSVG({ width: 60, height: 10 })
+    }
+    expect(svgOf('fixed')).toContain('d="M -6 -1.5 L 0 0 L -6 1.5 Z"')
+    expect(svgOf('fixed')).toContain('d="M 0 0 L 46.4 0"') // 4 of 10 into a tip 6px long
+    expect(svgOf('drawn')).toContain('d="M -10 -2 L 0 0 L -10 2 Z"')
+    expect(svgOf('drawn')).toContain('d="M 0 0 L 42 0"')
+  })
+
+  it('a tip described the old way says what is wanted', () => {
+    const old = { filled: true, end: { d: 'M 0 0 L 10 5 L 0 10 Z', refX: 9 }, start: { d: '', refX: 1 } }
+    expect(() => registerArrowTip('old', old as never)).toThrow(/`d`, pointing right along y = 0/)
   })
 
   it('registeredArrowTips includes user tips', () => {

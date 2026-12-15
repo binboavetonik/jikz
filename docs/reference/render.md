@@ -31,6 +31,7 @@ Every `style` option across the library resolves to this shape
 | `roundedCorners` | `number` | TikZ `rounded corners=<inset>`, on any path |
 | `fading` | `FadingSpec` | TikZ `path fading`: a named ramp or `{ type, stops }`, as an SVG mask |
 | `doubleLine` | `DoubleLineSpec \| boolean` | TikZ `double` |
+| `arrowStart`, `arrowEnd` | `ArrowSpec` | TikZ `[->]`: see [Arrow tips](#arrow-tips) |
 | `opacity` | `number` | whole-element |
 
 In a picture, the colour `'inherit'` paints in the one already set by
@@ -128,9 +129,64 @@ style; nothing is registered.
 
 ## Arrow tips
 
-`arrowStart` / `arrowEnd` on edges: `'stealth'`, `'latex'`, `'to'`,
-`'bar'`, plus TikZ spellings `'->'`, `'<-'`, `'<->'`, `'|'`.
-Arrowheads inherit the edge's stroke color.
+`arrowStart` and `arrowEnd` go on an edge, or in the style of anything
+open — a line, an arc, a path, a pen statement, an `every`, a named
+style:
+
+```ts
+pic.edge('A', 'B', { arrowEnd: 'stealth' })
+pic.pen({ style: { arrowEnd: '->', stroke: '#dc2626' } }).moveTo(0, 0).lineTo(40, 30)
+picture({ every: { edge: { arrowEnd: 'to' } }, styles: { flow: { arrowEnd: 'latex' } } })
+```
+
+An edge's own `arrowEnd` beats its style's, and `'none'` turns one off.
+A closed path has no tips, nor does one that is only filled.
+
+| name | TikZ | on a line `w` px wide |
+|---|---|---|
+| `'stealth'` | `Stealth` | 3 + 4.5`w` long |
+| `'latex'` | `Latex` | 3 + 4.5`w` long |
+| `'to'`, `'>'`, `'->'`, `'<-'`, `'<->'` | `To` | open barbs, 1.6 + 2.2`w` long |
+| `'bar'`, `'\|'`; `'doubleBar'`, `'\|\|'` | `Bar` | 3 + 4`w` across |
+| `'circle'`, `'*'`; `'openCircle'`, `'o'` | `Circle` | 2.4 + 3.2`w` |
+| `'square'` | `Square` | 2.1 + 2.8`w` |
+| `'diamond'` | `Diamond` | 3.6 + 5.4`w` long |
+| `'roundCap'` | `Round Cap` | as wide as the line |
+
+The sizes are TikZ's, its pt read as px. A tip ends exactly where the
+path does, and the line stops beneath it, so a node's border is touched
+and not crossed, and an open tip is empty. On a curve both stay on the
+curve. The line's colour and opacity are the tip's.
+
+For more control pass a spec, or a list for several tips, the outermost
+first:
+
+```ts
+{ arrowEnd: { tip: 'stealth', length: 12, width: 8 } }  // or scale: 1.5
+{ arrowEnd: { tip: 'circle', open: true } }             // or fill: 'white', color: 'red'
+{ arrowEnd: { tip: 'stealth', reversed: true, sep: 3 } }
+{ arrowEnd: ['stealth', 'stealth'] }                    // TikZ >>
+```
+
+### Your own
+
+`registerArrowTip(name, tip)` for every picture, or
+`picture({ arrowTips: { name: tip } })` for one. Draw it pointing right,
+the line arriving along y = 0, at any size:
+
+```ts
+registerArrowTip('spike', { d: 'M 0 -3 L 10 0 L 0 3 Z' })
+registerArrowTip('barb', { d: 'M 0 -4 L 8 0 L 0 4', filled: false, line: 8 })
+```
+
+It is scaled to `length`, `[3, 4.5]` unless you say otherwise (px, and px
+per px of line), and keeps its proportions unless `width` is given. The
+rightmost x lands on the end of the path and the line stops at the
+leftmost; `tip`, `back` and `line` move those. A tip whose shape depends
+on the line's width is a function, `{ draw: ({ length, width, lineWidth,
+outlined, reversed }) => ({ d, … }) }`, in px.
+
+A name nobody registered throws, listing those that exist.
 
 ## Layers
 

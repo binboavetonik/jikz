@@ -28,6 +28,7 @@ export type {
   MarkSpec,
   CustomMarkArtwork,
   ResolvedPathMark,
+  ArrowMark,
 } from './MarkedPath'
 
 // Text along a path (TikZ decorations.text)

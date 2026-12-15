@@ -81,7 +81,7 @@ docs/         Concepts, tutorials, reference, generated cookbook
   to a picture or a style (`defineShape`, `definePattern`), because a
   drawing that never uses one should not carry it. Arrow tips and path
   decorations stay global registries on purpose: their tables are small
-  (~1.4 kB for all ten tips) and nearly every edge draws a tip, so
+  (under 5 kB for all ten tips) and nearly every edge draws a tip, so
   passing one around would cost more in ceremony than it saves in bytes.
 - **Typing a helper that takes a picture.** `Picture` is generic in its
   shape set, and a bare `Picture` means `Picture<{}>` — no names. Name

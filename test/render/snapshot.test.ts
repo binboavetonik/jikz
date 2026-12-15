@@ -86,10 +86,10 @@ describe('snapshot: node-to-node edge', () => {
         style: { stroke: '#dc2626', strokeWidth: 2 },
       })
     })
-    expect(svg).toContain('arrow-stealth-dc2626')
+    expect(svg).toMatch(/<marker id="arrow-stealth-[^>]*>\s*<path [^>]*fill="#dc2626"/)
     expect(svg).toMatchSnapshot()
   })
-  it('start markers use separate pre-mirrored defs (no auto-start-reverse)', () => {
+  it('a start marker is a mirrored def of its own (no auto-start-reverse)', () => {
     const svg = render({ width: 200, height: 60 }, (r) => {
       const a = circleNode({ at: point(30, 30), width: 30, height: 30 })
       const b = circleNode({ at: point(170, 30), width: 30, height: 30 })
@@ -97,8 +97,8 @@ describe('snapshot: node-to-node edge', () => {
         style: { stroke: '#7c3aed', strokeWidth: 1.5 },
       })
     })
-    expect(svg).toContain('marker-end="url(#arrow-to-7c3aed)"')
-    expect(svg).toContain('marker-start="url(#arrow-to-start-7c3aed)"')
+    const [start, end] = ['start', 'end'].map((at) => svg.match(new RegExp(`marker-${at}="url\\(#(arrow-to-[^)]*)`))![1])
+    expect(start).not.toBe(end)
     expect(svg).not.toContain('auto-start-reverse')
     expect(svg).toMatchSnapshot()
   })

@@ -65,12 +65,21 @@ render time, on the side that does not run into the neighbouring ranks.
 ## Arrow tips
 
 ```ts
-{ arrowEnd: 'stealth' }   // also: 'latex', 'to', 'bar'
+{ arrowEnd: 'stealth' }   // also: 'latex', 'to', 'bar', 'circle', …
 { arrowEnd: '->' }        // TikZ spellings work: ->, <-, <->, '|'
 { arrowStart: 'stealth', arrowEnd: 'stealth' }  // double-headed
 ```
 
-Arrowheads always inherit the edge's stroke color. Full gallery:
+Arrowheads take the edge's stroke color and grow with its width. To put
+one on every edge, or on a path, say it in a style:
+
+```ts
+picture({ every: { edge: { arrowEnd: 'stealth' } } })
+pic.draw(arc(point(50, 50), 30, 0, 90), { style: { arrowEnd: '->' } })
+```
+
+Sizes, outlines, several tips in a row and tips of your own:
+[Arrow tips](../reference/render.md#arrow-tips). Full gallery:
 [`examples/arrow-tips.ts`](../../examples/arrow-tips.ts).
 
 ## Labels on edges

@@ -30,7 +30,7 @@ describe('automata', () => {
     expect(INITIAL_DISTANCE).toBeCloseTo(12.9166)
     const svg = pic.toSVG({ fit: true })
     const tailX = 100 - STATE_MIN_SIZE / 2 - INITIAL_DISTANCE
-    expect(svg).toMatch(new RegExp(`<path d="M ${tailX.toFixed(3).replace(/0+$/, '')}[\\d]* 100 L 87.5 100"[^>]*marker-end`))
+    expect(svg).toMatch(new RegExp(`<path d="M ${tailX.toFixed(3).replace(/0+$/, '')}[\\d]* 100 L 86.5 100"[^>]*marker-end`))
     expect(svg).toContain(`>${INITIAL_TEXT}<`)
     expect(svg.indexOf('marker-end')).toBeGreaterThan(svg.indexOf('<g>')) // after the node
   })
@@ -44,8 +44,8 @@ describe('automata', () => {
     const svg = pic.toSVG({ fit: true })
     expect(svg).toContain('>go<')
     expect(svg).toContain('>yes<')
-    expect(svg).toMatch(/L 100 87.5"[^>]*stroke="#dc2626"/) // arrives at the top border
-    expect(svg).toMatch(/M 212.5 100 L 225.4[\d]* 100/) // leaves the right border outward
+    expect(svg).toMatch(/L 100 86.5"[^>]*stroke="#dc2626"/) // arrives at the top border, less the tip’s 1px
+    expect(svg).toMatch(/M 212.5 100 L 224.4[\d]* 100/) // leaves the right border outward
   })
 
   it('works in a math-frame picture', () => {
@@ -54,6 +54,6 @@ describe('automata', () => {
     initialArrow(pic, 'q', { where: 'below' })
     const svg = pic.toSVG({ fit: true })
     // below on the page = larger screen y than the node's bottom border (-10 + 12.5)
-    expect(svg).toMatch(/M 10 15\.41[\d]* L 10 2\.5/)
+    expect(svg).toMatch(/M 10 15\.41[\d]* L 10 3\.5/)
   })
 })

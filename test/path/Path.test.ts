@@ -11,6 +11,7 @@ import {
 } from '../../src/path/Path'
 import { bezierControlPoints } from '../../src/path/bezier'
 import { point } from '../../src/core/Point'
+import { pathFromSVG } from '../../src/path/svgPath'
 
 describe('Path', () => {
   describe('constructor and factories', () => {
@@ -314,6 +315,19 @@ describe('Path', () => {
       expect(p.startPoint?.y).toBeCloseTo(100)
       expect(p.endPoint?.x).toBeCloseTo(0)
       expect(p.endPoint?.y).toBeCloseTo(0)
+    })
+
+    it('reverse keeps curves, arcs and every piece, and undoes itself', () => {
+      const d = 'M 0 0 Q 5 10, 10 0 A 5 5 0 0 1 20 0 C 21 1, 22 2, 23 3 M 40 0 L 50 0 L 50 10 Z'
+      const p = pathFromSVG(d)
+      expect(p.reverse().toSVGPath()).toBe(
+        'M 50 10 L 50 0 L 40 0 Z M 23 3 C 22 2, 21 1, 20 0 A 5 5 0 0 0 10 0 Q 5 10, 0 0'
+      )
+      expect(p.reverse().reverse().toSVGPath()).toBe(d)
+    })
+
+    it('a mirror image turns its arcs round', () => {
+      expect(pathFromSVG('M 0 0 A 5 5 0 0 1 10 0').scale(-1, 1).toSVGPath()).toMatch(/^M -?0 0 A 5 5 0 0 0 -10 0$/)
     })
   })
 

@@ -43,13 +43,12 @@ describe('Node-side rendering: zero-dependency toSVG()', () => {
     const svg = r.toSVG({ width: 200, height: 100 })
 
     expect(svg).toContain('<defs>')
-    expect(svg).toContain('arrow-stealth-000000')
     // Two <g> groups for nodes + one for the edge.
     const groups = svg.match(/<g>/g) ?? []
     expect(groups.length).toBeGreaterThanOrEqual(3)
     expect(svg).toContain('>A</text>')
     expect(svg).toContain('>B</text>')
-    expect(svg).toContain('marker-end="url(#arrow-stealth-000000)"')
+    expect(svg).toContain('marker-end="url(#arrow-stealth-')
   })
 
   it('renders a fill pattern entirely in Node (was DOM-only before Stage 4)', () => {

@@ -75,15 +75,14 @@ describe('per-picture arrow tips', () => {
   it('a local tip resolves before the registry', () => {
     const svg = picture({
       arrowTips: {
-        pennant: { filled: true, end: { d: 'M 0 0 L 10 5 L 0 5 Z', refX: 9 }, start: { d: 'M 10 0 L 0 5 L 10 5 Z', refX: 1 } },
-        stealth: { filled: true, end: { d: 'M 0 0 L 10 5 Z', refX: 9 }, start: { d: 'M 10 0 L 0 5 Z', refX: 1 } },
+        pennant: { d: 'M 0 -5 L 10 0 L 0 0 Z' },
+        stealth: { d: 'M 0 -1 L 2 0 L 0 1 Z' },
       },
     })
       .edge(point(0, 10), point(50, 10), { arrowEnd: 'pennant' })
       .edge(point(0, 30), point(50, 30), { arrowEnd: 'stealth' })
       .toSVG({ width: 60, height: 40 })
-    expect(svg).toContain('M 0 0 L 10 5 L 0 5 Z')
-    expect(svg).toContain('M 0 0 L 10 5 Z') // the local override, not the built-in
-    expect(svg).not.toContain('L 0 10 L 3 5')
+    expect(svg).toContain('M -7.5 -3.75 L 0 0 L -7.5 0 Z')
+    expect(svg).toContain('M -7.5 -3.75 L 0 0 L -7.5 3.75 Z') // the local override, not the built-in
   })
 })

@@ -453,6 +453,7 @@ export type {
   FootKind,
   CustomMarkArtwork,
   ResolvedPathMark,
+  ArrowMark,
   TextPathOptions,
 } from './path'
 
@@ -596,6 +597,8 @@ export type {
   KaTeXLike,
   ArrowTipDefinition,
   ArrowTipArtwork,
+  ArrowTipSize,
+  ArrowTipLength,
   FillPatternName,
   FillPatternSpec,
   PatternDefinition,

@@ -319,8 +319,7 @@ describe('Picture', () => {
 
       expect(svg).toContain('>A</text>')
       expect(svg).toContain('>B</text>')
-      // Marker ids are color-keyed: default stroke #000000 → …-000000
-      expect(svg).toContain('marker-end="url(#arrow-stealth-000000)"')
+      expect(svg).toContain('marker-end="url(#arrow-stealth-')
       // The bare circle at (200, 50) r=20 should also appear.
       expect(svg).toContain('cx="200"')
       expect(svg).toContain('r="20"')

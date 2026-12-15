@@ -55,8 +55,8 @@ function dry(style: Partial<RenderStyle>): void {
   delete style.fillPattern
 }
 
-/** What TikZ's `double`, shadows and fadings are: a one-off, not a state. */
-const ONE_OFF = ['doubleLine', 'dropShadow', 'fading'] as const
+/** What a postaction leaves to the item itself. */
+const ONE_OFF = ['doubleLine', 'dropShadow', 'fading', 'arrowStart', 'arrowEnd'] as const
 
 /** The paint of one item, built up from the weakest statement to the strongest. */
 export class Paint {
@@ -128,8 +128,8 @@ export class Paint {
   /**
    * The paint a postaction starts from: the item's pen — colours,
    * widths, dashes, opacity — with nothing painted yet, as TikZ resets
-   * its modes inside the path's own options. Shadows, fadings and
-   * double lines are not repeated.
+   * its modes inside the path's own options. Shadows, fadings, double
+   * lines and arrow tips are not repeated.
    */
   again(): Paint {
     const next = new Paint({ stroke: 'none', fill: 'none' })

@@ -33,7 +33,7 @@ import { JikzError } from '../core/errors'
 import { Point } from '../core/Point'
 import { Path } from './Path'
 import { toPath, type PathLike } from './PathLike'
-import { getArrowTip, registeredArrowTips } from '../render/ArrowTip'
+import { fitTip, getArrowTip, registeredArrowTips, type ArrowTipDefinition, type TipPen } from '../render/ArrowTip'
 import {
   plotMarkPath,
   plotMarkFilled,
@@ -44,8 +44,8 @@ import {
 /**
  * Custom mark artwork: SVG path data for the glyph. Drawn pointing +x
  * (the tangent direction); `(refX, refY)` is the artwork point that
- * sits on the mark position — like arrow-tip artwork in a 10×10 box,
- * but any coordinate system works since `scale` normalizes it.
+ * sits on the mark position. Any coordinate system works, since `scale`
+ * normalizes it.
  */
 export interface CustomMarkArtwork {
   /** SVG path data. */
@@ -95,6 +95,13 @@ export interface MarkingSpec {
   scale?: number
 }
 
+/** An arrow tip used as a mark. */
+export interface ArrowMark {
+  tip: ArrowTipDefinition
+  /** Its middle sits on the mark position (a dot, a bar), not its point. */
+  centred: boolean
+}
+
 /** A mark fully resolved for rendering: where, which way, what glyph. */
 export interface ResolvedPathMark {
   /** Position on the path. */
@@ -110,6 +117,11 @@ export interface ResolvedPathMark {
   refX: number
   refY: number
   scale: number
+  /**
+   * Set for an arrow tip, whose size follows the line it is drawn on:
+   * {@link tipMark} draws it. The glyph above is the one for a 1px line.
+   */
+  arrow?: ArrowMark
 }
 
 interface NormalizedArtwork {
@@ -119,6 +131,24 @@ interface NormalizedArtwork {
   refX: number
   refY: number
   rotate: boolean
+  arrow?: ArrowMark
+}
+
+/** Tips that look the same from both sides. */
+const CENTRED: readonly string[] = ['bar', 'doubleBar', 'circle', 'openCircle', 'square']
+
+/** An arrow tip's glyph on a line: its artwork at that size, and the x that sits on the mark. */
+export function tipMark(
+  { tip, centred }: ArrowMark,
+  pen: TipPen,
+  scale = 1
+): { d: string; paint: Record<string, string | number>; refX: number } {
+  const fitted = fitTip(tip, { tip: '', scale }, pen)
+  return {
+    d: fitted.outline.toSVGPath(4),
+    paint: fitted.paint,
+    refX: Math.round((centred ? (fitted.tip + fitted.back) / 2 : fitted.tip) * 1e4) / 1e4,
+  }
 }
 
 function isPlotMarkName(name: string): boolean {
@@ -129,14 +159,9 @@ function normalizeArtwork(mark: MarkSpec): NormalizedArtwork {
   if (typeof mark === 'string') {
     const tip = getArrowTip(mark)
     if (tip) {
-      return {
-        d: tip.end.d,
-        filled: tip.filled,
-        strokeWidth: tip.strokeWidth,
-        refX: tip.end.refX,
-        refY: 5,
-        rotate: true,
-      }
+      const arrow = { tip, centred: CENTRED.includes(mark) }
+      const { d, paint, refX } = tipMark(arrow, { color: '', width: 1 })
+      return { d, filled: paint.fill !== 'none', strokeWidth: 1, refX, refY: 0, rotate: true, arrow }
     }
     if (isPlotMarkName(mark)) {
       return {
@@ -278,6 +303,7 @@ export function markPath(guide: PathLike, ...specs: readonly MarkingSpec[]): Mar
         refX: artwork.refX,
         refY: artwork.refY,
         scale: spec.scale ?? 1,
+        ...(artwork.arrow ? { arrow: artwork.arrow } : {}),
       })
     }
   }
