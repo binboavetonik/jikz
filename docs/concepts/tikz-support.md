@@ -25,7 +25,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `\coordinate (P) at …` | `pic.coordinate('P', p)`; mid-path `pen.coordinate('P')` | ✅ |
 | `xyz`, `canvas polar`, `node cs`, `intersection cs`, `tangent cs` | intersections via `intersect*()` functions; the rest have no analogue | 🟡 |
 | lengths `1cm`, `10pt`, `2em` | `cm(1)`, `pt(10)`, `em(2, fontSize)`, `length('3mm')`; `picture({ unit: cm(1) })` for coordinates | ✅ |
-| colours `blue!30!white` | `color('blue!30!white')`, `mix(a, b, t)`, `registerColor`, the 19 xcolor names, then the CSS ones | ✅ |
+| colours `blue!30!white` | `color('blue!30!white')`, `mix(a, b, t)`, `definePalette`, `registerColor`, the 19 xcolor names, then the CSS ones | ✅ |
 | y up, counter-clockwise, `A.90` = top | `picture({ frame: 'math' })`, 1 unit = 1 cm unless `unit` says otherwise — mapped at insertion; geometry stays screen space, `resolve()` reads back in the frame | ✅ |
 
 ## Paths and the pen

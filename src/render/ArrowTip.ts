@@ -73,15 +73,22 @@ export type ArrowTipDefinition = {
 } & (ArrowTipArtwork | { draw: (size: ArrowTipSize) => ArrowTipArtwork })
 
 const registry = new Map<string, ArrowTipDefinition>()
+/** The library's own, filled on first use. */
+const builtins = new Map<string, ArrowTipDefinition>()
 
 /**
- * Register an arrow tip under a name. Later registrations replace
- * earlier ones under the same name.
+ * Register an arrow tip under a name, for the whole process: for one
+ * drawing, `picture({ arrowTips })`. It replaces one of that name, and
+ * stands in front of a built-in one.
  */
 export function registerArrowTip(name: string, def: ArrowTipDefinition): void {
-  ensureBuiltins()
   checkTip(def)
   registry.set(name, def)
+}
+
+/** Forget a tip of {@link registerArrowTip}, and have the built-in one of that name back; whether there was one. */
+export function unregisterArrowTip(name: string): boolean {
+  return registry.delete(name)
 }
 
 function checkTip(def: ArrowTipDefinition): void {
@@ -96,15 +103,14 @@ function checkTip(def: ArrowTipDefinition): void {
  */
 export function getArrowTip(name: string): ArrowTipDefinition | undefined {
   ensureBuiltins()
-  return registry.get(name)
+  return registry.get(name) ?? builtins.get(name)
 }
 
 /**
  * Whether an arrow tip is registered under `name`.
  */
 export function hasArrowTip(name: string): boolean {
-  ensureBuiltins()
-  return registry.has(name)
+  return getArrowTip(name) !== undefined
 }
 
 /**
@@ -112,7 +118,7 @@ export function hasArrowTip(name: string): boolean {
  */
 export function registeredArrowTips(): readonly string[] {
   ensureBuiltins()
-  return Array.from(registry.keys())
+  return [...new Set([...builtins.keys(), ...registry.keys()])]
 }
 
 /** TikZ's shorthands. The arrows mean their tip; which end is the caller's to say. */
@@ -320,25 +326,16 @@ function barTip({ width, lineWidth, reversed }: ArrowTipSize, ...at: number[]): 
   }
 }
 
-let builtinsRegistered = false
-
 /**
- * Register the built-ins on first use. Every public function of this
- * registry calls this first, so built-ins are always present and always
- * registered BEFORE anything the caller adds — a user registration under
- * a built-in name still wins, exactly as when built-ins registered at
- * import time.
- *
- * Deferring to first use is what makes the package tree-shakeable
- * (`"sideEffects": false`): loading this module no longer mutates any
- * table, so a bundle that never resolves a name by string can drop the
- * shapes/artwork this function references.
+ * Fill in the built-ins on first use. Loading this module changes no
+ * table, which is what makes the package tree-shakeable
+ * (`"sideEffects": false`): a bundle that never resolves a name can
+ * drop the artwork.
  */
 function ensureBuiltins(): void {
-  if (builtinsRegistered) return
-  builtinsRegistered = true
+  if (builtins.size) return
 
-  registry.set('stealth', {
+  builtins.set('stealth', {
     draw: (s) => {
       const notch = 0.325 * s.length
       // A finer pen than PGF's, which at its own sizes fills an open tip in.
@@ -348,7 +345,7 @@ function ensureBuiltins(): void {
   })
 
   // Curved sides, flat back.
-  registry.set('latex', {
+  builtins.set('latex', {
     draw: ({ length, width, lineWidth, outlined, reversed }) => {
       const strokeWidth = Math.min(lineWidth, length / 5)
       // How far an outline's pen keeps from the point and from the back corners.
@@ -370,7 +367,7 @@ function ensureBuiltins(): void {
   })
 
   // Open, curved barbs: Computer Modern's →.
-  registry.set('to', {
+  builtins.set('to', {
     length: [1.6, 2.2],
     width: 2.096774,
     draw: ({ length, width, lineWidth }) => {
@@ -385,21 +382,21 @@ function ensureBuiltins(): void {
     },
   })
 
-  registry.set('bar', { length: [0, 1], width: [3, 4], draw: (s) => barTip(s, 0) })
-  registry.set('doubleBar', {
+  builtins.set('bar', { length: [0, 1], width: [3, 4], draw: (s) => barTip(s, 0) })
+  builtins.set('doubleBar', {
     length: [0, 1],
     width: [3, 4],
     draw: (s) => barTip(s, 0, -0.88 - 1.3 * s.lineWidth),
   })
 
-  registry.set('circle', { length: [2.39365, 3.191538], width: 1, draw: circleTip })
-  registry.set('openCircle', {
+  builtins.set('circle', { length: [2.39365, 3.191538], width: 1, draw: circleTip })
+  builtins.set('openCircle', {
     length: [2.39365, 3.191538],
     width: 1,
     draw: (s) => ({ ...circleTip({ ...s, outlined: true }), filled: false }),
   })
 
-  registry.set('square', {
+  builtins.set('square', {
     length: [2.12132, 2.828427],
     width: 1,
     draw: (s) => {
@@ -413,14 +410,14 @@ function ensureBuiltins(): void {
   })
 
   // The long axis along the line.
-  registry.set('diamond', {
+  builtins.set('diamond', {
     length: [3.6, 5.4],
     width: 0.5,
     draw: (s) => polygonTip(s, [[s.length, 0], [s.length / 2, s.width / 2], [0, 0], [s.length / 2, -s.width / 2]]),
   })
 
   // A half disc as wide as the line, and enough of the line to hide its own end.
-  registry.set('roundCap', {
+  builtins.set('roundCap', {
     length: [0, 0.5],
     width: [0, 1],
     draw: ({ length, width, lineWidth }) => ({

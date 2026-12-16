@@ -53,10 +53,17 @@ export interface RGB {
  * colour that does throws; use `strokeOpacity` or `fillOpacity`.
  */
 export function parseColor(spec: string): RGB {
+  return parse(spec)
+}
+
+/** The names of one palette, lower case, as hex. */
+type Names = ReadonlyMap<string, string>
+
+function parse(spec: string, own?: Names): RGB {
   const s = spec.trim()
   const name = s.toLowerCase()
-  const named = defined[name] ?? xcolor[name] ?? cssColor(name)
-  if (named) return parseColor(named)
+  const named = own?.get(name) ?? registered.get(name) ?? xcolor[name] ?? cssColor(name)
+  if (named) return parse(named)
   let m = s.match(/^#([0-9a-f]{3})$/i)
   if (m) {
     const h = m[1]!
@@ -116,9 +123,11 @@ export function toHex({ r, g, b }: RGB): string {
  * midpoint. Mixed in RGB, as xcolor mixes rgb-model colours.
  */
 export function mix(a: string, b: string, weight: number): string {
+  return blend(parseColor(a), parseColor(b), weight)
+}
+
+function blend(p: RGB, q: RGB, weight: number): string {
   const w = Math.max(0, Math.min(1, weight))
-  const p = parseColor(a)
-  const q = parseColor(b)
   return toHex({
     r: p.r * w + q.r * (1 - w),
     g: p.g * w + q.g * (1 - w),
@@ -126,17 +135,44 @@ export function mix(a: string, b: string, weight: number): string {
   })
 }
 
-const defined: Record<string, string> = {}
+const registered = new Map<string, string>()
 
 /**
- * Name a colour — xcolor's `\definecolor` / `\colorlet`. The value may
- * itself be an expression. Names are case-insensitive and resolve
- * before the xcolor base names.
+ * Name a colour for {@link color} everywhere in the process — xcolor's
+ * `\definecolor`. The value may itself be an expression. Names are
+ * case-insensitive and come before xcolor's. For the colours of one
+ * drawing see {@link definePalette}.
  */
 export function registerColor(name: string, spec: string): string {
   const hex = color(spec)
-  defined[name.toLowerCase()] = hex
+  registered.set(name.toLowerCase(), hex)
   return hex
+}
+
+/** Forget a colour of {@link registerColor}; whether there was one. */
+export function unregisterColor(name: string): boolean {
+  return registered.delete(name.toLowerCase())
+}
+
+/** The names given to {@link registerColor}. */
+export function registeredColors(): readonly string[] {
+  return [...registered.keys()]
+}
+
+/**
+ * Colours of your own, by name, that nothing else in the process sees:
+ * a {@link color} that knows them too. One may be written in terms of
+ * those before it.
+ *
+ * ```ts
+ * const ink = definePalette({ brand: '#2563eb', soft: 'brand!20' })
+ * pic.draw(box, { style: { stroke: ink('brand'), fill: ink('soft!50') } })
+ * ```
+ */
+export function definePalette(colors: Readonly<Record<string, string>>): (expr: string) => string {
+  const own = new Map<string, string>()
+  for (const [name, expr] of Object.entries(colors)) own.set(name.toLowerCase(), evaluate(expr, own))
+  return (expr) => evaluate(expr, own)
 }
 
 /**
@@ -146,16 +182,18 @@ export function registerColor(name: string, spec: string): string {
  * through to hex.
  */
 export function color(expr: string): string {
+  return evaluate(expr)
+}
+
+function evaluate(expr: string, own?: Names): string {
   const parts = expr.split('!').map((s) => s.trim())
-  if (parts.length === 1) return toHex(parseColor(parts[0]!))
-  let acc = toHex(parseColor(parts[0]!))
+  let acc = toHex(parse(parts[0]!, own))
   for (let i = 1; i < parts.length; i += 2) {
     const pct = Number(parts[i])
     if (!Number.isFinite(pct)) {
       throw new JikzError('invalid-argument', `color: "${expr}" — expected a percentage after "!", got "${parts[i]}".`)
     }
-    const other = parts[i + 1] ?? 'white'
-    acc = mix(acc, other, pct / 100)
+    acc = blend(parse(acc), parse(parts[i + 1] ?? 'white', own), pct / 100)
   }
   return acc
 }

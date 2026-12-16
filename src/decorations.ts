@@ -23,7 +23,7 @@ export type {
 } from './path/PathDecorations'
 
 // The same by name, and names of your own
-export { decoratePath, registerDecoration, hasDecoration, registeredDecorations } from './path/PathDecorations'
+export { decoratePath, registerDecoration, unregisterDecoration, hasDecoration, registeredDecorations } from './path/PathDecorations'
 export type { DecorationFn, PathDecorationType } from './path/PathDecorations'
 
 // Marks at places along a path — `.markings`

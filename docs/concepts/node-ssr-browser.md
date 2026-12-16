@@ -123,6 +123,29 @@ setDefaultMathRenderer(katexAdapter(katex))
 - **Headless, or for a standalone `.svg`**: use `mathjaxAdapter` with
   MathJax's SVG output; KaTeX's HTML needs a live document.
 
+## What holds for the whole process
+
+Two requests that a server answers at once share its modules, so what one
+changes there the other sees. A picture keeps nothing of that kind; these
+do, and are meant to be set once, when the program starts:
+
+| for every picture | for one |
+|---|---|
+| `registerStyle(name, style)` | `picture({ styles })` |
+| `registerArrowTip(name, tip)` | `picture({ arrowTips })` |
+| `registerColor(name, colour)` | `definePalette({ … })`, a `color()` with names of its own |
+| `registerDecoration(name, fn)` | call `fn` |
+| `setDefaultMathRenderer(math)` | `picture({ mathRenderer })` |
+| `setTextMeasurementBackend('canvas')` | – |
+| `setWarningHandler(fn)` | – |
+
+In a drawing made for one request, use the second column. A test that
+registers something puts it back with `unregisterStyle(name)`,
+`unregisterArrowTip`, `unregisterColor` and `unregisterDecoration`, which
+give a built-in of that name its place again;
+`setDefaultMathRenderer(undefined)` and `setWarningHandler()` go back to
+what was there at first, and `'metrics'` is the first backend.
+
 ## Workers & edge runtimes
 
 `toSVG` has zero runtime dependencies and touches no platform APIs

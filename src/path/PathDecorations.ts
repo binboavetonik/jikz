@@ -286,11 +286,14 @@ export type DecorationFn = (
 ) => Path
 
 const decorationRegistry = new Map<string, DecorationFn>()
+/** The library's own, filled on first use. */
+const builtins = new Map<string, DecorationFn>()
 
 /**
- * Register a decoration under a name, making it available to
- * {@link decoratePath}. Later registrations replace earlier ones under
- * the same name.
+ * Register a decoration under a name, for {@link decoratePath}, in the
+ * whole process. It replaces one of that name, and stands in front of a
+ * built-in one. A decoration is a function like any other, so one
+ * drawing can call it without a name.
  *
  * @example
  * ```ts
@@ -299,16 +302,24 @@ const decorationRegistry = new Map<string, DecorationFn>()
  * ```
  */
 export function registerDecoration(name: string, fn: DecorationFn): void {
-  ensureBuiltins()
   decorationRegistry.set(name, fn)
+}
+
+/** Forget a decoration of {@link registerDecoration}, and have the built-in one of that name back; whether there was one. */
+export function unregisterDecoration(name: string): boolean {
+  return decorationRegistry.delete(name)
+}
+
+function findDecoration(name: string): DecorationFn | undefined {
+  ensureBuiltins()
+  return decorationRegistry.get(name) ?? builtins.get(name)
 }
 
 /**
  * Whether a decoration is registered under `name`.
  */
 export function hasDecoration(name: string): boolean {
-  ensureBuiltins()
-  return decorationRegistry.has(name)
+  return findDecoration(name) !== undefined
 }
 
 /**
@@ -316,34 +327,22 @@ export function hasDecoration(name: string): boolean {
  */
 export function registeredDecorations(): readonly string[] {
   ensureBuiltins()
-  return Array.from(decorationRegistry.keys())
+  return [...new Set([...builtins.keys(), ...decorationRegistry.keys()])]
 }
 
-// Built-in decorations — registered on first use.
-let builtinsRegistered = false
-
 /**
- * Register the built-ins on first use. Every public function of this
- * registry calls this first, so built-ins are always present and always
- * registered BEFORE anything the caller adds — a user registration under
- * a built-in name still wins, exactly as when built-ins registered at
- * import time.
- *
- * Deferring to first use is what makes the package tree-shakeable
- * (`"sideEffects": false`): loading this module no longer mutates any
- * table, so a bundle that never resolves a name by string can drop the
- * shapes/artwork this function references.
+ * Fill in the built-ins on first use, so that loading this module
+ * changes no table and a bundle that resolves no name can drop them.
  */
 function ensureBuiltins(): void {
-  if (builtinsRegistered) return
-  builtinsRegistered = true
-  registerDecoration('snake', snakePath)
-  registerDecoration('zigzag', zigzagPath)
-  registerDecoration('saw', sawPath)
-  registerDecoration('coil', coilPath)
-  registerDecoration('bumps', bumpsPath)
-  registerDecoration('random steps', randomStepsPath)
-  registerDecoration('brace', bracePath)
+  if (builtins.size) return
+  builtins.set('snake', snakePath)
+  builtins.set('zigzag', zigzagPath)
+  builtins.set('saw', sawPath)
+  builtins.set('coil', coilPath)
+  builtins.set('bumps', bumpsPath)
+  builtins.set('random steps', randomStepsPath)
+  builtins.set('brace', bracePath)
 }
 
 /**
@@ -373,8 +372,7 @@ export function decoratePath(
   type: PathDecorationType,
   options: DecorationOptions & CoilOptions & RandomStepsOptions & Record<string, unknown> = {}
 ): Path {
-  ensureBuiltins()
-  const fn = decorationRegistry.get(type)
+  const fn = findDecoration(type)
   if (!fn) {
     const known = registeredDecorations().map((n) => `"${n}"`).join(', ')
     throw new JikzError('unknown-name', `Unknown decoration: "${type}" (known: ${known}).`)

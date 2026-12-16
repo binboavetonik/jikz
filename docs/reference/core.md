@@ -48,7 +48,10 @@ xcolor's expressions, evaluated to hex:
 color('blue!30')            // 30% blue over white
 color('steelblue!50!black')
 mix('#2563eb', 'white', 0.3)
-registerColor('brand', '#2563eb'); color('brand!20')
+
+// names of your own, known to this function alone:
+const ink = definePalette({ brand: '#2563eb', soft: 'brand!20' })
+ink('soft')
 ```
 
 A colour is `#hex`, `rgb()`, `hsl()`, a `registerColor()` name, one of

@@ -207,6 +207,16 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 - **`main` and `require('@ozan.e/jikz')` are the CommonJS modules**, not
   the one-file build for `<script>` tags, which is
   `dist/jikz.umd.cjs` as before and what unpkg and jsDelivr serve.
+- **`definePalette({ brand: '#2563eb', soft: 'brand!20' })`** gives a
+  `color()` with names of its own. `registerColor()` names a colour for
+  the whole process, so also for the other requests a server answers.
+- **What is registered can be taken back**: `unregisterStyle`,
+  `unregisterColor`, `unregisterArrowTip` and `unregisterDecoration`,
+  which bring back a built-in of that name. `registeredColors()` is new.
+  What holds for the whole process is listed in
+  [Node, SSR & browser](docs/concepts/node-ssr-browser.md#what-holds-for-the-whole-process).
+- **`stroke: 'blue!30'` throws**, and says to write `color('blue!30')`:
+  SVG knows no such colour and drew nothing.
 - **A word means one thing.** Shapes, lines, paths and plots answer to
   the same `kind`, `contains`, `passesThrough`, `pointAt`, `scale` and
   `rotate`, and a path's verbs take what a pen's do, `(x, y)` among it.

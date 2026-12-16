@@ -46,7 +46,7 @@ export { Transform, transform, fromMatrix } from './core/Transform'
 export {
   cm, mm, inch, pt, bp, em, ex, length, PX_PER_CM, PX_PER_MM, PX_PER_INCH, PX_PER_PT, PX_PER_BP,
 } from './core/units'
-export { color, mix, parseColor, toHex, registerColor, xcolor } from './core/color'
+export { color, mix, parseColor, toHex, registerColor, unregisterColor, registeredColors, definePalette, xcolor } from './core/color'
 export type { RGB } from './core/color'
 export { JikzError, setWarningHandler } from './core/errors'
 export type { JikzErrorCode, WarningHandler } from './core/errors'
@@ -152,14 +152,14 @@ export type { BezierRouteOptions } from './path/bezier'
 
 // ── Styles ───────────────────────────────────────────────────────────
 export {
-  registerStyle, hasStyle, registeredStyles, resolveStyle, parseStyleString, mergeStyles,
+  registerStyle, unregisterStyle, hasStyle, registeredStyles, resolveStyle, parseStyleString, mergeStyles,
   DASH_PATTERN_NAMES,
 } from './render/StyleMapper'
 export type {
   StyleSpec, StyleEntry, StyleRecipe, RenderStyle, Color, LineCap, LineJoin, DashPatternName,
   ClipSpec, DoubleLineSpec,
 } from './render/StyleMapper'
-export { registerArrowTip, hasArrowTip, registeredArrowTips } from './render/ArrowTip'
+export { registerArrowTip, unregisterArrowTip, hasArrowTip, registeredArrowTips } from './render/ArrowTip'
 export type { ArrowTipDefinition, ArrowTipArtwork, ArrowTipSize, ArrowTipLength } from './render/ArrowTip'
 export { definePattern } from './render/FillPattern'
 export type { FillPatternSpec, PatternDefinition, PatternKind } from './render/FillPattern'

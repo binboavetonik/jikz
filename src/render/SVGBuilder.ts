@@ -217,6 +217,9 @@ const LONG_DECIMAL = /-?\d+(\.\d{7,}(e[-+]?\d+)?|(\.\d+)?e-\d+)/g
 /** Attributes whose text is made of coordinates, or animates them; any other is left as it is written. */
 const COORDINATES = /^(d|points|viewBox|stroke-dasharray|(gradientT|patternT|t)ransform|values|from|to|by)$/
 
+/** Attributes that are a colour. */
+const PAINTS = /^(fill|stroke|color|stop-color|flood-color)$/
+
 /** What the XML names of elements and attributes look like, so that nobody's data ends up as markup. */
 const XML_NAME = /^[A-Za-z_][\w:.-]*$/
 
@@ -249,6 +252,9 @@ function attributes(el: SVGNode): [name: string, value: string][] {
       checkName(name)
       const numeric = typeof v === 'number' ? !/^(data|aria)-/.test(name) : COORDINATES.test(name)
       const text = String(v).replace(NOT_XML, '')
+      if (text.includes('!') && PAINTS.test(name)) {
+        throw new JikzError('invalid-argument', `<${el.tag}> would have ${name}="${text}", no colour to SVG: write color('${text}').`)
+      }
       if (!numeric) return [name, text]
       if (/NaN|Infinity/.test(text)) {
         throw new JikzError('invalid-argument', `<${el.tag}> would have ${name}="${text}": a coordinate or a size is not a number.`)

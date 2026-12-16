@@ -416,7 +416,8 @@ export function resolveStyle(recipe: StyleRecipe): Partial<RenderStyle> {
  * ```
  *
  * The body may reference other names (`['other', { … }]`), resolved
- * eagerly at registration time. Re-registering a name replaces it.
+ * eagerly at registration time. Re-registering a name replaces it. It
+ * holds for the whole process: for one drawing, `picture({ styles })`.
  */
 export function registerStyle(
   name: string,
@@ -425,6 +426,11 @@ export function registerStyle(
   const resolved = Object.freeze(resolveStyle(recipe))
   styleRegistry.set(name, resolved)
   return resolved
+}
+
+/** Forget a style of {@link registerStyle}; whether there was one. */
+export function unregisterStyle(name: string): boolean {
+  return styleRegistry.delete(name)
 }
 
 /** Whether a name is known — registered or built-in. */
