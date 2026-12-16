@@ -4,7 +4,7 @@ import { point } from '../../src/core/Point'
 import { Transform } from '../../src/core/Transform'
 import { circle } from '../../src/geometry/Circle'
 import { line } from '../../src/geometry/Line'
-import type { PictureRenderer } from '../../src/picture/Picture'
+import type { PictureRenderer } from '../../src/render/Renderer'
 import { allShapes } from '../../src/geometry/shapes'
 const SHAPES = allShapes
 

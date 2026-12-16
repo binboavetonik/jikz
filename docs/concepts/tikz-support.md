@@ -115,7 +115,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `\begin{scope}[style, shift, rotate, scale]` | `pic.scope({ style, every, transform, scale, opacity, clip }, s => …)` — coordinates move, strokes and nodes keep their size | ✅ |
 | `transform canvas` | `pic.scope({ canvas }, s => …)`, or `picture({ canvas })` for the whole drawing | ✅ |
 | `pgfonlayer`, `on background layer` | `SVGRenderer.defineLayers/onLayer` (renderer level only) | 🟡 |
-| `spy` scopes | `spy()` replays the picture's items through `ItemContainer.include()` | ✅ |
+| `spy` scopes | `spy()`, on the picture or on a scope of it | ✅ |
 | `local bounding box` | `pic.contentBounds()` for the whole picture | 🟡 |
 | `baseline`, `trim` | `{ fit: true, padding }` | 🟡 |
 

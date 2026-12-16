@@ -18,7 +18,6 @@
  */
 export { SVGRenderer } from './render/SVGRenderer'
 export type { SVGRendererOptions } from './render/SVGRenderer'
-export type { Renderer, GroupOptions } from './render/Renderer'
 
 export { SVGBuilder } from './render/SVGBuilder'
 export type { Attrs, SVGChild, SVGHandle, SVGNode, ViewBoxSpec } from './render/SVGBuilder'

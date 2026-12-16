@@ -273,27 +273,11 @@ export function anchorOnRect(
   const rad = degToRad(angle)
   const dx = Math.cos(rad)
   const dy = Math.sin(rad)
-
-  let t = Infinity
-
-  if (dx !== 0) {
-    const tRight = halfW / dx
-    const tLeft = -halfW / dx
-    if (tRight > 0) t = Math.min(t, tRight)
-    if (tLeft > 0) t = Math.min(t, tLeft)
-  }
-
-  if (dy !== 0) {
-    const tTop = halfH / dy
-    const tBottom = -halfH / dy
-    if (tTop > 0) t = Math.min(t, tTop)
-    if (tBottom > 0) t = Math.min(t, tBottom)
-  }
-
-  if (!isFinite(t)) {
-    return point(center.x, center.y)
-  }
-
+  // To the nearer side the ray goes towards. A box may have no height,
+  // like that of a level line, and is then left at once — unless the ray
+  // runs along it, for which 1e-16 is as good as 0.
+  const reach = (half: number, d: number) => (Math.abs(d) < 1e-12 ? Infinity : half / Math.abs(d))
+  const t = Math.min(reach(halfW, dx), reach(halfH, dy))
   return point(center.x + dx * t, center.y + dy * t)
 }
 

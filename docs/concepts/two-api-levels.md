@@ -88,3 +88,4 @@ separate engine. Consequences:
 | Named layers / paint order | `SVGRenderer` |
 | Layout builders (`chain`, `matrix`, `tree`) | either — `pic.add(layout)`, or render the nodes and edges yourself |
 | Custom shapes via `defineShape` | either — a kind works in `pic.node` by value, or by name once the set is passed to `picture({ shapes })` |
+| A library of symbols, something that paints itself, another backend | see [Writing an extension](extending.md) |

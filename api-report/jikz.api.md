@@ -641,11 +641,9 @@ interface Paintable
   readonly bounds: Bounds
   paint(ctx: PaintContext): void
 interface PaintContext
-  target: SVGBuilder
+  renderer: PictureRenderer
   style: RenderStyle
-  attrs: SVGAttributes
   options?: RenderOptions
-  renderer: Renderer<SVGHandle, SVGBuilder>
 type PanZoomAttach = (svg: SVGElement, viewBox: ViewBoxRect, options?: PanZoomOptions) => PanZoomController
 type PanZoomMount = PanZoomAttach | ({ attach: PanZoomAttach; } & PanZoomOptions)
 function parabola(vertex: PointLike, focalLength: number, rotation = 0): Parabola;
@@ -1957,7 +1955,7 @@ function zoomAtScreenPoint(container: ViewportSize, viewBox: ViewBoxRect, t: Vie
 
 ## @ozan.e/jikz/svg
 
-16 exports
+14 exports
 
 ```ts
 type Attrs = Record<string, unknown>
@@ -1966,10 +1964,6 @@ class DefsManager
   define(kind: string, tag: string, attrs: Attrs, fill?: (def: SVGBuilder) => void): string
   has(id: string): boolean
   clear(): void
-interface GroupOptions
-  id?: string
-  className?: string
-  transform?: string
 type LayerName = string
 class LayerStack
   constructor(private readonly root: SVGBuilder)
@@ -1983,31 +1977,6 @@ class LayerStack
   get defaultLayerName(): LayerName
   names(): LayerName[]
   clear(): void
-interface Renderer<TEl = unknown, TCtx = unknown>
-  renderPoint(p: Point, options?: RenderOptions): TEl
-  renderLine(line: Line, options?: RenderOptions): TEl
-  renderCircle(circle: Circle, options?: RenderOptions): TEl
-  renderEllipse(ellipse: Ellipse, options?: RenderOptions): TEl
-  renderArc(arc: Arc, options?: RenderOptions): TEl
-  renderRect(rect: Rectangle, options?: RenderOptions): TEl
-  renderPolygon(polygon: Polygon, options?: RenderOptions): TEl
-  renderPath(path: Path, options?: RenderOptions): TEl
-  renderNode(node: Node, options?: RenderOptions): TEl
-  renderEdge(edge: Edge, options?: RenderOptions): TEl
-  renderText(text: string, position: Point, options?: TextOptions): TEl
-  group(options?: GroupOptions): TCtx
-  setGroup(group: TCtx): void
-  clearGroup(): void
-  defineLayers(layers: LayerName[], defaultLayer?: LayerName): void
-  setLayer(name: LayerName): void
-  getLayer(name: LayerName): TCtx | undefined
-  resetLayer(): void
-  onLayer<T>(name: LayerName, callback: () => T): T
-  getCurrentLayer(): LayerName
-  getLayers(): LayerName[]
-  render(obj: Renderable, options?: RenderOptions): TEl
-  clear(): void
-  getContext(): TCtx
 function styleToCSSString(style: Partial<RenderStyle>): string;
 function styleToSVGAttributes(style: Partial<RenderStyle>): SVGAttributes;
 interface SVGAttributes
@@ -2063,7 +2032,7 @@ interface SVGNode
   attrs: Attrs
   children: SVGChild[]
   text?: string
-class SVGRenderer implements Renderer<SVGHandle, SVGBuilder>
+class SVGRenderer implements PictureRenderer
   constructor(draw?: SVGBuilder, defaultStyle?: Partial<RenderStyle>, options?: SVGRendererOptions)
   get builder(): SVGBuilder
   toSVG(viewBox?: { width: number; height: number; }): string
@@ -2084,13 +2053,9 @@ class SVGRenderer implements Renderer<SVGHandle, SVGBuilder>
   renderText(text: string, position: Point, options?: TextOptions): SVGHandle
   renderLaTeX(text: string, position: Point, target?: SVGBuilder, options?: TextOptions, color?: string): SVGHandle
   renderMath(tex: string, position: Point, options?: MathRendererOptions & TextOptions): SVGHandle
-  group(options?: GroupOptions): SVGBuilder
-  setGroup(group: SVGBuilder): void
   beginGroup(options: GroupRenderOptions): SVGBuilder
   endGroup(): void
-  clearGroup(): void
   render(obj: Renderable, options?: RenderOptions): SVGHandle
-  renderPicture(pic: { renderWith(renderer: PictureRenderer): unknown; }): void
   clear(): void
   defineLayers(layerNames: LayerName[], defaultLayer?: LayerName): void
   setLayer(name: LayerName): void
@@ -2099,7 +2064,6 @@ class SVGRenderer implements Renderer<SVGHandle, SVGBuilder>
   onLayer<T>(name: LayerName, callback: () => T): T
   getCurrentLayer(): LayerName
   getLayers(): LayerName[]
-  getContext(): SVGBuilder
   getDefaultStyle(): RenderStyle
   setDefaultStyle(style: Partial<RenderStyle>): void
 interface SVGRendererOptions
@@ -2878,7 +2842,7 @@ class AngleMark implements Paintable
   labelPoint(): Point
   get bounds(): Bounds
   toSVGPath(): string
-  paint({ target, style, attrs, options, renderer }: PaintContext): void
+  paint({ renderer, style, options }: PaintContext): void
   mapFrame(frame: Frame): AngleMark
 interface AngleOptions
   radius?: number

@@ -19,11 +19,10 @@ import { plotMarkPath, plotMarkFilled } from '../geometry/PlotMark'
 import { Node } from '../node/Node'
 import { Edge, arrowTips } from '../node/Edge'
 import {
-  Renderer,
+  type PictureRenderer,
   Renderable,
   RenderOptions,
   TextOptions,
-  GroupOptions,
   type Bounds,
   isPaintable,
   pointMarkerRadius,
@@ -70,7 +69,6 @@ import {
   type LabelRun,
 } from './MathRenderer'
 import type { GroupRenderOptions } from '../picture/Container'
-import type { PictureRenderer } from '../picture/Picture'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Arrow markers
@@ -210,7 +208,7 @@ const METHODS = new Map<string | undefined, readonly [method: Method, property: 
  * builder to serialize (works in any JS environment), or `mount()` to
  * attach a live DOM tree (browser only).
  */
-export class SVGRenderer implements Renderer<SVGHandle, SVGBuilder> {
+export class SVGRenderer implements PictureRenderer {
   private draw: SVGBuilder
   private sceneRoot: SVGBuilder
   /** The groups around the scene, which outlive a {@link clear}. */
@@ -1154,28 +1152,6 @@ export class SVGRenderer implements Renderer<SVGHandle, SVGBuilder> {
   // Grouping
   // ─────────────────────────────────────────────────────────────────────────────
 
-  group(options?: GroupOptions): SVGBuilder {
-    const g = this.getTarget().group()
-
-    if (options?.id) {
-      g.id(options.id)
-    }
-
-    if (options?.className) {
-      g.addClass(options.className)
-    }
-
-    if (options?.transform) {
-      g.attr({ transform: options.transform })
-    }
-
-    return g
-  }
-
-  setGroup(group: SVGBuilder): void {
-    this.currentGroup = group
-  }
-
   /**
    * Open a `<g>` for a scope and make it the target for
    * everything drawn until the matching {@link endGroup}.
@@ -1207,10 +1183,6 @@ export class SVGRenderer implements Renderer<SVGHandle, SVGBuilder> {
     this.currentGroup = this.groupStack.pop() ?? null
   }
 
-  clearGroup(): void {
-    this.currentGroup = null
-  }
-
   // ─────────────────────────────────────────────────────────────────────────────
   // Utilities
   // ─────────────────────────────────────────────────────────────────────────────
@@ -1223,7 +1195,7 @@ export class SVGRenderer implements Renderer<SVGHandle, SVGBuilder> {
       const around = this.currentGroup
       this.currentGroup = g
       try {
-        obj.paint({ target: g, style, attrs: this.styleAttributes(style, () => obj.bounds), options, renderer: this })
+        obj.paint({ renderer: this, style, options })
       } finally {
         this.currentGroup = around
       }
@@ -1238,17 +1210,6 @@ export class SVGRenderer implements Renderer<SVGHandle, SVGBuilder> {
     }
 
     throw new JikzError('unsupported', `Unknown renderable type: ${obj}`)
-  }
-
-  /**
-   * Render a `Picture` — delegates to `pic.renderWith(this)`,
-   * which iterates the picture's items in insertion order (paint order)
-   * and dispatches each to the appropriate renderX method. Bare
-   * renderables carry a TikZ-style `PathMode` baseline merged
-   * under the caller's own `options.style`.
-   */
-  renderPicture(pic: { renderWith(renderer: PictureRenderer): unknown }): void {
-    pic.renderWith(this)
   }
 
   clear(): void {
@@ -1313,10 +1274,6 @@ export class SVGRenderer implements Renderer<SVGHandle, SVGBuilder> {
    */
   getLayers(): LayerName[] {
     return this.layerStack.names()
-  }
-
-  getContext(): SVGBuilder {
-    return this.draw
   }
 
   /**

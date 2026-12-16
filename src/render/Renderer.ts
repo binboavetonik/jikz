@@ -14,16 +14,10 @@ import type { Edge } from '../node/Edge'
 import type { Plot } from '../geometry/Plot'
 import type { Parabola } from '../geometry/Parabola'
 import type { Hyperbola } from '../geometry/Hyperbola'
-import type { StyleSpec, RenderStyle, SVGAttributes } from './StyleMapper'
-import type { SVGBuilder, SVGHandle } from './SVGBuilder'
-import type { LayerName } from './Layer'
+import type { StyleSpec, RenderStyle } from './StyleMapper'
+import type { GroupRenderOptions } from '../picture/Container'
 import type { TextStyle } from '../text/Label'
 
-/**
- * Renderable types. Any geometry {@link Shape} is renderable — types
- * without a dedicated render method (Triangle, Parabola, Hyperbola,
- * Plot, complex shapes, …) fall back to path rendering via toSVGPath().
- */
 /** Axis-aligned bounds `[minX, minY, maxX, maxY]`. */
 export type Bounds = readonly [number, number, number, number]
 
@@ -37,27 +31,37 @@ export interface CustomRenderable {
   toSVGPath(): string
 }
 
-/** What a {@link Paintable} receives: where to draw, and with what. */
+/** What a {@link Paintable} receives: what to draw with, and how it is to look. */
 export interface PaintContext {
   /**
-   * The item's own group, which has its `className`, `id` and the rest.
-   * What `renderer` draws goes in there too.
+   * Draws the parts: geometry with `render()`, text with `renderText()`.
+   * They go into the item's own group, which has its `className`, `id`
+   * and the rest.
    */
-  target: SVGBuilder
-  /** The resolved style, defaults included. */
+  renderer: PictureRenderer
+  /**
+   * The resolved style, defaults included. A part is drawn with the
+   * style it is given and no other: hand on this one, or some of it.
+   */
   style: RenderStyle
-  /** `style` as SVG attributes, with patterns, gradients and clips as defs. */
-  attrs: SVGAttributes
   /** The caller's options, for `textStyle` and the like. */
   options?: RenderOptions
-  /** The renderer, for text, math and nested renderables. */
-  renderer: Renderer<SVGHandle, SVGBuilder>
 }
 
 /**
- * A renderable that paints itself — the seam for split paint (marks on
- * a path, tokens in a place): several fills, several strokes, text.
- * Ships as one object; core calls `paint` when present.
+ * A renderable that paints itself, for what is more than one outline in
+ * one style — several fills, several strokes, text. Ships as one
+ * object; a renderer calls `paint` when present.
+ *
+ * ```ts
+ * const bullseye = {
+ *   bounds: [-20, -20, 20, 20],
+ *   paint({ renderer, style }) {
+ *     renderer.render(circle(origin, 20), { style })
+ *     renderer.render(circle(origin, 8), { style: { ...style, fill: style.stroke } })
+ *   },
+ * } satisfies Paintable
+ * ```
  */
 export interface Paintable {
   readonly bounds: Bounds
@@ -68,6 +72,11 @@ export function isPaintable(obj: unknown): obj is Paintable {
   return typeof obj === 'object' && obj !== null && typeof (obj as Paintable).paint === 'function'
 }
 
+/**
+ * Renderable types. Any geometry {@link Shape} is renderable — types
+ * without a dedicated render method (Triangle, Parabola, Hyperbola,
+ * Plot, complex shapes, …) fall back to path rendering via toSVGPath().
+ */
 export type Renderable =
   | Paintable
   | CustomRenderable
@@ -216,178 +225,30 @@ export interface TextOptions extends RenderOptions {
 }
 
 /**
- * Group options
- */
-export interface GroupOptions {
-  /**
-   * Group ID
-   */
-  id?: string
-
-  /**
-   * CSS class
-   */
-  className?: string
-
-  /**
-   * Transform to apply to the group
-   */
-  transform?: string
-}
-
-/**
- * Abstract renderer interface.
- * Implementations can target SVG, Canvas, or other backends.
+ * A backend: what {@link Picture.renderWith} draws a picture with, and
+ * a {@link Paintable} itself. `SVGRenderer` is one; with the four
+ * methods that are required, another compiles pictures without SVG.
  *
- * @typeParam TEl  The element handle render methods return
- *                 (SVGRenderer: {@link SVGHandle}).
- * @typeParam TCtx The drawing-context/group type (SVGRenderer:
- *                 {@link SVGBuilder}).
+ * `beginGroup`/`endGroup` are optional. A backend without them still
+ * receives every item — and the scope *style* cascade still applies,
+ * because styles are folded into each item's options before dispatch.
+ * Only a scope's visual group properties (canvas, clip, opacity,
+ * class, id) need real grouping; asking for those on a backend that
+ * cannot group throws rather than silently dropping them.
  */
-export interface Renderer<TEl = unknown, TCtx = unknown> {
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Primitive rendering
-  // ─────────────────────────────────────────────────────────────────────────────
-
+export interface PictureRenderer {
+  renderNode(node: Node, options?: RenderOptions): unknown
+  renderEdge(edge: Edge, options?: RenderOptions): unknown
   /**
-   * Render a point (as a small circle or dot)
+   * Anything else that can be drawn, and nodes and edges that are drawn
+   * as bare geometry. For a {@link Paintable}, call its `paint()`.
    */
-  renderPoint(p: Point, options?: RenderOptions): TEl
-
-  /**
-   * Render a line segment
-   */
-  renderLine(line: Line, options?: RenderOptions): TEl
-
-  /**
-   * Render a circle
-   */
-  renderCircle(circle: Circle, options?: RenderOptions): TEl
-
-  /**
-   * Render an ellipse (native <ellipse> when axis-aligned, path when rotated)
-   */
-  renderEllipse(ellipse: Ellipse, options?: RenderOptions): TEl
-
-  /**
-   * Render an arc
-   */
-  renderArc(arc: Arc, options?: RenderOptions): TEl
-
-  /**
-   * Render a rectangle
-   */
-  renderRect(rect: Rectangle, options?: RenderOptions): TEl
-
-  /**
-   * Render a polygon
-   */
-  renderPolygon(polygon: Polygon, options?: RenderOptions): TEl
-
-  /**
-   * Render a path
-   */
-  renderPath(path: Path, options?: RenderOptions): TEl
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Node system rendering
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  /**
-   * Render a node (shape + optional text)
-   */
-  renderNode(node: Node, options?: RenderOptions): TEl
-
-  /**
-   * Render an edge (path + optional arrows)
-   */
-  renderEdge(edge: Edge, options?: RenderOptions): TEl
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Text
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  /**
-   * Render text at a position
-   */
-  renderText(text: string, position: Point, options?: TextOptions): TEl
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Grouping
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  /**
-   * Create a group for organizing elements
-   */
-  group(options?: GroupOptions): TCtx
-
-  /**
-   * Set the current group for subsequent renders
-   */
-  setGroup(group: TCtx): void
-
-  /**
-   * Clear the current group (render to root)
-   */
-  clearGroup(): void
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Layers
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  /**
-   * Define layers in order (bottom to top)
-   */
-  defineLayers(layers: LayerName[], defaultLayer?: LayerName): void
-
-  /**
-   * Set the current layer for subsequent renders
-   */
-  setLayer(name: LayerName): void
-
-  /**
-   * Get a layer's container by name
-   */
-  getLayer(name: LayerName): TCtx | undefined
-
-  /**
-   * Reset to the default layer
-   */
-  resetLayer(): void
-
-  /**
-   * Execute callback on a specific layer, then restore previous layer
-   */
-  onLayer<T>(name: LayerName, callback: () => T): T
-
-  /**
-   * Get the current layer name
-   */
-  getCurrentLayer(): LayerName
-
-  /**
-   * Get all layer names in order
-   */
-  getLayers(): LayerName[]
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Utilities
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  /**
-   * Render any supported object
-   */
-  render(obj: Renderable, options?: RenderOptions): TEl
-
-  /**
-   * Clear all rendered content
-   */
-  clear(): void
-
-  /**
-   * Get the underlying drawing context
-   */
-  getContext(): TCtx
+  render(obj: Renderable, options?: RenderOptions): unknown
+  renderText(text: string, position: Point, options?: TextOptions): unknown
+  /** Open a group for a scope. */
+  beginGroup?(options: GroupRenderOptions): unknown
+  /** Close the most recently opened group. */
+  endGroup?(): unknown
 }
 
 /**

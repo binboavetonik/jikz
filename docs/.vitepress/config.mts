@@ -74,6 +74,7 @@ export default defineConfig({
           { text: 'Two API levels', link: '/concepts/two-api-levels' },
           { text: 'ViewBox, sizing & fit', link: '/concepts/viewbox-and-fit' },
           { text: 'Node, SSR & browser', link: '/concepts/node-ssr-browser' },
+          { text: 'Writing an extension', link: '/concepts/extending' },
         ],
       },
       {

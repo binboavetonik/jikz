@@ -64,9 +64,6 @@ export const TOKEN_SIZE: number = ex(1)
  */
 export const TOKEN_DISTANCE_RATIO: number = 1.5
 
-/** TikZ's `token distance`, initially `1.5ex`. */
-const TOKEN_DISTANCE = TOKEN_DISTANCE_RATIO * TOKEN_SIZE
-
 /** TikZ's token is filled black and never stroked. */
 const TOKEN_COLOR = '#000000'
 
@@ -255,18 +252,18 @@ export interface TokenOptions {
    * TikZ's `token distance` — {@link TOKEN_DISTANCE_RATIO} times
    * `size` unless given, so raising `size` alone spreads the tokens to
    * match instead of piling them into each other. At the default size
-   * that is {@link TOKEN_DISTANCE}, TikZ's own `1.5ex`.
+   * that is TikZ's own `1.5ex`.
    */
   distance?: number
   /** Token diameter — TikZ's `minimum size=1ex`. Default {@link TOKEN_SIZE}. */
   size?: number
-  /** Fill for every token. Default {@link TOKEN_COLOR}. */
+  /** Fill for every token. Default `#000000`. */
   color?: string
   /** Per-token fills — TikZ's `colored tokens`. Falls back to `color`. */
   colors?: readonly string[]
   /** Per-token labels — TikZ's `structured tokens`. */
   labels?: readonly string[]
-  /** Label fill — TikZ's `text=white`. Default {@link TOKEN_TEXT_COLOR}. */
+  /** Label fill — TikZ's `text=white`. Default `#ffffff`. */
   textColor?: string
   /** Label size — TikZ's `\tiny`. Default {@link TOKEN_FONT_SIZE}. */
   fontSize?: number

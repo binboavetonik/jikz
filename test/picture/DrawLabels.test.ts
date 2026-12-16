@@ -167,3 +167,28 @@ describe('draw-verb path labels (pos)', () => {
     }
   })
 })
+
+describe('a label beside something flat', () => {
+  const level = line(point(40, 70), point(160, 70))
+  const upright = line(point(40, 70), point(40, 170))
+  const at = (obj: typeof level, where?: string | number) => {
+    const svg = picture().draw(obj, { label: where === undefined ? 'x' : { text: 'x', at: where } }).toSVG()
+    return /<text[^>]* x="([^"]*)" y="([^"]*)"/.exec(svg)!.slice(1).map(Number)
+  }
+
+  it('goes off from its middle, whichever way', () => {
+    for (const where of [undefined, 'south', 20, 100, 'north']) {
+      const [x, y] = at(level, where)
+      expect(Math.abs(x! - 100), `${where}`).toBeLessThan(20)
+      expect(Math.abs(y! - 70), `${where}`).toBeLessThan(20)
+    }
+    expect(at(level)[0]).toBe(100)
+    expect(at(upright, 'east')[1]).toBe(120)
+  })
+
+  it('and from its ends, along it', () => {
+    expect(at(level, 'east')[0]).toBeGreaterThan(160)
+    expect(at(level, 180)[0]).toBeLessThan(40)
+    expect(at(upright, 'south')[1]).toBeGreaterThan(170)
+  })
+})

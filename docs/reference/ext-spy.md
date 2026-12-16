@@ -25,7 +25,5 @@ of the picture, draw that in a scope and spy on the scope:
 `pic.scope({}, (s) => { …; spy(s, …) })`.
 
 Several spies get on: none shows another's lens, outline or line. What
-is in a lens has no `id`, as an id may be on a page only once. The seam is
-`ItemContainer.include()`, which replays items from another container
-as they are.
+is in a lens has no `id`, as an id may be on a page only once.
 Demo: [`examples/spy-magnifier.ts`](../../examples/spy-magnifier.ts).

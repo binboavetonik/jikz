@@ -6,7 +6,7 @@ import { estimateLabelSize, measureFont } from '../text/labelLines'
 import type { Node } from '../node/Node'
 import { Edge } from '../node/Edge'
 import type { TextStyle } from '../text/Label'
-import type { Renderable, RenderOptions, TextOptions } from '../render/Renderer'
+import type { PictureRenderer, Renderable, RenderOptions, TextOptions } from '../render/Renderer'
 import type { RenderStyle, StyleSpec } from '../render/StyleMapper'
 import type { ArrowTipDefinition } from '../render/ArrowTip'
 import { SVGRenderer } from '../render/SVGRenderer'
@@ -23,7 +23,6 @@ import {
   composeTransform,
   PATH_MODE_STYLE,
   type EveryOptions,
-  type GroupRenderOptions,
   type PictureItem,
   type PictureTextOptions,
   type Scope,
@@ -190,29 +189,6 @@ export interface PictureOptions<S extends ShapeSet = {}> extends FrameOptions {
    * outside `transform`.
    */
   canvas?: Transform
-}
-
-/**
- * The minimal renderer surface {@link Picture.renderWith} needs.
- * `SVGRenderer` satisfies it; alternate backends can implement the four
- * required methods to compile pictures without touching SVG.
- *
- * `beginGroup`/`endGroup` are optional. A backend without them still
- * receives every item — and the scope *style* cascade still applies,
- * because styles are folded into each item's options before dispatch.
- * Only a scope's visual group properties (canvas, clip, opacity,
- * class, id) need real grouping; asking for those on a backend that
- * cannot group throws rather than silently dropping them.
- */
-export interface PictureRenderer {
-  renderNode(node: Node, options?: RenderOptions): unknown
-  renderEdge(edge: Edge, options?: RenderOptions): unknown
-  render(obj: Renderable, options?: RenderOptions): unknown
-  renderText(text: string, position: Point, options?: TextOptions): unknown
-  /** Open a group for a scope. */
-  beginGroup?(options: GroupRenderOptions): unknown
-  /** Close the most recently opened group. */
-  endGroup?(): unknown
 }
 
 /**

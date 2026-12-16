@@ -41,6 +41,9 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 | `createSVGRenderer()`, `createSVGBuilder()` | `new SVGRenderer()`, `new SVGBuilder()` |
 | `pic.registerNode`, `registerCoordinate`, `lookupNode`, `lookupCoordinate`, `hasName`, `knownNames`, `shapeSet`, `resolveEvery`, `resolveStyles`, `items`, `include`, and the types `PictureItem`, `ContainerRoot` | nothing: the inside of a picture. `pic.node()`, `pic.coordinate()`, `pic.getNode()` and `pic.names` are its names |
 | the type `BuiltNode` from `/automata` and `/er` | `BuiltNode` from `@ozan.e/jikz`, what every builder returns |
+| the types `Renderer` and `GroupOptions` from `/svg` | `PictureRenderer`, from `@ozan.e/jikz`: what `renderWith()` takes is the one thing a backend has to be |
+| `paint({ target, attrs, renderer })` of a `Paintable` | `paint({ renderer, style, options })`: `renderer.render(circle(p, 3), { style })` for `target.circle(6).attr({ ...attrs, cx, cy })`. It has `render`, `renderText`, `renderNode`, `renderEdge`, `beginGroup` and `endGroup` |
+| `SVGRenderer.getContext()`, `renderPicture(pic)`, `group()`, `setGroup()`, `clearGroup()` | `builder`, `pic.renderWith(renderer)`, `beginGroup()` and `endGroup()` |
 | the class `SVGElement` in the types of `SVGRenderer` | `SVGHandle`, from `/svg`: it was no browser's `SVGElement` |
 | `RESISTOR_DEFAULT_WIDTH` and the other `*_DEFAULT_*` sizes of circuits and gates; `DEFAULT_LAYERS`; `TOKEN_DISTANCE_DEFAULT`, `TOKEN_COLOR_DEFAULT`, `TOKEN_TEXT_COLOR_DEFAULT` | the sizes are in the docs: 60×20, sources 60×36, ground 24×18, op amp 60×50, gates 70×50. A token is `#000000` with `#ffffff` text, `TOKEN_DISTANCE_RATIO` × `TOKEN_SIZE` apart |
 | `TWO_TERMINAL_PORTS`, `VOLTAGE_SOURCE_PORTS`, `OPAMP_PORTS`, `GROUND_PORTS`, `CIRCUIT_PORTS` | `resistor().portNames`, and the types `TwoTerminalPort`, `OpAmpPort`, … |
@@ -304,6 +307,10 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 
 ### Added
 
+- A page on [writing an extension](docs/concepts/extending.md): the five
+  ways into the library, and the interfaces that are there for it.
+- An angle mark takes arrow tips, rounded corners and double lines:
+  `pic.draw(angle(A, B, C), { style: { arrowEnd: 'to' } })`.
 - The builders of circuits, gates and Petri nets take everything
   `pic.node()` does, as those of automata and ER diagrams did:
   `circuit.resistor({ rightOf: 'A', style: 'thick' })`. The types are
@@ -387,6 +394,9 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 
 ### Fixed
 
+- `pic.draw(line, { label: 'x' })` put the label 10¹⁷ px away when the
+  line was level, and the anchors of a box without width or height, other
+  than along it, were as far off.
 - `defineShape('dot', basicShapes.circle)` gave its name and sizing to the
   built-in circle as well. It makes a kind of its own now.
 - Exported tables could be written to, for every picture that came after:

@@ -120,4 +120,5 @@ a port table; unknown anchor names throw `AnchorError` — naming the
 ports the shape does answer to — instead of silently mis-resolving. It
 lives in `geometry` rather than here because the logic gates use it too;
 `ports.ts` keeps what is circuit-specific (`TwoTerminalSymbol`, the
-port-name constants).
+names of the ports). [Writing an extension](../concepts/extending.md)
+shows how to make your own.

@@ -27,7 +27,7 @@
 // `mount(container, viewBox)`, live DOM.
 export { Picture, picture } from './picture/Picture'
 export type {
-  PictureRenderer, PictureOptions, PictureViewBox, MountOptions, PanZoomAttach, PanZoomMount,
+  PictureOptions, PictureViewBox, MountOptions, PanZoomAttach, PanZoomMount,
 } from './picture/Picture'
 export type {
   ItemContainer, Scope, NodeOptionsFor, AddableItems, AddableCluster, AddOptions,
@@ -178,6 +178,6 @@ export {
   isPolygon, isNode, isEdge, isPaintable,
 } from './render/Renderer'
 export type {
-  Renderable, CustomRenderable, Paintable, PaintContext, Bounds, RenderOptions, TextOptions,
+  PictureRenderer, Renderable, CustomRenderable, Paintable, PaintContext, Bounds, RenderOptions, TextOptions,
   SVGAnimation,
 } from './render/Renderer'

@@ -20,8 +20,10 @@ pic.fill(rightAngle(A, O, D))                              // square marker, wed
 | `angle eccentricity=.6` | `eccentricity` (default 0.6; label sits at `eccentricity × radius` on the bisector) |
 | `"$\alpha$"` | `label`, styled by `labelStyle` (a `TextStyle`) |
 
-An `AngleMark` is a `Paintable`: one value, two paints and a label. It
-maps into a `frame: 'math'` picture and takes part in `{ fit: true }`.
+An `AngleMark` is a [`Paintable`](../concepts/extending.md#objects-that-paint-themselves):
+one value, two paints and a label. The arc is a path like any other, so
+`arrowEnd: 'to'` puts a tip on it, TikZ's `pic [draw, ->]`. It maps
+into a `frame: 'math'` picture and takes part in `{ fit: true }`.
 `degrees`, `startAngle`, `endAngle`, `bisector`, `sectorPath()`,
 `arcPath()` and `labelPoint()` expose the geometry.
 Demo: [`examples/angle-marking.ts`](../../examples/angle-marking.ts).

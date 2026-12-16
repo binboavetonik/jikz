@@ -32,7 +32,8 @@ import { Circle } from '../../geometry/Circle'
 import { fitCircle } from '../../geometry/figures'
 import type { ShapeOptions } from '../../geometry/Shape'
 import { defineShape, type ShapeSet } from '../../geometry/ShapeKind'
-import type { ItemContainer, PictureItem } from '../../picture/Container'
+import type { ItemContainer } from '../../picture/Container'
+import { screen } from '../../picture/Frame'
 import { Node } from '../../node/Node'
 import { Path, path } from '../../path/Path'
 import type { LinearGradientSpec } from '../../render/Gradient'
@@ -201,14 +202,12 @@ export function mindmap<S extends ShapeSet>(
   // As a layout goes into a picture: built in px about `at`, then put there.
   const frame = pic.frame.layout(options.at)
   const circleOf = ({ at, level }: Placed) => ({ center: frame.point(at), radius: (level.size * scale) / 2 })
-  pic.include(
-    concepts.flatMap((concept): PictureItem[] => {
-      const { parent, color } = concept
-      if (!parent) return []
-      const bar = connectionBar(circleOf(parent), circleOf(concept), { from: parent.color, to: color })
-      return [{ kind: 'bare', obj: bar.path, mode: 'fill', options: { style: { gradient: bar.gradient } } }]
-    })
-  )
+  for (const concept of concepts) {
+    const { parent, color } = concept
+    if (!parent) continue
+    const bar = connectionBar(circleOf(parent), circleOf(concept), { from: parent.color, to: color })
+    pic.fill(screen(bar.path), { style: { gradient: bar.gradient } })
+  }
   for (const { spec, level, at, color, name } of concepts) {
     const size = level.size * scale
     const style = { fontSize: Math.max(6, level.fontSize * scale), fill: textColor }

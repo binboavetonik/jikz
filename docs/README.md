@@ -23,6 +23,8 @@ Start here — each page is short and load-bearing:
    frames vs TikZ-style auto-sizing with `{ fit: true }`.
 5. [**Node, SSR & browser**](concepts/node-ssr-browser.md) — string
    output anywhere; KaTeX, text measurement, and what needs a DOM.
+6. [**Writing an extension**](concepts/extending.md) — shape sets and
+   builders, objects that paint themselves, other backends.
 
 ## Tutorials
 

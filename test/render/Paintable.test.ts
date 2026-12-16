@@ -2,8 +2,10 @@
 import { describe, it, expect } from 'vitest'
 import { picture } from '../../src/picture/Picture'
 import { point } from '../../src/core/Point'
+import { circle } from '../../src/geometry/Circle'
+import { angle, rightAngle } from '../../src/ext/angles'
 import { SVGRenderer } from '../../src/render/SVGRenderer'
-import type { Paintable, CustomRenderable } from '../../src/render/Renderer'
+import type { Paintable, CustomRenderable, PictureRenderer } from '../../src/render/Renderer'
 
 describe('renderable seam', () => {
   it('anything with toSVGPath and bounds draws as a path with the caller style, and fits', () => {
@@ -20,9 +22,9 @@ describe('renderable seam', () => {
   it('a Paintable paints itself with the resolved style and the renderer', () => {
     const dots: Paintable = {
       bounds: [0, 0, 40, 10],
-      paint: ({ target, style, renderer }) => {
-        target.circle(6).attr({ cx: 5, cy: 5, fill: style.stroke })
-        target.circle(6).attr({ cx: 35, cy: 5, fill: '#ffffff', stroke: style.stroke })
+      paint: ({ renderer, style }) => {
+        renderer.render(circle(point(5, 5), 3), { style: { ...style, fill: style.stroke } })
+        renderer.render(circle(point(35, 5), 3), { style: { ...style, fill: '#ffffff' } })
         renderer.renderText('2', point(20, 5), { fontSize: 8 })
       },
     }
@@ -50,10 +52,33 @@ describe('renderable seam', () => {
 
   it('may call itself what it likes', () => {
     for (const type of ['circle', 'node', 'constructor']) {
-      const own = { type, bounds: [0, 0, 9, 9], paint: ({ target }) => target.circle(3) } as Paintable
+      const own = { type, bounds: [0, 0, 9, 9], paint: ({ renderer }) => void renderer.render(circle(point(4, 4), 3)) } as Paintable
       expect(picture().draw(own).toSVG()).toContain('<g><circle')
       const outline = { type, bounds: [0, 0, 9, 9], toSVGPath: () => 'M 0 0 H 9' } as CustomRenderable
       expect(picture().draw(outline).toSVG()).toContain('d="M 0 0 H 9"')
     }
+  })
+
+  it('draws its parts with what any item has: tips, rounded corners, double lines', () => {
+    const corner = [point(50, 0), point(0, 0), point(0, -50)] as const
+    const of = (style: object, mark = angle(...corner)) => picture().draw(mark, { style }).toSVG()
+    expect(of({ arrowEnd: 'stealth' })).toMatch(/<path[^>]*marker-end="url\(#arrow-stealth/)
+    expect(of({ roundedCorners: 4 }, rightAngle(...corner))).toMatch(/ d="M [^"]* (A|Q|C) /)
+    expect(of({ doubleLine: true })).toMatch(/<path[^>]*\/><path[^>]*stroke="white"/)
+  })
+
+  it('needs nothing of a renderer but what any backend has', () => {
+    const seen: string[] = []
+    const backend: PictureRenderer = {
+      renderNode: () => seen.push('node'),
+      renderEdge: () => seen.push('edge'),
+      renderText: (text) => seen.push(text),
+      render(obj, options) {
+        if ('paint' in obj) obj.paint({ renderer: backend, style: options!.style as object, options })
+        else seen.push((obj as { kind: string }).kind)
+      },
+    }
+    picture().filldraw(angle(point(50, 0), point(0, 0), point(0, -50), { label: 'φ' })).renderWith(backend)
+    expect(seen).toEqual(['path', 'path', 'φ'])
   })
 })

@@ -104,6 +104,7 @@ export function spy<S extends ShapeSet>(pic: ItemContainer<S>, options: SpyOptio
       ? new Rectangle(p.x - size / (2 * m), p.y - size / (2 * m), size / m, size / m)
       : new Circle(p, size / (2 * m))
 
+  const before = pic.items.length
   const content = pic.items.flatMap(copyOf)
 
   // The lens: the same items, scaled about `on` onto `in`. A scope's
@@ -117,21 +118,13 @@ export function spy<S extends ShapeSet>(pic: ItemContainer<S>, options: SpyOptio
       inside.include(content)
     }
   )
-  drawn.add(pic.items[pic.items.length - 1]!)
 
-  // Outlines and connection, in screen space (bypassing the frame).
-  const outlines: PictureItem[] = [
-    { kind: 'bare', obj: region, mode: 'draw', options: { style: options.onStyle ?? SPY_ON_STYLE } },
-    { kind: 'bare', obj: lens, mode: 'draw', options: { style: options.inStyle ?? SPY_IN_STYLE } },
-  ]
+  // The connection and the outlines, over it.
   if (options.connect !== false && !p.equals(q)) {
-    outlines.unshift({
-      kind: 'bare',
-      obj: new Line(region.anchor(p.angleTo(q)), lens.anchor(q.angleTo(p))),
-      mode: 'draw',
-      options: { style: options.connectionStyle ?? SPY_CONNECTION_STYLE },
-    })
+    const line = new Line(region.anchor(p.angleTo(q)), lens.anchor(q.angleTo(p)))
+    pic.draw(screen(line), { style: options.connectionStyle ?? SPY_CONNECTION_STYLE })
   }
-  for (const item of outlines) drawn.add(item)
-  pic.include(outlines)
+  pic.draw(screen(region), { style: options.onStyle ?? SPY_ON_STYLE })
+  pic.draw(screen(lens), { style: options.inStyle ?? SPY_IN_STYLE })
+  for (const item of pic.items.slice(before)) drawn.add(item)
 }

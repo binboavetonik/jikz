@@ -152,12 +152,12 @@ export class AngleMark implements Paintable {
     return this.sectorPath().toSVGPath()
   }
 
-  paint({ target, style, attrs, options, renderer }: PaintContext): void {
-    if (style.fill && style.fill !== 'none') {
-      target.path(this.sectorPath().toSVGPath()).attr({ ...attrs, stroke: 'none' })
+  paint({ renderer, style, options }: PaintContext): void {
+    if (style.gradient || style.fillPattern || (style.fill && style.fill !== 'none')) {
+      renderer.render(this.sectorPath(), { style: { ...style, stroke: 'none' } })
     }
     if (style.stroke && style.stroke !== 'none') {
-      target.path(this.arcPath().toSVGPath()).attr({ ...attrs, fill: 'none' })
+      renderer.render(this.arcPath(), { style: { ...style, fill: 'none', gradient: undefined, fillPattern: undefined } })
     }
     if (this.label) {
       const text = { ...options?.textStyle, ...this.labelStyle }
