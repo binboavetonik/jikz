@@ -4,7 +4,10 @@ import { OutlineShape, type Drawing } from '../OutlineShape'
 import type { ShapeOptions, Size } from '../Shape'
 import { squareBox } from '../figures'
 
-/** Options of the circle split. */
+/**
+ * Options of the circle split.
+ * @experimental With {@link CircleSplit}.
+ */
 export type CircleSplitOptions = ShapeOptions
 
 /**
@@ -31,6 +34,10 @@ export class CircleSplit extends OutlineShape {
   }
 }
 
+/**
+ * A {@link CircleSplit}, to draw as it is.
+ * @experimental With the class.
+ */
 export function circleSplit(options?: CircleSplitOptions): CircleSplit {
   return new CircleSplit(options)
 }

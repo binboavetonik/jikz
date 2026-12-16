@@ -3,7 +3,10 @@ import { rectPath, path } from '../../path/Path'
 import { boxAnchors, OutlineShape, type Drawing } from '../OutlineShape'
 import type { ShapeOptions } from '../Shape'
 
-/** Options of the rectangle split. */
+/**
+ * Options of the rectangle split.
+ * @experimental With {@link RectangleSplit}.
+ */
 export interface RectangleSplitOptions extends ShapeOptions {
   /** Number of parts, up to twenty. Default 2. */
   parts?: number
@@ -46,6 +49,10 @@ export class RectangleSplit extends OutlineShape<RectangleSplitOptions> {
   }
 }
 
+/**
+ * A {@link RectangleSplit}, to draw as it is.
+ * @experimental With the class.
+ */
 export function rectangleSplit(options?: RectangleSplitOptions): RectangleSplit {
   return new RectangleSplit(options)
 }

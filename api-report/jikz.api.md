@@ -1384,7 +1384,7 @@ const xcolor: Readonly<Record<string, string>>
 
 ## @ozan.e/jikz/shapes
 
-93 exports
+93 exports, 6 of them experimental
 
 ```ts
 const allShapes: { readonly trapezium: ShapeKind<TrapeziumOptions>; readonly parallelogram: ShapeKind<ParallelogramOptions>; readonly 'regular polygon': ShapeKind<RegularPolygonOptions>; readonly star: ShapeKind<StarOptions>; readonly 'isosceles triangle': ShapeKind<IsoscelesTriangleOptions>; readonly cylinder: ShapeKind<CylinderOptions>; readonly 'single arrow': ShapeKind<SingleArrowOptions>; readonly 'double arrow': ShapeKind<SingleArrowOptions>; readonly 'rectangle callout': ShapeKind<CalloutOptions>; readonly cloud: ShapeKind<CloudOptions>; readonly signal: ShapeKind<SignalOptions>; readonly tape: ShapeKind<TapeOptions>; readonly starburst: ShapeKind<StarburstOptions>; readonly semicircle: ShapeKind<BorderRotateOptions>; readonly kite: ShapeKind<KiteOptions>; readonly dart: ShapeKind<DartOptions>; readonly 'circular sector': ShapeKind<CircularSectorOptions>; readonly 'rounded rectangle': ShapeKind<RoundedRectangleOptions>; readonly 'chamfered rectangle': ShapeKind<ChamferedRectangleOptions>; readonly 'cross out': ShapeKind<ShapeOptions>; readonly 'strike out': ShapeKind<ShapeOptions>; readonly 'forbidden sign': ShapeKind<ForbiddenSignOptions>; readonly 'magnifying glass': ShapeKind<MagnifyingGlassOptions>; readonly 'magnetic tape': ShapeKind<MagneticTapeOptions>; readonly 'ellipse callout': ShapeKind<CalloutOptions>; readonly 'cloud callout': ShapeKind<CloudCalloutOptions>; readonly 'arrow box': ShapeKind<ArrowBoxOptions>; readonly 'circle split': ShapeKind<ShapeOptions>; readonly 'rectangle split': ShapeKind<RectangleSplitOptions>; readonly rectangle: ShapeKind<ShapeOptions>; readonly circle: ShapeKind<ShapeOptions>; readonly ellipse: ShapeKind<ShapeOptions>; readonly diamond: ShapeKind<DiamondOptions>; }
@@ -1411,12 +1411,6 @@ class ChamferedRectangle extends OutlineShape<ChamferedRectangleOptions>
   protected draw(width: number, height: number): Drawing
 interface ChamferedRectangleOptions extends ShapeOptions
   chamferSize?: number
-function circleSplit(options?: CircleSplitOptions): CircleSplit;
-@experimental class CircleSplit extends OutlineShape
-  readonly kind = 'circle split' as const
-  protected override box(asked: Partial<Size>): Size
-  protected draw(width: number): Drawing
-type CircleSplitOptions = ShapeOptions
 function circularSector(options?: CircularSectorOptions): CircularSector;
 class CircularSector extends OutlineShape<CircularSectorOptions>
   readonly kind = 'circular sector' as const
@@ -1512,13 +1506,6 @@ interface PointerOptions extends ShapeOptions
   pointer?: PointLike | string
   pointerAngle?: number
   pointerLength?: number
-function rectangleSplit(options?: RectangleSplitOptions): RectangleSplit;
-@experimental class RectangleSplit extends OutlineShape<RectangleSplitOptions>
-  readonly kind = 'rectangle split' as const
-  protected draw(width: number, height: number): Drawing
-interface RectangleSplitOptions extends ShapeOptions
-  parts?: number
-  horizontal?: boolean
 function regularPolygon(options?: RegularPolygonOptions): RegularPolygon;
 class RegularPolygon extends OutlineShape<RegularPolygonOptions>
   readonly kind = 'regular polygon' as const
@@ -1593,6 +1580,24 @@ class Trapezium extends OutlineShape<TrapeziumOptions>
 interface TrapeziumOptions extends BorderRotateOptions
   leftAngle?: number
   rightAngle?: number
+```
+
+### Experimental
+
+```ts
+@experimental function circleSplit(options?: CircleSplitOptions): CircleSplit;
+@experimental class CircleSplit extends OutlineShape
+  readonly kind = 'circle split' as const
+  protected override box(asked: Partial<Size>): Size
+  protected draw(width: number): Drawing
+@experimental type CircleSplitOptions = ShapeOptions
+@experimental function rectangleSplit(options?: RectangleSplitOptions): RectangleSplit;
+@experimental class RectangleSplit extends OutlineShape<RectangleSplitOptions>
+  readonly kind = 'rectangle split' as const
+  protected draw(width: number, height: number): Drawing
+@experimental interface RectangleSplitOptions extends ShapeOptions
+  parts?: number
+  horizontal?: boolean
 ```
 
 ## @ozan.e/jikz/layout
