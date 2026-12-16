@@ -35,10 +35,11 @@ export interface ShapeKind<O extends ShapeOptions = ShapeOptions> {
   /**
    * The size this shape needs to hold a box of the given one — the text
    * with `innerSep` round it. `options` are those the factory will get,
-   * with `width` or `height` in them only when the node was given one.
+   * with `width` or `height` in them only when the node was given one;
+   * `em` is the node's font size, px, for sizes that go with the text.
    * Without it the shape is made the size of the box.
    */
-  readonly fit?: (content: Size, options: O) => Size
+  readonly fit?: (content: Size, options: O, em: number) => Size
   /**
    * Whether its options have a `pointer`, a place on the page. A picture
    * takes a node's name for that as well, and reads a point in its own
@@ -94,7 +95,7 @@ export function defineShape<F extends ShapeFactory>(
   create: F,
   options: {
     textAutoSize?: boolean
-    fit?: (content: Size, options: OptionsOf<F>) => Size
+    fit?: (content: Size, options: OptionsOf<F>, em: number) => Size
     takesPointer?: boolean
   } = {}
 ): ShapeKind<OptionsOf<F>> {

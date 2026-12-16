@@ -101,6 +101,15 @@
 | `chain(point(60, 70), { direction, spacing, connectNodes })`, `.withSpacing(n)` | `chain({ at: point(40, 50), grow, sep, drawEdges })`, `.sep(n)` |
 | `graph().circular({ center })` | `graph({ at, anchor: 'ring' }).circular()` |
 | the types `TreeGrowth`, `LayeredNodeSpec`, `LayeredEdgeSpec`, `GraphNodeSpec`, `GraphEdgeSpec` | `LayoutGrowth`; the others described nothing you could pass |
+| a voltage source had no side for its `+`, and a current source's arrow pointed across the branch | `+` and the arrow's tip are at `out`. A vertical source with `+` on top was `rotate: 90`, wired from `'V1.in'`; it is `rotate: -90`, wired from `'V1.out'` |
+| `circuit.resistor({ variant: 'iec' })`, `gates.and({ variant: 'iec' })` | `iecCircuit.resistor()`, `iecGates.and()`, or `standard: 'iec'` |
+| the types `ResistorVariant`, `GateVariant` | `SymbolStandard` |
+| `iec` gates were empty boxes: `text: '&'` | they have their sign, at the top; leave the text out |
+| `BinaryGate`, `BinaryGateKind`, `BinaryGatePort` | `NaryGate`, `NaryGateKind`, `NaryGatePort`: they have two inputs or more |
+| `UNARY_GATE_PORTS`, `BINARY_GATE_PORTS`, `GATE_PORTS` | `andGate().portNames`, as the ports depend on the gate |
+| a state was at least 25px, an entity 48 by 24, a relationship and an attribute 18, a place 21.5, a token 4.3 | 35, 67.2 by 33.6, 25.2, 30.1 and 6: TikZ's `em` and `ex` are those of the node's font, 14px unless it has another, not of a 10px one. For the old size: `textStyle: { fontSize: 10 }`, or `width` and `height` |
+| the arrow of an initial state was 13px with a 10px text | 18px and 14px, with the size of labels, as `every.text` sets it |
+| `mindmap()` named a concept after its text, or a short form of it | after its place: `name: 'map'` gives `map`, `map-1`, `map-1-2`, as in layouts. Or name it: `{ text: 'Root', name: 'root' }` |
 
 ### Changed
 
@@ -215,6 +224,18 @@
 - A ring is large enough for its nodes.
 - `grow` takes the same words in `tree`, `layered` and `chain`: `'down'`
   or `'below'`, `'up'` or `'above'`, `'right'`, `'left'`.
+- **Sources show which way they drive**: from `in` to `out`, with the
+  `+` and the tip of the arrow at `out`. The signs of sources, op amps
+  and IEC gates stay upright when the symbol is turned.
+- **OR gates have TikZ's curved sides**, where they had straight ones,
+  and the leads of an XOR stop at its first line.
+- Polarized capacitors, Zener diodes, IEC resistors and the signs of an
+  op amp are drawn as the standards have them.
+- **`em` and `ex` follow the font** in states, entities, places and
+  tokens, as in TikZ, so these grow with their text.
+- **The bars of a mind map lie under all its concepts**, and concepts of
+  the fourth level and deeper have TikZ's size for them, 0.9cm.
+- **Spies do not magnify each other**, and what they copy has no `id`.
 
 ### Added
 
@@ -272,6 +293,17 @@
 - `nodeOptions: { anchor: 'base' }` on a matrix, or on one cell, TikZ's
   `nodes={anchor=base}`: what its rows and columns line up on.
 - `null` clears a cell, and `chain().node('text')` takes a text.
+- **Circuit symbols and gates in two standards**: `circuitShapes` and
+  `circuit` are ANSI/IEEE, `iecCircuitShapes` and `iecCircuit` are IEC
+  60617, with the same names and ports; likewise `gateShapes`, `gates`,
+  `iecGateShapes` and `iecGates`. `standard` sets it for one symbol.
+- **Gates with any number of inputs**: `inputs: 5`, and `inverted: [1]`
+  puts a bubble at the first.
+- The ports `'+'` and `'-'` of a voltage source, with `.plus` and
+  `.minus`.
+- `em()` and `ex()`, and both in `length('2.5em', fontSize)`. The `fit`
+  of a shape of your own gets the font size, to have a least size in em.
+- `on` and `in` of a spy can be names: `{ on: 'A.north', in: 'lens' }`.
 
 ### Fixed
 
@@ -356,6 +388,12 @@
 - `graph().edge('a', 'typo')` threw a `TypeError` that named nothing.
 - `anchor: 'base'` and the other text anchors place a node; they threw.
   `outerSep` counts for a node placed by its anchor, as in TikZ.
+- Two spies on one picture, or one on a picture with `id`s, repeated
+  those on the page, and each further spy copied all lenses before it.
+- `mindmap()` threw when two concepts had the same text.
+- `fit: true` cut off the arrows of an LED and the arm of an open switch.
+- A ground symbol did not change with its `height`.
+- The exclusive line of an XOR gate was crossed by its inputs.
 
 ## 0.10.2 — 2026-12-15
 

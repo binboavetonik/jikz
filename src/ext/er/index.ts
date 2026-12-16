@@ -21,23 +21,26 @@ import { Ellipse } from '../../geometry/Ellipse'
 import type { ShapeOptions } from '../../geometry/Shape'
 import { atLeast } from '../../geometry/figures'
 import { defineShape, type ShapeSet } from '../../geometry/ShapeKind'
+import { em, pt } from '../../core/units'
 import { basicShapes, type DiamondOptions } from '../../geometry/shapes/basic'
 import type { NodeOptions } from '../../node/Node'
 import type { PlacementOptions, AliasOptions } from '../../picture/Container'
 import type { RenderOptions } from '../../render/Renderer'
 
 const ORIGIN = { x: 0, y: 0 }
-/** `\baselineskip` at TikZ's default 10pt: 12pt (pt taken as px, as the other ext modules do). */
-const BASELINESKIP = 12
-
+/** TeX's `\baselineskip`, px: 1.2 times the font size. */
+const baselineskip = (v: number, fontSize?: number) => em(1.2 * v, fontSize)
 /** TikZ `entity`: `minimum width=4\baselineskip`, `minimum height=2\baselineskip`. */
-export const ENTITY_MIN_WIDTH = 4 * BASELINESKIP
-export const ENTITY_MIN_HEIGHT = 2 * BASELINESKIP
+const entitySize = (fontSize?: number) => ({ width: baselineskip(4, fontSize), height: baselineskip(2, fontSize) })
 /** TikZ `relationship` and `attribute`: `minimum size=1.5\baselineskip`. */
-export const RELATIONSHIP_MIN_SIZE = 1.5 * BASELINESKIP
-export const ATTRIBUTE_MIN_SIZE = 1.5 * BASELINESKIP
+const smallSize = (fontSize?: number) => ({ width: baselineskip(1.5, fontSize), height: baselineskip(1.5, fontSize) })
+
+/** The least sizes at the default font size; those of a node go with its own. */
+export const { width: ENTITY_MIN_WIDTH, height: ENTITY_MIN_HEIGHT } = entitySize()
+export const RELATIONSHIP_MIN_SIZE = smallSize().width
+export const ATTRIBUTE_MIN_SIZE = smallSize().width
 /** TikZ `relationship`: `inner sep=1pt`. */
-export const RELATIONSHIP_INNER_SEP = 1
+export const RELATIONSHIP_INNER_SEP = pt(1)
 
 /** The ER shapes: `entity`, `relationship`, `attribute`. */
 export const erShapes = {
@@ -45,19 +48,19 @@ export const erShapes = {
     'entity',
     ({ center: c = ORIGIN, width: w = ENTITY_MIN_WIDTH, height: h = ENTITY_MIN_HEIGHT }: ShapeOptions) =>
       new Rectangle(c.x - w / 2, c.y - h / 2, w, h),
-    { fit: atLeast(ENTITY_MIN_WIDTH, ENTITY_MIN_HEIGHT) }
+    { fit: atLeast(entitySize) }
   ),
   relationship: defineShape(
     'relationship',
     ({ center = ORIGIN, width = RELATIONSHIP_MIN_SIZE, height = RELATIONSHIP_MIN_SIZE }: DiamondOptions) =>
       new Diamond(center, width, height),
-    { fit: atLeast(RELATIONSHIP_MIN_SIZE, RELATIONSHIP_MIN_SIZE, basicShapes.diamond.fit) }
+    { fit: atLeast(smallSize, basicShapes.diamond.fit) }
   ),
   attribute: defineShape(
     'attribute',
     ({ center = ORIGIN, width = ATTRIBUTE_MIN_SIZE, height = ATTRIBUTE_MIN_SIZE }: ShapeOptions) =>
       new Ellipse(center, width / 2, height / 2),
-    { fit: atLeast(ATTRIBUTE_MIN_SIZE, ATTRIBUTE_MIN_SIZE, basicShapes.ellipse.fit) }
+    { fit: atLeast(smallSize, basicShapes.ellipse.fit) }
   ),
 } as const satisfies ShapeSet
 

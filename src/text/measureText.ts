@@ -29,6 +29,7 @@
  */
 
 import { warn } from '../core/errors'
+import { DEFAULT_FONT_SIZE } from '../core/units'
 /** Which measurement strategy {@link measureText} uses. */
 export type TextMeasurementBackend = 'metrics' | 'canvas'
 
@@ -56,8 +57,7 @@ export interface TextMetrics {
   height: number
 }
 
-/** Font size of any text that does not name one, px: TikZ's 10pt, near enough. */
-export const DEFAULT_FONT_SIZE = 14
+export { DEFAULT_FONT_SIZE }
 
 /**
  * Font of any text that does not name one: the faces the default

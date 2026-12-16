@@ -40,6 +40,9 @@ pic.node('p2', { at: point(60, 170), shape: 'place' })
 | `place` | circle | `5ex` (`PLACE_MIN_SIZE`) |
 | `transition` | rectangle | `4mm` (`TRANSITION_MIN_SIZE`) |
 
+An `ex` is that of the node's font: a place is 30px at the usual 14px
+text, for which the constants are.
+
 Both are TikZ's `minimum size` — a floor, not a fixed size. Either
 node still grows to fit its text, and both set `inner sep=0pt`.
 
@@ -80,7 +83,7 @@ place's centre. A ring is used instead.
 | `colors` | `colored tokens` | falls back to `color` |
 | `labels` | `structured tokens` | none |
 | `textColor` | `text=white` on `token` | `TOKEN_TEXT_COLOR_DEFAULT` |
-| `fontSize` | `font=\tiny` on `token` | `TOKEN_FONT_SIZE` (5) |
+| `fontSize` | `font=\tiny` on `token` | `TOKEN_FONT_SIZE` (7) |
 
 `distance` scales with `size` rather than sitting at a fixed length,
 so tokens keep their spacing when you size them up; at the default

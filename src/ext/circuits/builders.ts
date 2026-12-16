@@ -12,85 +12,93 @@
  * string path consumes — so the two mix freely:
  *
  * ```ts
- * pic.node('R1', circuit.resistor({ at: p, rotate: 90, variant: 'iec' }))
+ * pic.node('R1', circuit.resistor({ at: p, rotate: 90 }))
  * pic.node('U1', circuit.opAmp({ at: q }))
  * wire(pic, ['R1.out', 'U1.-'])          // string specs still work
  * ```
+ *
+ * They carry the shape itself, so the picture's set has no say in the
+ * standard: that is {@link circuit} or {@link iecCircuit}.
  */
 import type { NodeOptions } from '../../node/Node'
-import { circuitShapes, type CircuitShapeName } from './index'
-import type { ResistorVariant } from './symbols/resistor'
+import type { SymbolStandard } from '../../geometry/PortedShape'
+import { circuitShapes, iecCircuitShapes, type CircuitShapeName } from './shapes'
 import type { CapacitorVariant } from './symbols/capacitor'
 import type { DiodeVariant } from './symbols/diode'
 import type { SwitchVariant } from './symbols/switch'
 
 /** NodeOptions minus the fields a builder fills in for you. */
 type BaseOptions = Omit<NodeOptions, 'shape' | 'shapeOptions'>
+/** For a symbol that the standards draw differently: `standard` overrides the builder's. */
+type StandardOptions = BaseOptions & { standard?: SymbolStandard }
 
-function build(
-  name: CircuitShapeName,
-  base: BaseOptions,
-  shapeOptions?: Record<string, unknown>
-): NodeOptions {
-  const shape = circuitShapes[name]
-  return shapeOptions ? { ...base, shape, shapeOptions } : { ...base, shape }
+const builders = (shapes: typeof circuitShapes) => {
+  const build = (
+    name: CircuitShapeName,
+    { standard, variant, ...base }: StandardOptions & { variant?: string }
+  ): NodeOptions => {
+    const shape = shapes[name]
+    if (!standard && !variant) return { ...base, shape }
+    return { ...base, shape, shapeOptions: { ...(standard && { standard }), ...(variant && { variant }) } }
+  }
+
+  return {
+    /** Resistor node options: a zigzag in ANSI, a box in IEC. */
+    resistor(options: StandardOptions = {}): NodeOptions {
+      return build('resistor', options)
+    },
+
+    /** Capacitor node options. `variant`: normal (default) or polarized, + at `in`. */
+    capacitor(options: StandardOptions & { variant?: CapacitorVariant } = {}): NodeOptions {
+      return build('capacitor', options)
+    },
+
+    /** Inductor node options. */
+    inductor(options: BaseOptions = {}): NodeOptions {
+      return build('inductor', options)
+    },
+
+    /** Diode node options. `variant`: standard (default), zener, or led. */
+    diode(options: StandardOptions & { variant?: DiodeVariant } = {}): NodeOptions {
+      return build('diode', options)
+    },
+
+    /** Switch node options. `variant`: open (default) or closed. */
+    switch(options: StandardOptions & { variant?: SwitchVariant } = {}): NodeOptions {
+      return build('switch', options)
+    },
+
+    /** Voltage source node options: − at `in`, + at `out`. */
+    voltageSource(options: StandardOptions = {}): NodeOptions {
+      return build('voltage source', options)
+    },
+
+    /** Current source node options: the arrow goes from `in` to `out`. */
+    currentSource(options: StandardOptions = {}): NodeOptions {
+      return build('current source', options)
+    },
+
+    /** Ground node options (single `in` port at the north edge). */
+    ground(options: BaseOptions = {}): NodeOptions {
+      return build('ground', options)
+    },
+
+    /** Op-amp node options (ports: `-`/`in-`, `+`/`in+`, `out`). */
+    opAmp(options: StandardOptions = {}): NodeOptions {
+      return build('op amp', options)
+    },
+  } as const
 }
 
 /**
- * Typed node-option builders, one per circuit symbol. Each returns
- * ordinary {@link NodeOptions} — compile-checked names and variants
- * that mix freely with the string-spec path.
+ * Typed node-option builders, one per circuit symbol, drawn as ANSI/IEEE
+ * does. Each returns ordinary {@link NodeOptions} — compile-checked names
+ * and variants that mix freely with the string-spec path.
  */
-export const circuit = {
-  /** Resistor node options. `variant`: ANSI zigzag (default) or IEC box. */
-  resistor(options: BaseOptions & { variant?: ResistorVariant } = {}): NodeOptions {
-    const { variant, ...base } = options
-    return build('resistor', base, variant ? { variant } : undefined)
-  },
+export const circuit = builders(circuitShapes)
 
-  /** Capacitor node options. `variant`: normal (default) or polarized. */
-  capacitor(options: BaseOptions & { variant?: CapacitorVariant } = {}): NodeOptions {
-    const { variant, ...base } = options
-    return build('capacitor', base, variant ? { variant } : undefined)
-  },
-
-  /** Inductor node options. */
-  inductor(options: BaseOptions = {}): NodeOptions {
-    return build('inductor', options)
-  },
-
-  /** Diode node options. `variant`: standard (default), zener, or led. */
-  diode(options: BaseOptions & { variant?: DiodeVariant } = {}): NodeOptions {
-    const { variant, ...base } = options
-    return build('diode', base, variant ? { variant } : undefined)
-  },
-
-  /** Switch node options. `variant`: open (default) or closed. */
-  switch(options: BaseOptions & { variant?: SwitchVariant } = {}): NodeOptions {
-    const { variant, ...base } = options
-    return build('switch', base, variant ? { variant } : undefined)
-  },
-
-  /** Voltage source node options. */
-  voltageSource(options: BaseOptions = {}): NodeOptions {
-    return build('voltage source', options)
-  },
-
-  /** Current source node options. */
-  currentSource(options: BaseOptions = {}): NodeOptions {
-    return build('current source', options)
-  },
-
-  /** Ground node options (single `in` port at the north edge). */
-  ground(options: BaseOptions = {}): NodeOptions {
-    return build('ground', options)
-  },
-
-  /** Op-amp node options (ports: `-`/`in-`, `+`/`in+`, `out`). */
-  opAmp(options: BaseOptions = {}): NodeOptions {
-    return build('op amp', options)
-  },
-} as const
-
-/** The type of {@link circuit} — the typed builder namespace. */
+/** The type of {@link circuit} and {@link iecCircuit} — the typed builder namespace. */
 export type CircuitBuilder = typeof circuit
+
+/** {@link circuit} with the symbols of IEC 60617. */
+export const iecCircuit: CircuitBuilder = builders(iecCircuitShapes)

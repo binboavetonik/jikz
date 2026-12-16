@@ -382,19 +382,21 @@ import { circuitShapes, wire, junctionDot, circuit } from '@ozan.e/jikz/circuits
 
 // circuitShapes is jikz's \usetikzlibrary{circuits.ee}
 const pic = picture({ shapes: circuitShapes })
-  .node('V1', circuit.voltageSource({ at: point(60, 120), rotate: 90 }))
-  .node('R1', circuit.resistor({ at: point(140, 60), variant: 'iec' }))
+  .node('V1', circuit.voltageSource({ at: point(60, 120), rotate: -90 })) // + on top
+  .node('R1', circuit.resistor({ at: point(140, 60) }))
   .node('C1', circuit.capacitor({ at: point(220, 120), rotate: 90 }))
 
-wire(pic, ['V1.in', point(60, 60), 'R1.in'])
+wire(pic, ['V1.out', point(60, 60), 'R1.in'])
 wire(pic, ['R1.out', point(220, 60), 'C1.in'])
 pic.fill(junctionDot(point(220, 60)))
 pic.toSVG({ width: 320, height: 210 })
 ```
 
-Symbols: `resistor` (ANSI/IEC), `capacitor` (+polarized), `inductor`,
+Symbols: `resistor`, `capacitor` (+polarized), `inductor`,
 `diode` (+Zener/LED), `switch` (open/closed), `voltage source`,
-`current source`, `ground`, `op amp`. All have intrinsic sizes, ports
+`current source`, `ground`, `op amp` — as ANSI/IEEE draws them, and
+under the same names as IEC 60617 does, in `iecCircuitShapes` and
+`iecCircuit`. All have intrinsic sizes, ports
 at their lead tips (`'in'`/`'out'`; op-amp: `'-'`, `'+'`, `'out'`), and
 rotate with `node({ rotate })`. Place a symbol by its terminal with
 `node({ at, anchor: 'in' })`; annotate with `labels` (symbols never
@@ -407,7 +409,7 @@ autocomplete for every option and variant, compile errors for typos:
 
 ```ts
 // circuit.* builders return ordinary NodeOptions (typed variants)
-pic.node('R1', circuit.resistor({ at: p, rotate: 90, variant: 'iec' }))
+pic.node('R1', circuit.resistor({ at: p, rotate: 90 }))
 pic.node('D1', circuit.diode({ at: q, variant: 'led' }))
 
 // symbol instances expose typed port Points — no strings at all
@@ -456,14 +458,15 @@ pic.toSVG({ width: 230, height: 190 })
 ```
 
 Gates: `and`, `nand`, `or`, `nor`, `xor`, `xnor`, `not`, `buffer` —
-ANSI distinctive shapes (`variant: 'iec'` draws the rectangular body;
-pass `text` for the `&`/`≥1`/`=1`/`1` symbol). Two-input gates expose
-`in1`/`in2`/`out` ports; `not`/`buffer` expose `in`/`out`. Negated gates
-draw a bubble; rotate with `node({ rotate })`.
+in their distinctive ANSI shapes; `iecGateShapes` and `iecGates` have
+the rectangular ones of IEC 60617, with their sign. `inputs: 3` gives a
+gate three inputs, `inverted: [1]` a bubble at the first. The ports are
+`in1`, `in2`, … and `out`; those of `not`/`buffer` are `in` and `out`.
+Negated gates draw a bubble; rotate with `node({ rotate })`.
 
 Shape instances expose typed port accessors for the code-first route,
 and the arity is in the type: `gate()` and the per-kind factories hand
-back a `BinaryGate` (`in1`/`in2`/`out`) or a `UnaryGate` (`in`/`out`),
+back an `NaryGate` (`in1`/`in2`/`out`) or a `UnaryGate` (`in`/`out`),
 so `andGate().in` is a compile error rather than an `AnchorError` at
 render time — and when one is wrong at runtime, the error names the
 ports that shape does answer to. The rotation caveat above applies here

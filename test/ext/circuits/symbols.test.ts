@@ -5,6 +5,9 @@
 import { describe, it, expect } from 'vitest'
 import {
   circuitShapes,
+  iecCircuitShapes,
+  type CircuitShapeName,
+  VOLTAGE_SOURCE_PORTS,
   capacitor,
   inductor,
   diode,
@@ -20,7 +23,10 @@ import {
 import { AnchorError } from '../../../src/core/Anchor'
 import { Node } from '../../../src/node/Node'
 import { picture } from '../../../src/picture/Picture'
-import { point } from '../../../src/core/Point'
+import { point, type Point } from '../../../src/core/Point'
+import { pathFromSVG } from '../../../src/path/svgPath'
+import { rotated } from '../../../src/geometry/Rotated'
+import type { PortedShape } from '../../../src/geometry/PortedShape'
 import { allShapes } from '../../../src/geometry/shapes'
 const SHAPES = { ...allShapes, ...circuitShapes }
 
@@ -41,10 +47,14 @@ describe('capacitor', () => {
     expectPt(c.anchor('out'), 130, 50, 'out')
   })
 
-  it('polarized variant curves the cathode plate', () => {
+  it('polarized: the plate at out is curved, nearest to the other where its lead meets it', () => {
     const c = capacitor({ center: point(0, 0), variant: 'polarized' })
-    expect(c.toSVGPath()).toContain('A 9 9 0 0 1')
     expect(c.variant).toBe('polarized')
+    const plate = pathFromSVG(c.toSVGPath().split(/(?=M )/)[2]!)
+    expectPt(plate.pointAt(0.5), 3, 0, 'middle')
+    expect(plate.startPoint!.x).toBeGreaterThan(3)
+    expect(plate.endPoint!.x).toBeCloseTo(plate.startPoint!.x, 6)
+    expect(c.toSVGPath()).toContain('M 3 0 L 30 0') // its lead starts there
   })
 })
 
@@ -71,10 +81,9 @@ describe('diode', () => {
     expect(d).toContain('M 109 50 L 130 50')
   })
 
-  it('zener: hooked cathode bar', () => {
+  it('zener: the ends of the cathode bar bend out, away from each other', () => {
     const d = diode({ center: point(100, 50), variant: 'zener' }).toSVGPath()
-    expect(d).toContain('M 112.6 44.6 L 109 41')
-    expect(d).toContain('L 105.4 55.4')
+    expect(d).toContain('M 112.6 39.2 L 109 41 L 109 59 L 105.4 60.8')
   })
 
   it('led: two light arrows added', () => {
@@ -113,10 +122,29 @@ describe('sources', () => {
     expectPt(v.anchor('out'), 130, 50, 'out')
   })
 
-  it('current source: circle + internal arrow', () => {
+  it('current source: the arrow goes from in to out', () => {
     const d = currentSource({ center: point(100, 50) }).toSVGPath()
-    expect(d).toContain('M 100 59.9') // shaft bottom (ay = 0.55·18)
-    expect(d).toContain('L 100 40.1') // shaft top
+    expect(d).toContain('M 90.1 50 L 109.9 50') // the shaft, 0.55·18 each way
+    expect(d).toMatch(/L 109.9 50 L [\d.]+ 54.5$/) // and its head
+  })
+
+  it('voltage source: − is in and + is out, as ports and in the drawing', () => {
+    const v = voltageSource({ center: point(100, 50) })
+    expect([...v.portNames].sort()).toEqual([...VOLTAGE_SOURCE_PORTS].sort())
+    expect(v.minus).toEqual(v.in)
+    expect(v.plus).toEqual(v.out)
+    const d = v.toSVGPath()
+    expect(d).toContain('M 86.5 50 L 95.5 50 M 104.5 50 L 113.5 50 M 109 45.5 L 109 54.5')
+  })
+
+  it('both drive current the same way, so a branch may have either', () => {
+    // Upward: out, and with it + and the arrow's tip, is at the top.
+    for (const name of ['voltage source', 'current source'] as const) {
+      const n = new Node({ shape: SHAPES[name], at: point(100, 100), rotate: -90 })
+      expectPt(n.anchor('out'), 100, 70, name)
+    }
+    const v = new Node({ shape: SHAPES['voltage source'], at: point(100, 100), rotate: -90 })
+    expectPt(v.anchor('+'), 100, 70, '+')
   })
 
   it('rotate 90 for vertical branches: ports follow', () => {
@@ -164,6 +192,20 @@ describe('op amp (multi-port)', () => {
     expect(d).toContain('M 120 50 L 130 50') // output lead
   })
 
+  it('its signs are inside the triangle, clear of the sides', () => {
+    for (const rotate of [0, 90, 180, -90]) {
+      const body = [point(80, 25), point(80, 75), point(120, 50)].map((p) => p.rotateAround(o.center, rotate))
+      const signs = rotated(o, rotate).toSVGPath().split(/(?=M )/).slice(4)
+      expect(signs).toHaveLength(3)
+      for (const p of signs.flatMap((s) => pathFromSVG(s).allPoints)) {
+        body.forEach((a, i) => {
+          const b = body[(i + 1) % 3]!
+          expect(p.distanceTo(p.project(a, b)), `${rotate}°`).toBeGreaterThan(2)
+        })
+      }
+    }
+  })
+
   it('strict anchors: typo’d port throws, cardinals still work', () => {
     expect(() => o.anchor('in')).toThrowError(AnchorError) // ambiguous on op-amp
     expectPt(o.anchor('north'), 100, 25, 'north') // box cardinal
@@ -173,6 +215,96 @@ describe('op amp (multi-port)', () => {
     const n = new Node({ shape: SHAPES['op amp'], at: point(100, 50) })
     expect(n.shape).toBeInstanceOf(OpAmp)
     expectPt(n.anchor('out'), 130, 50, 'out')
+  })
+})
+
+describe('signs', () => {
+  const bars = (d: string) =>
+    d.split(/(?=M )/).map((s) => pathFromSVG(s)).filter((p) => p.allPoints.length === 2 && p.length < 12)
+
+  it('stay upright when the symbol is turned', () => {
+    for (const kind of [circuitShapes['voltage source'], circuitShapes['op amp'], iecCircuitShapes['op amp']]) {
+      const flat = (rotate: number) =>
+        bars(new Node({ shape: kind, at: point(0, 0), rotate }).toSVGPath()).filter((p) => {
+          const [a, b] = p.allPoints as [Point, Point]
+          return Math.abs(a.y - b.y) < 0.01
+        }).length
+      // A − is one level line and a + has another, whichever way the branch goes.
+      for (const rotate of [0, 90, 180, -90]) expect(flat(rotate), `${kind.kindName} ${rotate}`).toBeGreaterThanOrEqual(2)
+      expect(flat(37)).toBe(2 + Number(kind === iecCircuitShapes['op amp']))
+    }
+  })
+
+  it('move with it', () => {
+    const d = new Node({ shape: circuitShapes['voltage source'], at: point(0, 0), rotate: -90 }).toSVGPath()
+    expect(d).toContain('M -4.5 9 L 4.5 9') // − below
+    expect(d).toContain('M -4.5 -9 L 4.5 -9') // + above
+  })
+})
+
+describe('the two standards', () => {
+  const names = Object.keys(circuitShapes) as CircuitShapeName[]
+
+  it('have the same names, ports and leads', () => {
+    expect(Object.keys(iecCircuitShapes)).toEqual(names)
+    for (const name of names) {
+      const [a, b] = [circuitShapes[name], iecCircuitShapes[name]].map((kind) => kind({ center: point(0, 0) }) as PortedShape)
+      expect(b!.portNames).toEqual(a!.portNames)
+      for (const port of a!.portNames) expect(b!.anchor(port), `${name}.${port}`).toEqual(a!.anchor(port))
+      expect(b!.width).toBe(a!.width)
+    }
+  })
+
+  it('draw the same but for what they draw alike', () => {
+    const differs = (options: object) => (name: CircuitShapeName) =>
+      circuitShapes[name](options).toSVGPath() !== iecCircuitShapes[name](options).toSVGPath()
+    const alike = ['capacitor', 'inductor', 'ground']
+    expect(names.filter(differs({}))).toEqual(names.filter((n) => !alike.includes(n)))
+    expect(differs({ variant: 'polarized' })('capacitor')).toBe(true)
+    expect(differs({ variant: 'closed' })('switch')).toBe(true)
+  })
+
+  it('IEC sources have the line through them, or across', () => {
+    expect(voltageSource({ standard: 'iec' }).toSVGPath()).toMatch(/M -18 0 L 18 0$/)
+    expect(currentSource({ standard: 'iec' }).toSVGPath()).toMatch(/M 0 -18 L 0 18$/)
+  })
+
+  it('a symbol may be drawn the other way, and keeps it when moved', () => {
+    const own = iecCircuitShapes.resistor({ standard: 'ansi' })
+    expect(own.toSVGPath()).toBe(circuitShapes.resistor({ height: 20 }).toSVGPath())
+    for (const name of names) {
+      const s = iecCircuitShapes[name]({ center: point(5, 5) })
+      const back = s.moveTo(point(90, 40)).resize(s.width, s.height).moveTo(point(5, 5))
+      expect(back.toSVGPath(), name).toBe(s.toSVGPath())
+    }
+  })
+
+  it('a picture changes standard by changing its set', () => {
+    const draw = (shapes: typeof circuitShapes) =>
+      picture({ shapes }).node('R', { shape: 'resistor', at: point(40, 20) }).toSVG({ width: 80, height: 40 })
+    expect(draw(circuitShapes)).not.toContain('Z')
+    expect(draw(iecCircuitShapes)).toContain('Z')
+  })
+})
+
+describe('bounds', () => {
+  it('take in what sticks out of the box, which the anchors stay on', () => {
+    const led = diode({ center: point(0, 0), variant: 'led' })
+    const open = createSwitch({ center: point(0, 0) })
+    expect(led.bounds[1]).toBeCloseTo(-17.3, 6)
+    expect(open.bounds[1]).toBeCloseTo(-14, 6)
+    for (const s of [led, open]) {
+      expect(s.bounds.filter((_, i) => i !== 1)).toEqual([-30, 30, 10])
+      expectPt(s.anchor('north'), 0, -10, 'north')
+      expect(s.contains(point(0, -12))).toBe(false)
+    }
+  })
+
+  it('a ground of another height is drawn at that height', () => {
+    for (const height of [9, 18, 60]) {
+      const [, y0, , y1] = pathFromSVG(ground({ center: point(0, 0), height }).toSVGPath()).bounds
+      expect((y1 - y0) / height).toBeCloseTo(17 / 18, 6)
+    }
   })
 })
 

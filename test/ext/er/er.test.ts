@@ -3,12 +3,15 @@ import { describe, it, expect } from 'vitest'
 import { erShapes, er, ENTITY_MIN_WIDTH, ENTITY_MIN_HEIGHT, RELATIONSHIP_MIN_SIZE, RELATIONSHIP_INNER_SEP } from '../../../src/ext/er'
 import { picture } from '../../../src/picture/Picture'
 import { point } from '../../../src/core/Point'
+import { em, pt } from '../../../src/core/units'
 
 describe('er', () => {
   it('shapes carry the library minimums and the builders its inner sep', () => {
-    expect(ENTITY_MIN_WIDTH).toBe(48)
-    expect(ENTITY_MIN_HEIGHT).toBe(24)
-    expect(RELATIONSHIP_MIN_SIZE).toBe(18)
+    // 4, 2 and 1.5 baselines, of 1.2em each
+    expect(ENTITY_MIN_WIDTH).toBeCloseTo(em(4.8))
+    expect(ENTITY_MIN_HEIGHT).toBeCloseTo(em(2.4))
+    expect(RELATIONSHIP_MIN_SIZE).toBeCloseTo(em(1.8))
+    expect(RELATIONSHIP_INNER_SEP).toBe(pt(1))
     const pic = picture({ shapes: erShapes })
       .node('s', er.entity({ at: point(60, 60) }))
       .node('r', er.relationship({ at: point(160, 60), text: 'r' }))
@@ -22,6 +25,13 @@ describe('er', () => {
     const svg = pic.toSVG({ width: 420, height: 120 })
     expect(svg).toMatch(/<text[^>]*font-style="italic"[^>]*>id</)
     expect(svg.match(/font-style="italic"/g)).toHaveLength(1)
+  })
+
+  it('the minimums go by the font of the node', () => {
+    const pic = picture({ shapes: erShapes })
+      .node('s', er.entity({ at: point(0, 0), textStyle: { fontSize: 10 } }))
+      .node('t', er.entity({ at: point(0, 0), textStyle: { fontSize: 20 } }))
+    expect(['s', 't'].map((n) => [pic.getNode(n)!.width, pic.getNode(n)!.height])).toEqual([[48, 24], [96, 48]])
   })
 
   it('string shape names resolve through the set', () => {

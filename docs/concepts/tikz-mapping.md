@@ -316,19 +316,23 @@ math](../reference/text.md).
 |---|---|
 | `\spy [circle, size=2cm, magnification=3] on (p) in node at (q)` | `spy(pic, { on: p, in: q, size, magnification })` (`/spy`) |
 | `\tdplotsetmaincoords{70}{110}` then `(x,y,z)` | `tdplot(70, 110, unit).point(x, y, z)` (`/projection`) |
-| `\node[concept] {…} child { node {…} }` under `mindmap` | `mindmap(pic, { text, color, children }, { at, scale })` (`/mindmap`) |
+| `\node[concept] {…} child { node {…} }` under `mindmap` | `mindmap(pic, { text, color, children }, { at, scale, name })` (`/mindmap`) |
 | `path fading=west`, `scope fading=fade out` | `style: { fading: 'west' }`, `scope({ fading: 'fade out' })` |
 | `decoration={footprints}` | `footprints(path, { stride, sep, angle })` |
 | `decoration={shapes, shape=circle, shape sep=…}` | `shapesAlongPath(path, { shape, sep })` |
 
 ## Circuits (`circuitikz` / `circuits.ee`)
 
-`circuitShapes` is the `\usetikzlibrary{circuits.ee}` analogue.
-Symbols via typed builders (`circuit.resistor({ variant: 'iec' })`) or
+`circuitShapes` is the `\usetikzlibrary{circuits.ee}` analogue, and
+`iecCircuitShapes` that of `circuits.ee.IEC`.
+Symbols via typed builders (`circuit.resistor()`, `iecCircuit.resistor()`) or
 string specs (`shape: 'resistor'`); ports resolve as `'R1.out'` or
 typed `r1.out` Points; `wire()` chains endpoints. See
-[ext/circuits](../reference/ext-circuits.md) *(reference — coming in
-Phase 3)*.
+[ext/circuits](../reference/ext-circuits.md).
+
+TikZ's `and gate, inputs=nnn` is `gates.and({ inputs: 3 })`, and
+`inputs={inverted, normal}` is `inverted: [1]`. See
+[ext/gates](../reference/ext-gates.md).
 
 ## What has no TikZ analogue
 

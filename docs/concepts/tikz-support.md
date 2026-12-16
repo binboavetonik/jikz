@@ -24,7 +24,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `++(dx,dy)` relative | `rel(dx, dy)` as the point of any pen verb; `+(dx,dy)` (no pen move) is `pen.position.add(…)` | ✅ |
 | `\coordinate (P) at …` | `pic.coordinate('P', p)`; mid-path `pen.coordinate('P')` | ✅ |
 | `xyz`, `canvas polar`, `node cs`, `intersection cs`, `tangent cs` | intersections via `intersect*()` functions; the rest have no analogue | 🟡 |
-| lengths `1cm`, `10pt` | `cm(1)`, `pt(10)`, `length('3mm')`; `picture({ unit: cm(1) })` for coordinates | ✅ |
+| lengths `1cm`, `10pt`, `2em` | `cm(1)`, `pt(10)`, `em(2, fontSize)`, `length('3mm')`; `picture({ unit: cm(1) })` for coordinates | ✅ |
 | colours `blue!30!white` | `color('blue!30!white')`, `mix(a, b, t)`, `defineColor`, the 19 xcolor names, then the CSS ones | ✅ |
 | y up, counter-clockwise, `A.90` = top | `picture({ frame: 'math' })`, 1 unit = 1 cm unless `unit` says otherwise — mapped at insertion; geometry stays screen space, `resolve()` reads back in the frame | ✅ |
 
@@ -143,8 +143,8 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 
 | TikZ | jikz | |
 |---|---|---|
-| `circuits.ee` | `@ozan.e/jikz/circuits` — 16 symbols, typed ports, `wire()` | ✅ |
-| `shapes.gates.logic.US/IEC` | `@ozan.e/jikz/gates` | ✅ |
+| `circuits.ee`, `.IEC` | `@ozan.e/jikz/circuits` — nine symbols and their variants in ANSI and IEC, typed ports, `wire()`; not yet symbols on a path (`to[resistor]`), bulbs, batteries, meters | 🟡 |
+| `shapes.gates.logic.US/IEC` | `@ozan.e/jikz/gates` — `gates`, `iecGates`, with `inputs` and `inverted` | ✅ |
 | `petri` | `@ozan.e/jikz/petri` | ✅ |
 | `datavisualization` | `@ozan.e/jikz/dataviz` — `chart()`, `axes()`, `legend()`; scientific and school-book axes, logarithmic and time axes, band axes, minor ticks, `also at`/`include value`/`about` strategies, style sheets (`vary hue`, `cross marks`, …), `label in data`, `function` data | ✅ |
 | `datavisualization.sparklines`, `.barcharts` (`candle stick plot`) | `@ozan.e/jikz/dataviz` — `sparkline()`, `candlestick()` | ✅ |

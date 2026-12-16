@@ -12,6 +12,9 @@ import { circuitShapes } from '@ozan.e/jikz/circuits'
 const pic = picture({ shapes: circuitShapes })  // like \usetikzlibrary{circuits.ee}
 ```
 
+For the symbols of IEC 60617, TikZ's `circuits.ee.IEC`, hand it
+`iecCircuitShapes` instead: they have the same names and ports.
+
 Gives the picture the symbol names. The set itself types them: `shape:
 'resistor'` autocompletes, `'resitor'` is a compile error, and
 `{ ...allShapes, ...circuitShapes }` is how to keep the geometric
@@ -21,20 +24,54 @@ shapes alongside.
 
 | name | typed builder | ports | variants |
 |---|---|---|---|
-| resistor | `circuit.resistor()` | `in`, `out` | `ansi` (zigzag, default), `iec` (box) |
+| resistor | `circuit.resistor()` | `in`, `out` | — |
 | capacitor | `circuit.capacitor()` | `in`, `out` | normal, `polarized` |
 | inductor | `circuit.inductor()` | `in`, `out` | — |
 | diode | `circuit.diode()` | `in`, `out` | normal, `zener`, `led` |
-| switch | `circuit.switch()` | `in`, `out` | — |
-| voltage source | `circuit.voltageSource()` | `in`, `out` | — |
+| switch | `circuit.switch()` | `in`, `out` | open, `closed` |
+| voltage source | `circuit.voltageSource()` | `in` (also `-`), `out` (also `+`) | — |
 | current source | `circuit.currentSource()` | `in`, `out` | — |
 | ground | `circuit.ground()` | `in` | — |
-| op amp | `circuit.opAmp()` | `in-` (`-`), `in+` (`+`), `out` | — |
+| op amp | `circuit.opAmp()` | `-`, `+`, `out` | — |
 
 Symbols have an **intrinsic size** and never stretch to fit text.
-Orientation: `rotate: 90` for vertical branches. Place by a specific
-terminal with `anchor` — `circuit.ground({ at: p, anchor: 'in' })`
-puts the `in` port at `p` (TikZ `at + anchor=`).
+Orientation: `rotate: 90` for a branch that goes down the page,
+`rotate: -90` for one that goes up; the signs in a symbol stay upright.
+Place by a specific terminal with `anchor` —
+`circuit.ground({ at: p, anchor: 'in' })` puts the `in` port at `p`
+(TikZ `at + anchor=`).
+
+**Sources drive current from `in` to `out`**: a voltage source has its
+`+` at `out`, and the arrow of a current source points there. One with
+the `+` on top is therefore `rotate: -90`, and the circuit goes on from
+its `out`:
+
+```ts
+pic.node('V1', circuit.voltageSource({ at: point(60, 120), rotate: -90 }))
+wire(pic, ['V1.out', point(60, 60), 'R1.in'])
+```
+
+## ANSI and IEC
+
+Every symbol comes in two standards, with the same name, ports and
+leads, so a drawing can change from one to the other:
+
+| | ANSI/IEEE | IEC 60617 |
+|---|---|---|
+| shape set | `circuitShapes` | `iecCircuitShapes` |
+| builders | `circuit` | `iecCircuit` |
+| resistor | zigzag | box |
+| polarized capacitor | the plate at `out` is curved | straight plates, `+` at `in` |
+| diode | plain triangle | the lead runs through it |
+| Zener diode | both ends of the bar bend out | one square hook |
+| switch | between two dots; `closed` is a straight line | no dots; `closed` is a break contact |
+| voltage source | `−` and `+` in the circle | the line goes through it |
+| current source | an arrow in the circle | a line across |
+| op amp | triangle | box with `▷∞` |
+
+Inductor, plain capacitor and ground are the same in both. For one
+symbol of the other standard, there is the option `standard`:
+`circuit.resistor({ at: p, standard: 'iec' })`.
 
 ## Two ways to reference
 
@@ -44,7 +81,7 @@ pic.node('R1', { shape: 'resistor', at: p })
 wire(pic, ['R1.out', 'D1.in'])   // typo'd port → AnchorError listing valid names
 
 // Typed builders — compile-checked, autocomplete everything:
-pic.node('R1', circuit.resistor({ at: p, variant: 'iec' }))
+pic.node('D1', circuit.diode({ at: p, variant: 'led' }))
 
 // Typed instances — ports as Points:
 import { resistor, opAmp } from '@ozan.e/jikz/circuits'
@@ -61,7 +98,7 @@ Both styles produce the same objects and mix freely — see
 ```ts
 import { wire, junctionDot } from '@ozan.e/jikz/circuits'
 
-wire(pic, ['V1.in', point(60, 60), 'R1.in'])  // chained endpoints, arrows off
+wire(pic, ['V1.out', point(60, 60), 'R1.in']) // chained endpoints, arrows off
 pic.fill(junctionDot(point(220, 60)))         // connection dot
 ```
 

@@ -1,13 +1,13 @@
 import type { PointLike } from '../../../core/types'
-import type { ShapeOptions } from '../../../geometry/Shape'
-import { intrinsicSize } from '../../../geometry/PortedShape'
-import { TwoTerminalSymbol } from '../ports'
+import { intrinsicSize, type SymbolStandard } from '../../../geometry/PortedShape'
+import { sign } from '../../../geometry/signs'
+import { TwoTerminalSymbol, type SymbolOptions } from '../ports'
 
-/** Capacitor drawing style: two straight plates, or one curved (polarized). */
+/** An ordinary capacitor, or one with a + and a − side (electrolytic). */
 export type CapacitorVariant = 'normal' | 'polarized'
 
 /** Capacitor symbol options. */
-export interface CapacitorOptions extends ShapeOptions {
+export interface CapacitorOptions extends SymbolOptions {
   /** Default: 'normal'. */
   variant?: CapacitorVariant
 }
@@ -19,11 +19,14 @@ export const CAPACITOR_DEFAULT_HEIGHT = 20
 
 /** Gap between the plates, px. */
 const PLATE_GAP = 6
+/** How far the ends of a curved plate bend away from the other, px. */
+const PLATE_BEND = 3.5
 
 /**
  * Two-terminal capacitor: leads + two parallel plates. Ports: `in`
- * (west lead tip), `out` (east lead tip). The `polarized` variant draws
- * the cathode plate curved (electrolytic convention).
+ * (west lead tip), `out` (east lead tip). The `polarized` variant has its
+ * positive side at `in`: in ANSI the plate at `out` is curved, in IEC
+ * there is a + beside the plate at `in`.
  */
 export class Capacitor extends TwoTerminalSymbol {
   readonly type = 'capacitor' as const
@@ -33,13 +36,14 @@ export class Capacitor extends TwoTerminalSymbol {
     center: PointLike,
     width: number,
     height: number,
-    variant: CapacitorVariant = 'normal'
+    variant: CapacitorVariant = 'normal',
+    readonly standard: SymbolStandard = 'ansi'
   ) {
     super(center, width, height)
     this.variant = variant
   }
 
-  toSVGPath(): string {
+  toSVGPath(turned?: number): string {
     const cx = this.center.x
     const cy = this.center.y
     const westX = cx - this.width / 2
@@ -52,12 +56,14 @@ export class Capacitor extends TwoTerminalSymbol {
 
     const parts = [`M ${westX} ${cy} L ${x1} ${cy}`, `M ${x1} ${top} L ${x1} ${bottom}`]
 
-    if (this.variant === 'polarized') {
-      // Cathode plate curves away from the dielectric (bulges east).
-      const bulge = PLATE_GAP * 1.5
-      parts.push(`M ${x2} ${top} A ${bulge} ${halfPlate} 0 0 1 ${x2} ${bottom}`)
+    const polarized = this.variant === 'polarized'
+    if (polarized && this.standard === 'ansi') {
+      // Nearest to the other plate where the lead meets it.
+      const r = (halfPlate ** 2 + PLATE_BEND ** 2) / (2 * PLATE_BEND)
+      parts.push(`M ${x2 + PLATE_BEND} ${top} A ${r} ${r} 0 0 0 ${x2 + PLATE_BEND} ${bottom}`)
     } else {
       parts.push(`M ${x2} ${top} L ${x2} ${bottom}`)
+      if (polarized) parts.push(sign('+', x1 - 6, cy - halfPlate * 0.65, 5, turned))
     }
 
     parts.push(`M ${x2} ${cy} L ${eastX} ${cy}`)
@@ -69,7 +75,7 @@ export class Capacitor extends TwoTerminalSymbol {
     width: number,
     height: number
   ): Capacitor {
-    return new Capacitor(center, width, height, this.variant)
+    return new Capacitor(center, width, height, this.variant, this.standard)
   }
 }
 
@@ -84,6 +90,7 @@ export function capacitor(options: CapacitorOptions = {}): Capacitor {
     options.center ?? { x: 0, y: 0 },
     width,
     height,
-    options.variant ?? 'normal'
+    options.variant,
+    options.standard
   )
 }

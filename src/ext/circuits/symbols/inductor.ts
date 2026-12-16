@@ -17,8 +17,8 @@ const BODY_FRACTION = 0.6
 const BUMPS = 4
 
 /**
- * Two-terminal inductor: leads + a row of semicircular bumps (IEC/ANSI
- * coil style). Ports: `in` (west lead tip), `out` (east lead tip).
+ * Two-terminal inductor: leads + a row of semicircular bumps, in ANSI
+ * and IEC alike. Ports: `in` (west lead tip), `out` (east lead tip).
  */
 export class Inductor extends TwoTerminalSymbol {
   readonly type = 'inductor' as const

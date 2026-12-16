@@ -275,7 +275,7 @@ Principal rays from the arrow tip: parallel-then-focus, through-center-straight 
 
 ![Circuit symbol gallery — ext/circuits](img/circuit-symbols.svg)
 
-The circuits extension (jikz's \usetikzlibrary{circuits.ee} analogue) ships symbols built ONLY on public seams: defineShape, port anchors, rotate. Handing circuitShapes to a picture is what makes the names resolve, and because the set is a value the IDE reads the names and their options off it — misspellings are compile errors. The circuit.* builders used below are the fully-typed route: variants autocomplete too. Every symbol has an intrinsic size and never stretches to fit text.
+The circuits extension (jikz's \usetikzlibrary{circuits.ee} analogue) ships symbols built ONLY on public seams: defineShape, port anchors, rotate. They come in two standards with the same names and ports: circuit and circuitShapes draw them as ANSI/IEEE does, iecCircuit and iecCircuitShapes as IEC 60617 does, so a picture changes its standard by changing one word. Every symbol has an intrinsic size and never stretches to fit text.
 
 **Source:** [`examples/circuit-symbols.ts`](../../examples/circuit-symbols.ts)
 
@@ -283,9 +283,17 @@ The circuits extension (jikz's \usetikzlibrary{circuits.ee} analogue) ships symb
 
 ![Logic gates — ext/gates](img/logic-gates.svg)
 
-A half adder from the logic-gate extension (TikZ's shapes.gates.logic): XOR for the sum, AND for the carry. Gates expose typed ports (in1/in2/out) and rotate with node({ rotate }); negated gates draw their bubble. Built on the same defineShape seam as ext/circuits.
+A half adder from the logic-gate extension (TikZ's shapes.gates.logic): XOR for the sum, AND for the carry. The same lines draw it twice: gates has the ANSI shapes, iecGates the boxes of IEC 60617. Gates expose typed ports (in1/in2/out) and rotate with node({ rotate }); negated gates draw their bubble. Built on the same defineShape seam as ext/circuits.
 
 **Source:** [`examples/logic-gates.ts`](../../examples/logic-gates.ts)
+
+### A gate with three inputs — majority vote
+
+![A gate with three inputs — majority vote](img/logic-majority.svg)
+
+AB + BC + AC: three AND gates into an OR gate with `inputs: 3`. A gate takes any number of inputs from two, with the ports in1, in2, … from the top; from four on it is drawn higher, so that they keep apart.
+
+**Source:** [`examples/logic-majority.ts`](../../examples/logic-majority.ts)
 
 ### Two ways to reference symbols — strings vs typed builders
 

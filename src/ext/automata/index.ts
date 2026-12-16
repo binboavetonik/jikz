@@ -34,21 +34,20 @@ import type { EdgeOptions } from '../../node/Edge'
 import type { ItemContainer } from '../../picture/Container'
 import type { TextStyle } from '../../text/Label'
 import { JikzError } from '../../core/errors'
+import { em, ex } from '../../core/units'
 
 const ORIGIN = { x: 0, y: 0 }
-/** One `em` at TikZ's default 10pt (pt taken as px, as the other ext modules do). */
-const EM = 10
-/** One `ex` at TikZ's default 10pt Computer Modern. */
-const EX = 4.30554
 
 /** TikZ's `state` is `minimum size=2.5em`. */
-export const STATE_MIN_SIZE = 2.5 * EM
+const stateSize = (fontSize?: number) => em(2.5, fontSize)
+/** {@link stateSize} at the default font size; a node's goes with its own. */
+export const STATE_MIN_SIZE = stateSize()
 
 /** Gap between the two rings of an accepting state (TikZ `double`). */
 export const ACCEPTING_GAP = 3
 
-/** TikZ `initial distance` / `accepting distance`, initially 3ex. */
-export const INITIAL_DISTANCE = 3 * EX
+/** TikZ `initial distance` / `accepting distance`, initially 3ex: here at the default font size. */
+export const INITIAL_DISTANCE = ex(3)
 
 /** TikZ `initial text`, initially "start". */
 export const INITIAL_TEXT = 'start'
@@ -109,16 +108,16 @@ const stateRadius = (o: ShapeOptions) => (Math.max(o.width ?? 0, o.height ?? 0) 
 /** The automata shapes — `state`, `accepting state`, `state with output`. */
 export const automataShapes = {
   state: defineShape('state', (o: ShapeOptions) => new Circle(o.center ?? ORIGIN, stateRadius(o)), {
-    fit: fitCircle(STATE_MIN_SIZE),
+    fit: fitCircle(stateSize),
   }),
   'accepting state': defineShape(
     'accepting state',
     (o: ShapeOptions & { gap?: number }) => new DoubleCircle(o.center ?? ORIGIN, stateRadius(o), o.gap),
     {
       // The text stays inside the inner circle.
-      fit: (content, o) => {
+      fit: (content, o, fontSize) => {
         const ring = o.width || o.height ? 0 : 2 * (o.gap ?? ACCEPTING_GAP)
-        const { width, height } = fitCircle(STATE_MIN_SIZE - ring)(content, o)
+        const { width, height } = fitCircle((size) => stateSize(size) - ring)(content, o, fontSize)
         return { width: width + ring, height: height + ring }
       },
     }
@@ -126,7 +125,7 @@ export const automataShapes = {
   'state with output': defineShape(
     'state with output',
     (o: ShapeOptions) => new CircleSplit({ ...o, width: 2 * stateRadius(o) }),
-    { fit: fitCircle(STATE_MIN_SIZE) }
+    { fit: fitCircle(stateSize) }
   ),
 } as const satisfies ShapeSet
 
@@ -182,10 +181,10 @@ export interface InitialArrowOptions {
   where?: InitialWhere
   /** Text at the arrow's tail (TikZ `initial text`); `''` for none. Default "start". */
   text?: string
-  /** Gap between the arrow's tail and the node's border, px (TikZ `initial distance`). */
+  /** Gap between the arrow's tail and the node's border, px (TikZ `initial distance`, 3ex of the text's font). */
   distance?: number
-  /** Edge options for the arrow; the tip defaults to TikZ's `->`. */
-  edge?: EdgeOptions & { style?: EdgeOptions extends never ? never : unknown }
+  /** Edge and paint options for the arrow; the tip defaults to TikZ's `->`. */
+  edge?: EdgeOptions & RenderOptions
   /** Style of the text. */
   textStyle?: TextStyle
 }
@@ -208,7 +207,7 @@ const SIDE: Record<InitialWhere, { border: string; angle: number; textAt: Anchor
  * `after node path` does.
  */
 export function initialArrow<S extends ShapeSet>(
-  pic: ItemContainer<S> & { getNode?: (name: string) => { anchor(spec: AnchorSpec): Point } | undefined },
+  pic: ItemContainer<S>,
   name: string,
   options: InitialArrowOptions = {}
 ): void {
@@ -240,22 +239,16 @@ function arrowAt<S extends ShapeSet>(
   if (border.equals(centre)) {
     throw new JikzError('unknown-name', `automata: "${name}" is a coordinate, not a state node.`)
   }
-  const distance = options.distance ?? INITIAL_DISTANCE
-  const outside = border.add(polar(side.angle, distance))
+  const text = options.text ?? (direction === 'in' ? INITIAL_TEXT : '')
+  const { style } = pic.labelStyle({ text, style: options.textStyle })
+  const outside = border.add(polar(side.angle, options.distance ?? ex(3, style?.fontSize)))
   // Endpoints are screen points; the picture maps raw points through
   // its frame, so hand them back in frame coordinates.
   const tail = pic.frame.unmap(outside)
-  const edgeOptions: EdgeOptions = { arrowEnd: '->', ...(options.edge as EdgeOptions | undefined) }
+  const edgeOptions = { arrowEnd: '->' as const, ...options.edge }
   if (direction === 'in') pic.edge(tail, name, edgeOptions)
   else pic.edge(name, tail, edgeOptions)
-  const text = options.text ?? (direction === 'in' ? INITIAL_TEXT : '')
-  if (text) {
-    pic.text(tail, text, {
-      at: side.textAt,
-      distance: 2,
-      style: { fontSize: 10, ...options.textStyle },
-    })
-  }
+  if (text) pic.text(tail, text, { at: side.textAt, distance: em(1 / 3, style?.fontSize), style })
 }
 
 export { point }

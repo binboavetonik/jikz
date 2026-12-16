@@ -8,6 +8,8 @@ import { describe, it, expect } from 'vitest'
 import {
   circuit,
   circuitShapes,
+  iecCircuit,
+  iecCircuitShapes,
   resistor,
   opAmp,
   ground,
@@ -23,6 +25,7 @@ import { picture } from '../../../src/picture/Picture'
 import { edge } from '../../../src/node/Edge'
 import { point } from '../../../src/core/Point'
 import { allShapes } from '../../../src/geometry/shapes'
+import type { ShapeKind } from '../../../src/geometry/ShapeKind'
 const SHAPES = { ...allShapes, ...circuitShapes }
 
 function expectPt(p: { x: number; y: number }, x: number, y: number, label = '') {
@@ -32,9 +35,9 @@ function expectPt(p: { x: number; y: number }, x: number, y: number, label = '')
 
 describe('circuit.* option builders', () => {
   it('produce NodeOptions with the right shape + shapeOptions', () => {
-    const opts = circuit.resistor({ at: point(50, 50), rotate: 90, variant: 'iec' })
+    const opts = circuit.resistor({ at: point(50, 50), rotate: 90, standard: 'iec' })
     expect(opts.shape).toBe(circuitShapes['resistor'])
-    expect(opts.shapeOptions).toEqual({ variant: 'iec' })
+    expect(opts.shapeOptions).toEqual({ standard: 'iec' })
     expect(opts.rotate).toBe(90)
     expect(opts.at).toEqual(point(50, 50))
   })
@@ -56,6 +59,15 @@ describe('circuit.* option builders', () => {
     expect(circuit.opAmp().shape).toBe(circuitShapes['op amp'])
   })
 
+  it('iecCircuit has the same builders over the other set', () => {
+    expect(Object.keys(iecCircuit)).toEqual(Object.keys(circuit))
+    for (const key of Object.keys(circuit) as (keyof typeof circuit)[]) {
+      const kind = iecCircuit[key]().shape as ShapeKind
+      expect(kind).toBe(iecCircuitShapes[kind.kindName as keyof typeof iecCircuitShapes])
+    }
+    expect(iecCircuit.diode({ variant: 'zener', standard: 'ansi' }).shapeOptions).toEqual({ variant: 'zener', standard: 'ansi' })
+  })
+
   it('variant passthrough: capacitor/diode/switch', () => {
     expect(circuit.capacitor({ variant: 'polarized' }).shapeOptions).toEqual({
       variant: 'polarized',
@@ -67,15 +79,15 @@ describe('circuit.* option builders', () => {
   })
 
   it('builders compose with Picture.node exactly like hand-written options', () => {
-    const viaBuilder = picture({ shapes: SHAPES }).node('R1', circuit.resistor({ at: point(100, 50), variant: 'iec' }))
+    const viaBuilder = picture({ shapes: SHAPES }).node('R1', circuit.resistor({ at: point(100, 50), standard: 'iec' }))
     const viaStrings = picture({ shapes: SHAPES }).node('R1', {
       shape: SHAPES['resistor'],
       at: point(100, 50),
-      shapeOptions: { variant: 'iec' },
+      shapeOptions: { standard: 'iec' },
     })
     const a = viaBuilder.getNode('R1')!.shape as Resistor
     const b = viaStrings.getNode('R1')!.shape as Resistor
-    expect(a.variant).toBe('iec')
+    expect(a.standard).toBe('iec')
     expect(a.toSVGPath()).toBe(b.toSVGPath())
   })
 })

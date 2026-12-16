@@ -77,20 +77,20 @@ describe('resistor symbol', () => {
     expect(d).toContain('L 88 40')
     // Zigzag ends back on the center line, lead continues east.
     expect(d.endsWith('L 118 50 L 130 50')).toBe(true)
-    expect(r.variant).toBe('ansi')
+    expect(r.standard).toBe('ansi')
   })
 
-  it('IEC variant: closed rect body + leads, via shapeOptions passthrough', () => {
+  it('IEC: a box three times as long as high + leads, via shapeOptions passthrough', () => {
     const n = new Node({
       shape: SHAPES['resistor'],
       at: point(100, 50),
-      shapeOptions: { variant: 'iec' },
+      shapeOptions: { standard: 'iec' },
     })
     const s = n.shape as Resistor
-    expect(s.variant).toBe('iec')
+    expect(s.standard).toBe('iec')
     const d = s.toSVGPath()
     expect(d).toContain('Z') // closed body rect
-    expect(d).toContain('M 82 40 L 118 40 L 118 60 L 82 60 Z')
+    expect(d).toContain('M 82 44 L 118 44 L 118 56 L 82 56 Z')
     expect(d).toContain('M 70 50 L 82 50')
   })
 
@@ -100,10 +100,10 @@ describe('resistor symbol', () => {
     expect(s.type).toBe('resistor')
   })
 
-  it('moveTo/resize preserve the variant', () => {
-    const r = resistor({ center: point(0, 0), variant: 'iec' })
-    expect((r.moveTo(point(50, 50)) as Resistor).variant).toBe('iec')
-    expect((r.resize(90, 30) as Resistor).variant).toBe('iec')
+  it('moveTo/resize preserve the standard', () => {
+    const r = resistor({ center: point(0, 0), standard: 'iec' })
+    expect((r.moveTo(point(50, 50)) as Resistor).standard).toBe('iec')
+    expect((r.resize(90, 30) as Resistor).standard).toBe('iec')
   })
 })
 

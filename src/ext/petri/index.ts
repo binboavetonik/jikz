@@ -30,6 +30,7 @@
  */
 import { Point, point, polar } from '../../core/Point'
 import type { PointLike } from '../../core/types'
+import { em, ex, mm, pt } from '../../core/units'
 import { Circle } from '../../geometry/Circle'
 import { Rectangle } from '../../geometry/Rectangle'
 import { atLeast, fitCircle } from '../../geometry/figures'
@@ -40,24 +41,16 @@ import type { NodeOptions } from '../../node/Node'
 
 const ORIGIN = { x: 0, y: 0 }
 
-/**
- * One `ex` at TikZ's default 10pt Computer Modern. Unlike `em` this is
- * font-relative rather than exact, so every `ex` measure below is an
- * approximation of TikZ's.
- */
-const EX = 4.30554
-
-/** TeX points per millimetre (72.27 pt / 25.4 mm). */
-const MM = 72.27 / 25.4
-
 /** TikZ's `place` is `minimum size=5ex`. */
-export const PLACE_MIN_SIZE = 5 * EX
+const placeSize = (fontSize?: number) => ex(5, fontSize)
+/** {@link placeSize} at the default font size; a node's goes with its own. */
+export const PLACE_MIN_SIZE = placeSize()
 
 /** TikZ's `transition` is `minimum size=4mm`. */
-export const TRANSITION_MIN_SIZE = 4 * MM
+export const TRANSITION_MIN_SIZE = mm(4)
 
-/** TikZ's `token` is `minimum size=1ex`. */
-export const TOKEN_SIZE = EX
+/** TikZ's `token` is `minimum size=1ex`: here at the default font size. */
+export const TOKEN_SIZE = ex(1)
 
 /**
  * TikZ's `token distance` as a multiple of the token size. TikZ writes
@@ -77,8 +70,8 @@ export const TOKEN_COLOR_DEFAULT = '#000000'
 /** TikZ's token sets `text=white`, for a label to read on the dot. */
 export const TOKEN_TEXT_COLOR_DEFAULT = '#ffffff'
 
-/** TikZ's token sets `font=\tiny` — 5pt at the default 10pt base. */
-export const TOKEN_FONT_SIZE = 5
+/** TikZ's token sets `font=\tiny`, which is half the default size. */
+export const TOKEN_FONT_SIZE = em(0.5)
 
 /** Both `place` and `transition` set `inner sep=0pt`. */
 export const PETRI_INNER_SEP = 0
@@ -173,13 +166,13 @@ export const petriShapes = {
         o.center ?? ORIGIN,
         (Math.max(o.width ?? 0, o.height ?? 0) || PLACE_MIN_SIZE) / 2
       ),
-    { fit: fitCircle(PLACE_MIN_SIZE) }
+    { fit: fitCircle(placeSize) }
   ),
   transition: defineShape(
     'transition',
     ({ center: c = ORIGIN, width: w = TRANSITION_MIN_SIZE, height: h = TRANSITION_MIN_SIZE }: ShapeOptions) =>
       new Rectangle(c.x - w / 2, c.y - h / 2, w, h),
-    { fit: atLeast(TRANSITION_MIN_SIZE, TRANSITION_MIN_SIZE) }
+    { fit: atLeast(() => ({ width: TRANSITION_MIN_SIZE, height: TRANSITION_MIN_SIZE })) }
   ),
 } as const satisfies ShapeSet
 
@@ -196,7 +189,7 @@ type BaseOptions = Omit<NodeOptions, 'shape' | 'shapeOptions'>
  *
  * That last part matters for transitions: one made by name
  * (`{ shape: 'transition' }`) without a size is 20 wide, jikz's least
- * for any node, which is well above TikZ's 4mm. A place is unaffected:
+ * for any node, which is above TikZ's 4mm (15.1). A place is unaffected:
  * TikZ's 5ex is the larger of the two.
  */
 export const petri = {
@@ -236,11 +229,11 @@ export type PetriBuilder = typeof petri
  */
 export const petriArcs = {
   /** TikZ's `pre`: `<-`, `shorten <=1pt`. */
-  pre: { arrowStart: 'to', arrowEnd: 'none', shortenStart: 1 },
+  pre: { arrowStart: 'to', arrowEnd: 'none', shortenStart: pt(1) },
   /** TikZ's `post`: `->`, `shorten >=1pt`. */
-  post: { arrowStart: 'none', arrowEnd: 'to', shortenEnd: 1 },
+  post: { arrowStart: 'none', arrowEnd: 'to', shortenEnd: pt(1) },
   /** TikZ's `pre and post`: `<->`, shortened at both ends. */
-  preAndPost: { arrowStart: 'to', arrowEnd: 'to', shortenStart: 1, shortenEnd: 1 },
+  preAndPost: { arrowStart: 'to', arrowEnd: 'to', shortenStart: pt(1), shortenEnd: pt(1) },
 } as const satisfies Record<string, EdgeOptions>
 
 /** One token on a place. */
@@ -328,12 +321,7 @@ export function tokenPositions(
  * ```ts
  * for (const t of tokens(at, 3, { labels: ['a', 'b', 'c'] })) {
  *   pic.fill(circle(t.center, t.radius), { style: { fill: t.color } })
- *   if (t.text) pic.text(t.center, t.text, {
- *     fontSize: t.fontSize,
- *     textAnchor: 'middle',
- *     dominantBaseline: 'middle',
- *     style: { stroke: t.textColor },   // jikz colours text from `stroke`
- *   })
+ *   if (t.text) pic.text(t.center, t.text, { style: { fontSize: t.fontSize, fill: t.textColor } })
  * }
  * ```
  *

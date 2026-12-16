@@ -18,7 +18,8 @@
  *     { text: 'Computational\nProblems', color: '#2563eb', children: [{ text: 'Problem\nMeasures' }, { text: 'Problem\nAspects' }] },
  *     { text: 'Computational\nModels', color: '#16a34a' },
  *   ],
- * }, { at: point(300, 260), scale: 0.5 })
+ * }, { at: point(300, 260), scale: 0.5, name: 'map' })
+ * pic.edge('map-1-2', 'map-2')   // from "Problem Aspects" to "Computational Models"
  * ```
  */
 import { Point, point, polar } from '../../core/Point'
@@ -29,19 +30,33 @@ import { fitCircle } from '../../geometry/figures'
 import type { ShapeOptions } from '../../geometry/Shape'
 import { defineShape, type ShapeSet } from '../../geometry/ShapeKind'
 import type { ItemContainer, PictureItem } from '../../picture/Container'
+import { Node } from '../../node/Node'
 import { Path, path } from '../../path/Path'
 import type { LinearGradientSpec } from '../../render/Gradient'
 import { mix } from '../../core/color'
 
 const ORIGIN = { x: 0, y: 0 }
 
-/** TikZ's per-level concept styles: `minimum size`, `level distance`, `sibling angle`, `text width`, font. */
-export const CONCEPT_LEVELS = [
+/** How the concepts of one level look, px and degrees. */
+export interface ConceptLevel {
+  /** The circle's diameter (TikZ `minimum size`). */
+  size: number
+  /** From the parent's middle to the concept's (TikZ `level distance`). */
+  distance: number
+  /** Between two children of one concept (TikZ `sibling angle`). Those of the root spread evenly. */
+  siblingAngle: number
+  textWidth: number
+  fontSize: number
+}
+
+/** TikZ's per-level concept styles, from the root down; what is deeper looks like the last. */
+export const CONCEPT_LEVELS: readonly ConceptLevel[] = [
   { size: cm(4), distance: 0, siblingAngle: 360, textWidth: cm(3.5), fontSize: 16 },
   { size: cm(2.25), distance: cm(5), siblingAngle: 60, textWidth: cm(2), fontSize: 12 },
   { size: cm(1.75), distance: cm(2.9), siblingAngle: 60, textWidth: cm(1.5), fontSize: 11 },
   { size: cm(1.15), distance: cm(2.4), siblingAngle: 30, textWidth: cm(1), fontSize: 7 },
-] as const
+  { size: cm(0.9), distance: cm(1.85), siblingAngle: 30, textWidth: cm(0.7), fontSize: 7 },
+]
 
 /** The `concept` shape: a circle (fill and draw take the concept colour). */
 export const conceptShapes = {
@@ -55,19 +70,27 @@ export interface ConceptSpec {
   /** TikZ `concept color`; children inherit it unless they set their own. */
   color?: string
   children?: readonly ConceptSpec[]
-  /** Explicit name for the node (default: derived from the text). */
+  /** The node's name, in place of one from its place — see {@link MindmapOptions.name}. */
   name?: string
 }
 
 export interface MindmapOptions {
   /** Where the root sits, in the picture's frame. */
   at: PointLike
+  /**
+   * Names the root, unless it has a name of its own. The children of a
+   * concept with a name are called after it and their place, as in a
+   * tree: those of `map` are `map-1`, `map-2`, …, and the first child of
+   * the second `map-2-1`. Texts are never names. Without this, concepts
+   * are drawn and have no name.
+   */
+  name?: string
   /** Direction of the first child of the root, degrees (screen convention). Default 90 (down on screen). */
   grow?: number
   /** Scale every TikZ length (sizes, distances) by this. Default 1. */
   scale?: number
-  /** Override the per-level table. */
-  levels?: readonly { size: number; distance: number; siblingAngle: number; textWidth: number; fontSize: number }[]
+  /** The levels, in place of {@link CONCEPT_LEVELS}. */
+  levels?: readonly ConceptLevel[]
   /** Default concept colour (TikZ `concept color`). Default black. */
   color?: string
   /** Text colour on the concepts. Default white. */
@@ -108,67 +131,95 @@ export function connectionBar(
   }
 }
 
-const slug = (text: string) => text.replace(/\s+/g, ' ').trim()
+/** A concept in its place, in px from the root. */
+interface Placed {
+  spec: ConceptSpec
+  level: ConceptLevel
+  at: Point
+  color: string
+  name?: string
+  parent?: Placed
+}
 
 /**
  * Lay out and draw a mind map: concepts as circles sized by level,
- * children fanned out at the level's sibling angle, and a connection
- * bar from each parent to each child. Returns the node names, level
- * by level, so you can address them afterwards.
+ * children fanned out at the level's sibling angle, and under the
+ * concepts a connection bar from each parent to each child.
+ *
+ * Its lengths are px and its directions those of the page, as a
+ * layout's; `at` and the scopes around say where it goes. Returns the
+ * names of the concepts, each followed by those of what is under it, so
+ * you can address them afterwards.
  */
 export function mindmap<S extends ShapeSet>(
   pic: ItemContainer<S>,
   root: ConceptSpec,
   options: MindmapOptions
 ): string[] {
-  const levels = options.levels ?? CONCEPT_LEVELS
-  const scale = options.scale ?? 1
-  const textColor = options.textColor ?? '#ffffff'
-  const names: string[] = []
-  const bars: PictureItem[] = []
-  const rootAt = pic.point(options.at)
+  const { levels = CONCEPT_LEVELS, scale = 1, grow = 90, textColor = '#ffffff' } = options
+  const concepts: Placed[] = []
 
-  const place = (spec: ConceptSpec, level: number, at: Point, color: string, fromDir: number, parent?: { center: Point; radius: number; color: string }) => {
-    const L = levels[Math.min(level, levels.length - 1)]!
-    const size = L.size * scale
-    const name = spec.name ?? slug(spec.text)
-    names.push(name)
-    pic.node(name, {
-      at: pic.frame.unmap(at),
+  const place = (concept: Placed, depth: number, direction: number) => {
+    concepts.push(concept)
+    const { spec, at, color, name } = concept
+    const children = spec.children ?? []
+    const level = levels[Math.min(depth + 1, levels.length - 1)]!
+    // Root: all around, evenly; deeper: fanned about the way it came.
+    const step = depth === 0 ? 360 / children.length : level.siblingAngle
+    const first = depth === 0 ? grow : direction - (step * (children.length - 1)) / 2
+    children.forEach((child, i) => {
+      const heading = first + i * step
+      place(
+        {
+          spec: child,
+          level,
+          at: at.add(polar(heading, level.distance * scale)),
+          color: child.color ?? (depth === 0 ? color : mix(color, '#ffffff', 0.7)),
+          name: child.name ?? (name && `${name}-${i + 1}`),
+          parent: concept,
+        },
+        depth + 1,
+        heading
+      )
+    })
+  }
+  place(
+    {
+      spec: root,
+      level: levels[0]!,
+      at: point(options.at.x, options.at.y),
+      color: root.color ?? options.color ?? '#000000',
+      name: root.name ?? options.name,
+    },
+    0,
+    grow
+  )
+
+  // As a layout goes into a picture: built in px about `at`, then put there.
+  const frame = pic.frame.layout(options.at)
+  const circleOf = ({ at, level }: Placed) => ({ center: frame.point(at), radius: (level.size * scale) / 2 })
+  pic.include(
+    concepts.flatMap((concept): PictureItem[] => {
+      const { parent, color } = concept
+      if (!parent) return []
+      const bar = connectionBar(circleOf(parent), circleOf(concept), { from: parent.color, to: color })
+      return [{ kind: 'bare', obj: bar.path, mode: 'fill', options: { style: { gradient: bar.gradient } } }]
+    })
+  )
+  for (const { spec, level, at, color, name } of concepts) {
+    const size = level.size * scale
+    const style = { fontSize: Math.max(6, level.fontSize * scale), fill: textColor }
+    const node = new Node({
+      name,
+      at,
       shape: conceptShapes.concept,
       width: size,
       height: size,
-      minWidth: 0,
-      minHeight: 0,
       text: spec.text,
-      textWidth: L.textWidth * scale,
-      textStyle: { fontSize: Math.max(6, L.fontSize * scale), fill: textColor },
-      style: { fill: color, stroke: color },
+      textWidth: level.textWidth * scale,
+      textStyle: pic.labelStyle({ text: spec.text, style }).style,
     })
-    if (parent) {
-      const { path: bar, gradient } = connectionBar(parent, { center: at, radius: size / 2 }, { from: parent.color, to: color })
-      bars.push({ kind: 'bare', obj: bar, mode: 'fill', options: { style: { gradient } } })
-    }
-    const children = spec.children ?? []
-    if (children.length === 0) return
-    const next = levels[Math.min(level + 1, levels.length - 1)]!
-    const distance = next.distance * scale
-    const n = children.length
-    // Root: all around (evenly when there are several); deeper: fanned
-    // about the outward direction at the level's sibling angle.
-    const total = level === 0 ? 360 : next.siblingAngle * (n - 1)
-    const startAngle = level === 0 ? (options.grow ?? 90) : fromDir - total / 2
-    const stepAngle = level === 0 ? 360 / n : next.siblingAngle
-    children.forEach((child, i) => {
-      const dir = startAngle + i * stepAngle
-      const childAt = at.add(polar(dir, distance))
-      const childColor = child.color ?? (level === 0 ? color : mix(color, '#ffffff', 0.7))
-      place(child, level + 1, childAt, childColor, dir, { center: at, radius: size / 2, color })
-    })
+    pic.add({ nodes: [node], at: options.at }, { nodes: { style: { fill: color, stroke: color } } })
   }
-
-  place(root, 0, rootAt, root.color ?? options.color ?? '#000000', options.grow ?? 90)
-  // Bars paint under the concepts: insert them ahead of the nodes.
-  pic.include(bars)
-  return names
+  return concepts.flatMap(({ name }) => name ?? [])
 }

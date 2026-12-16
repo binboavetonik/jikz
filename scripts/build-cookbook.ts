@@ -26,8 +26,26 @@ const CATEGORY_ORDER = CATEGORY_INFO
 
 mkdirSync(IMG_DIR, { recursive: true })
 
-for (const { demo, html } of renderExamples()) {
-  writeFileSync(join(IMG_DIR, `${demo.id}.svg`), html)
+/**
+ * What an example drew, as one SVG document: an `.svg` with two roots,
+ * or with a slider around the drawing, is not an image. Several
+ * drawings stand next to each other.
+ */
+function thumbnail(container: HTMLElement): string {
+  const drawings = [...container.querySelectorAll('svg')].filter((s) => !s.parentElement?.closest('svg'))
+  if (drawings.length === 1) return drawings[0]!.outerHTML
+  let [width, height] = [0, 0]
+  for (const drawing of drawings) {
+    drawing.setAttribute('x', String(width))
+    width += Number(drawing.getAttribute('width'))
+    height = Math.max(height, Number(drawing.getAttribute('height')))
+  }
+  const inside = drawings.map((s) => s.outerHTML).join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${inside}</svg>`
+}
+
+for (const { demo, container } of renderExamples()) {
+  writeFileSync(join(IMG_DIR, `${demo.id}.svg`), thumbnail(container))
 }
 console.log(`rendered ${demos.length} thumbnails → docs/cookbook/img/`)
 

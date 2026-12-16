@@ -9,7 +9,7 @@ export default function render(container: HTMLElement) {
   // autocomplete in the IDE. Each instance doubles as its node's shape.
   const u1 = opAmp({ center: point(200, 120) })
   const rin = resistor({ center: point(95, 104) })
-  const rf = resistor({ center: point(150, 55) })
+  const rf = resistor({ center: point(195, 55) })
   pic.node('U1', { shape: u1, style: sym })
   pic.node('Rin', { shape: rin, style: sym })
   pic.node('Rf', { shape: rf, style: sym })
@@ -34,7 +34,7 @@ export default function render(container: HTMLElement) {
 
   pic.text(point(18, 107), 'Vin', { style: { fontSize: 12 } })
   pic.text(point(95, 88), 'Rin', { style: { fontSize: 11 } })
-  pic.text(point(150, 40), 'Rf', { style: { fontSize: 11 } })
+  pic.text(point(195, 40), 'Rf', { style: { fontSize: 11 } })
   pic.text(point(293, 123), 'Vout', { textAnchor: 'start', style: { fontSize: 12 } })
   pic.text(point(230, 146), 'U1', { style: { fontSize: 11 } })
 

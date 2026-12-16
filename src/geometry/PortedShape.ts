@@ -6,13 +6,17 @@ import { Point, point } from '../core/Point'
 import type { PointLike } from '../core/types'
 import { anchorOnRect, AnchorError, type AnchorSpec } from '../core/Anchor'
 import { rectPath } from '../path/Path'
+import { pathFromSVG } from '../path/svgPath'
 import { beyondOutline } from './beyond'
 import type { Shape, ShapeOptions, Size } from './Shape'
+
+/** Which standard a symbol is drawn to: ANSI/IEEE, as in the US, or IEC. */
+export type SymbolStandard = 'ansi' | 'iec'
 
 /**
  * A shape with named ports.
  *
- * A ported shape is a box (bounding box INCLUDING any lead stubs) with:
+ * A ported shape is a box (INCLUDING any lead stubs) with:
  *   - a drawing ({@link Shape.toSVGPath}): leads + body, subclass-provided
  *   - a port table: named connection points ({@link PortedShape.portTable})
  *
@@ -53,7 +57,7 @@ export abstract class PortedShape implements Shape {
   protected abstract portTable(): Record<string, Point>
 
   /** Leads + body outline, subclass-provided. */
-  abstract toSVGPath(): string
+  abstract toSVGPath(turned?: number): string
 
   /** All port names this symbol answers to (for docs/diagnostics). */
   get portNames(): readonly string[] {
@@ -78,19 +82,21 @@ export abstract class PortedShape implements Shape {
 
   /** An anchor `sep` px off the box: what is drawn is open, and edges stop at the box. */
   anchorBeyond(spec: AnchorSpec, sep: number): Point {
-    const [x, y] = this.bounds
+    const [x, y] = this.box
     return beyondOutline(this, rectPath(x, y, this.width, this.height), spec, sep)
   }
 
+  /** The box the anchors are on. */
+  private get box(): [number, number, number, number] {
+    const { center: c, width, height } = this
+    return [c.x - width / 2, c.y - height / 2, c.x + width / 2, c.y + height / 2]
+  }
+
+  /** The box, and what is drawn outside it: the arrows of an LED, a switch that is open. */
   get bounds(): [number, number, number, number] {
-    const halfW = this.width / 2
-    const halfH = this.height / 2
-    return [
-      this.center.x - halfW,
-      this.center.y - halfH,
-      this.center.x + halfW,
-      this.center.y + halfH,
-    ]
+    const [x0, y0, x1, y1] = this.box
+    const [a, b, c, d] = pathFromSVG(this.toSVGPath()).bounds
+    return [Math.min(x0, a), Math.min(y0, b), Math.max(x1, c), Math.max(y1, d)]
   }
 
   boundaryPoint(angle: number): Point {
@@ -98,7 +104,7 @@ export abstract class PortedShape implements Shape {
   }
 
   contains(p: PointLike): boolean {
-    const [minX, minY, maxX, maxY] = this.bounds
+    const [minX, minY, maxX, maxY] = this.box
     return p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY
   }
 

@@ -6,12 +6,14 @@
 import { describe, it, expect } from 'vitest'
 import {
   gateShapes,
-  GATE_PORTS,
-  UNARY_GATE_PORTS,
-  BINARY_GATE_PORTS,
+  iecGateShapes,
   LogicGate,
   UnaryGate,
-  BinaryGate,
+  NaryGate,
+  type GateKind,
+  type GatePort,
+  type NaryGatePort,
+  type UnaryGatePort,
   isUnaryGate,
   gate,
   andGate,
@@ -19,6 +21,7 @@ import {
   bufferGate,
   xorGate,
   gates,
+  iecGates,
 } from '../../../src/ext/gates'
 import { AnchorError } from '../../../src/core/Anchor'
 import { pathFromSVG } from '../../../src/path/svgPath'
@@ -55,18 +58,18 @@ describe('gate symbol', () => {
     expect(n.height).toBeCloseTo(50, 6)
   })
 
-  it('honors explicit width/height and variant via shapeOptions', () => {
+  it('honors explicit width/height and standard via shapeOptions', () => {
     const n = new Node({
       shape: SHAPES['and'],
       at: point(0, 0),
       width: 90,
       height: 40,
-      shapeOptions: { variant: 'iec' },
+      shapeOptions: { standard: 'iec' },
     })
     expect(n.width).toBeCloseTo(90, 6)
     expect(n.height).toBeCloseTo(40, 6)
     const shape = n.shape as LogicGate
-    expect(shape.variant).toBe('iec')
+    expect(shape.standard).toBe('iec')
   })
 
   it('exposes typed ports for two-input gates', () => {
@@ -104,11 +107,11 @@ describe('gate symbol', () => {
  */
 describe('gate arity', () => {
   it('factories return the class matching the gate arity', () => {
-    expect(andGate()).toBeInstanceOf(BinaryGate)
-    expect(xorGate()).toBeInstanceOf(BinaryGate)
+    expect(andGate()).toBeInstanceOf(NaryGate)
+    expect(xorGate()).toBeInstanceOf(NaryGate)
     expect(notGate()).toBeInstanceOf(UnaryGate)
     expect(bufferGate()).toBeInstanceOf(UnaryGate)
-    expect(gate('nor')).toBeInstanceOf(BinaryGate)
+    expect(gate('nor')).toBeInstanceOf(NaryGate)
     expect(gate('not')).toBeInstanceOf(UnaryGate)
     // Both are LogicGates — the shared geometry half.
     expect(andGate()).toBeInstanceOf(LogicGate)
@@ -116,7 +119,7 @@ describe('gate arity', () => {
   })
 
   it('builds the right class through the shape registry', () => {
-    expect(gateShapes.or({ center: point(0, 0) })).toBeInstanceOf(BinaryGate)
+    expect(gateShapes.or({ center: point(0, 0) })).toBeInstanceOf(NaryGate)
     expect(gateShapes.not({ center: point(0, 0) })).toBeInstanceOf(UnaryGate)
     expect(new Node({ shape: SHAPES['buffer'], at: point(0, 0) }).shape).toBeInstanceOf(
       UnaryGate
@@ -124,8 +127,8 @@ describe('gate arity', () => {
   })
 
   it('moveTo/resize preserve the subclass', () => {
-    expect(andGate().moveTo(point(10, 10))).toBeInstanceOf(BinaryGate)
-    expect(andGate().resize(90, 60)).toBeInstanceOf(BinaryGate)
+    expect(andGate().moveTo(point(10, 10))).toBeInstanceOf(NaryGate)
+    expect(andGate().resize(90, 60)).toBeInstanceOf(NaryGate)
     expect(notGate().moveTo(point(10, 10))).toBeInstanceOf(UnaryGate)
     expect(notGate().resize(90, 60)).toBeInstanceOf(UnaryGate)
   })
@@ -142,14 +145,13 @@ describe('gate arity', () => {
     }
   })
 
-  it('port constants mirror the runtime port tables', () => {
-    expect([...notGate().portNames].sort()).toEqual([...UNARY_GATE_PORTS].sort())
-    expect([...andGate().portNames].sort()).toEqual(
-      [...BINARY_GATE_PORTS].sort()
-    )
-    expect([...GATE_PORTS].sort()).toEqual(
-      [...new Set([...UNARY_GATE_PORTS, ...BINARY_GATE_PORTS])].sort()
-    )
+  it('the port types name the runtime ports', () => {
+    const unary: UnaryGatePort[] = ['in', 'out']
+    const nary: NaryGatePort[] = ['in1', 'in2', 'in3', 'out']
+    const any: GatePort[] = [...unary, ...nary]
+    expect(notGate().portNames).toEqual(unary)
+    expect(andGate({ inputs: 3 }).portNames).toEqual(nary)
+    expect(any).toHaveLength(6)
   })
 
   it("a gate answers only its own arity's input ports", () => {
@@ -168,19 +170,20 @@ describe('gate geometry', () => {
     expect(d).toContain('M 25 0 L 35 0') // output lead
   })
 
-  it('or/nor draw a concave-left pointed-right body', () => {
+  it('or/nor draw a concave back and two sides that curve to the tip', () => {
     const d = gate('or').toSVGPath()
-    expect(d).toContain('A 31.25 31.25 0 0 1 -25 25 L 25 0 Z')
+    expect(d).toContain(
+      'M -25 -25 A 50 50 0 0 1 -25 25 L -6.699 25 A 36.603 50 0 0 0 25 0 A 36.603 50 0 0 0 -6.699 -25 Z'
+    )
     // Leads run past x1 (-25) onto the concave back, not short of it.
-    expect(d).toContain('M -35 -12.5 L -15.109 -12.5')
-    expect(d).toContain('M -35 12.5 L -15.109 12.5')
+    expect(d).toContain('M -35 -12.5 L -19.889 -12.5')
+    expect(d).toContain('M -35 12.5 L -19.889 12.5')
   })
 
-  it('xor/xnor add the exclusive arc', () => {
+  it('xor/xnor add the exclusive arc, where their leads stop', () => {
     const d = xorGate().toSVGPath()
-    expect(d).toContain(
-      'M -33 -25 A 31.25 31.25 0 0 1 -33 25 A 31.25 31.25 0 0 0 -33 -25'
-    )
+    expect(d).toContain('M -33 -25 A 50 50 0 0 1 -33 25 A 50 50 0 0 0 -33 -25')
+    expect(d).toContain('M -35 -12.5 L -27.889 -12.5')
   })
 
   it('not/buffer draw a triangle', () => {
@@ -225,18 +228,19 @@ describe('gate geometry invariants', () => {
     return subpaths(g.toSVGPath())[g.inputs]!
   }
 
-  const variants = ['ansi', 'iec'] as const
+  const standards = ['ansi', 'iec'] as const
 
-  for (const variant of variants) {
-    for (const kind of Object.keys(gateShapes) as (keyof typeof gateShapes)[]) {
-      describe(`${kind} (${variant})`, () => {
-        const g = gate(kind, { variant })
+  for (const standard of standards) {
+    for (const kind of Object.keys(gateShapes) as GateKind[]) {
+      describe(`${kind} (${standard})`, () => {
+        const g = gate(kind, { standard })
         // Box: 70×50 centered on the origin; body spans x1…x2.
         const x1 = -25
         const x2 = 25
 
-        it('every input lead ends on the body outline', () => {
-          const body = samples(bodyOf(g))
+        it('every input lead ends on the first outline it comes to', () => {
+          const exclusive = standard === 'ansi' && kind.startsWith('x')
+          const body = samples(exclusive ? subpaths(g.toSVGPath())[g.inputs + 1]! : bodyOf(g))
           const leads = subpaths(g.toSVGPath()).slice(0, g.inputs)
           for (const lead of leads) {
             const end = pathFromSVG(lead).endPoint!
@@ -277,6 +281,106 @@ describe('gate geometry invariants', () => {
   })
 })
 
+describe('any number of inputs', () => {
+  it('are spread over the height, from the top', () => {
+    const g = andGate({ inputs: 3 })
+    expect(g.inputs).toBe(3)
+    expect(g.portNames).toEqual(['in1', 'in2', 'in3', 'out'])
+    expectPt(g.in1, -35, -50 / 3, 'in1')
+    expectPt(g.input(2), -35, 0, 'in2')
+    expectPt(g.input(3), -35, 50 / 3, 'in3')
+    expect(() => g.input(4)).toThrow(AnchorError)
+    expectPt(notGate().input(1), -35, 0, 'in')
+  })
+
+  it('from four on make the gate higher, and an ANSI one as much wider', () => {
+    const size = (g: LogicGate) => [g.width, g.height]
+    expect(size(gate('or', { inputs: 3 }))).toEqual([70, 50])
+    expect(size(gate('or', { inputs: 8 }))).toEqual([148, 128])
+    expect(size(gate('or', { inputs: 8, standard: 'iec' }))).toEqual([70, 128])
+    expect(size(gate('or', { inputs: 8, width: 60, height: 80 }))).toEqual([60, 80])
+  })
+
+  it('all end on the gate, whatever their number', () => {
+    for (const kind of ['and', 'or', 'xor'] as const) {
+      for (const inputs of [2, 3, 5, 9]) {
+        const [first, , ...rest] = gate(kind, { inputs }).toSVGPath().split(/(?=M )/)
+        expect(rest.length).toBeGreaterThanOrEqual(inputs - 1)
+        // The outer inputs meet a concave back nearest to its corner.
+        const end = pathFromSVG(first!).endPoint!
+        expect(end.x).toBeGreaterThan(pathFromSVG(first!).startPoint!.x)
+      }
+    }
+  })
+
+  it('may be inverted, with a bubble between the lead and the body', () => {
+    const plain = gate('nand', { inputs: 3 }).toSVGPath()
+    const d = gate('nand', { inputs: 3, inverted: [1, 3] }).toSVGPath()
+    const bubbles = (s: string) => s.split('A 5 5 ').length - 1
+    expect(bubbles(plain)).toBe(2) // two arcs: the output's
+    expect(bubbles(d)).toBe(6)
+    // On an OR the bubble sits on the curved back.
+    const or = gate('or', { inverted: [1] }).toSVGPath()
+    expect(or).toContain('M -35 -12.5 L -29.889 -12.5 M -19.889 -12.5 A 5 5')
+    expect(notGate({ inverted: [1] }).toSVGPath().split('A 5 5 ').length - 1).toBe(4)
+  })
+
+  it('survive a move, with the rest of what the gate is', () => {
+    const g = gate('or', { inputs: 5, inverted: [2], standard: 'iec' })
+    const back = g.moveTo(point(40, 40)).resize(g.width, g.height).moveTo(point(0, 0))
+    expect(back.toSVGPath()).toBe(g.toSVGPath())
+  })
+
+  it('that make no sense throw', () => {
+    expect(() => gate('and', { inputs: 1 })).toThrow(/"and" takes two inputs or more \(got 1\)/)
+    expect(() => gate('and', { inputs: 2.5 })).toThrow(/two inputs or more/)
+    expect(() => gate('not' as GateKind, { inputs: 2 })).toThrow(/"not" takes one input/)
+    expect(() => gate('and', { inverted: [3] })).toThrow(/no input 3 to invert; the inputs are 1 to 2/)
+    expect(() => gate('not', { inverted: [0] })).toThrow(/the inputs are 1\./)
+  })
+
+  it('are ports of the node in a picture', () => {
+    const pic = picture({ shapes: gateShapes }).node('M', {
+      shape: 'or',
+      shapeOptions: { inputs: 3 },
+      at: point(100, 100),
+    })
+    expectPt(pic.resolve('M.in3'), 65, 100 + 50 / 3, 'M.in3')
+  })
+})
+
+describe('the two standards', () => {
+  const kinds = Object.keys(gateShapes) as GateKind[]
+
+  it('have the same names and ports', () => {
+    expect(Object.keys(iecGateShapes)).toEqual(kinds)
+    for (const kind of kinds) {
+      const [a, b] = [gateShapes[kind], iecGateShapes[kind]].map((k) => k({}) as LogicGate)
+      expect(b!.portNames).toEqual(a!.portNames)
+      for (const port of a!.portNames) expect(b!.anchor(port)).toEqual(a!.anchor(port))
+    }
+  })
+
+  it('IEC writes the sign at the top of the box, upright however it is turned', () => {
+    const sign = (kind: GateKind, rotate = 0) => {
+      const n = new Node({ shape: iecGateShapes[kind], at: point(0, 0), rotate })
+      const parts = n.toSVGPath().split(/(?=M )/)
+      const { inputs } = gate(kind)
+      const last = parts.length - 1
+      return pathFromSVG(parts.slice(inputs + 1, last).join(' ')).bounds
+    }
+    for (const kind of kinds) {
+      const [x0, y0, x1, y1] = sign(kind)
+      expect((x0 + x1) / 2, kind).toBeCloseTo(0, 0)
+      expect(y1 - y0, kind).toBeGreaterThan(6)
+      expect(y0, kind).toBeGreaterThan(-25)
+      expect(y1, kind).toBeLessThan(-9) // room for a text in the middle
+      const [a0, b0, a1, b1] = sign(kind, 90)
+      expect([a1 - a0, b1 - b0].map((v) => v.toFixed(1)), kind).toEqual([x1 - x0, y1 - y0].map((v) => v.toFixed(1)))
+    }
+  })
+})
+
 describe('rotation', () => {
   it('rotates the ports with the shape', () => {
     const n = new Node({ shape: gateShapes.and, at: point(100, 100), rotate: 90 })
@@ -303,11 +407,20 @@ describe('gates.* builders', () => {
     expect(gates.xnor({ at: point(0, 0) }).shape).toBe(gateShapes.xnor)
   })
 
-  it('pass the variant through as shapeOptions', () => {
-    expect(gates.and({ variant: 'iec' }).shapeOptions).toEqual({ variant: 'iec' })
+  it('pass their own options through as shapeOptions', () => {
+    expect(gates.and({ standard: 'iec', inputs: 3, inverted: [2] }).shapeOptions).toEqual({
+      standard: 'iec',
+      inputs: 3,
+      inverted: [2],
+    })
     expect(gates.and().shapeOptions).toBeUndefined()
-    const n = new Node(gates.nor({ at: point(0, 0), variant: 'iec' }))
-    expect((n.shape as LogicGate).variant).toBe('iec')
+    const n = new Node(gates.nor({ at: point(0, 0), standard: 'iec' }))
+    expect((n.shape as LogicGate).standard).toBe('iec')
+  })
+
+  it('iecGates has the same builders over the other set', () => {
+    expect(Object.keys(iecGates)).toEqual(Object.keys(gates))
+    expect(iecGates.xnor().shape).toBe(iecGateShapes.xnor)
   })
 })
 

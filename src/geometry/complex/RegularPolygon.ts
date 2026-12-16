@@ -14,7 +14,7 @@ export interface RegularPolygonOptions extends BorderRotateOptions {
 const sidesOf = ({ sides = 6 }: RegularPolygonOptions): number => Math.max(3, Math.round(sides))
 
 /** The circle round the text touches the sides. */
-export const fitPolygon = fitCircle<RegularPolygonOptions>(0, (o) => 1 / Math.cos(degToRad(180 / sidesOf(o))))
+export const fitPolygon = fitCircle<RegularPolygonOptions>(undefined, (o) => 1 / Math.cos(degToRad(180 / sidesOf(o))))
 
 /**
  * A polygon with equal sides, one of them at the bottom. Its size is

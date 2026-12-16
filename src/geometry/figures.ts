@@ -4,6 +4,7 @@ import type { PointLike } from '../core/types'
 import type { Path } from '../path/Path'
 import { degToRad } from '../utils/math'
 import type { ShapeOptions, Size } from './Shape'
+import type { ShapeKind } from './ShapeKind'
 
 const DEFAULT_SIDE = 20
 
@@ -30,23 +31,30 @@ export function squareBox(asked: Partial<Size>): Size {
 }
 
 /**
- * The `fit` of a shape drawn in a circle, at least `least` px wide unless
- * a size is asked for. `reach` is how many times as wide that circle is
- * as the one round the text.
+ * The `fit` of a shape drawn in a circle, at least as many px wide as
+ * `least` says for the font size, unless a size is asked for. `reach` is
+ * how many times as wide that circle is as the one round the text.
  */
-export function fitCircle<O extends ShapeOptions>(least = 0, reach: (options: O) => number = () => 1) {
-  return (content: Size, options: O): Size => {
+export function fitCircle<O extends ShapeOptions>(
+  least: (em: number) => number = () => 0,
+  reach: (options: O) => number = () => 1
+) {
+  return (content: Size, options: O, em: number): Size => {
     const { width, height } = options
     if (width || height) return squareBox({ width, height })
-    const side = Math.max(least, reach(options) * Math.hypot(content.width, content.height))
+    const side = Math.max(least(em), reach(options) * Math.hypot(content.width, content.height))
     return { width: side, height: side }
   }
 }
 
-/** A `fit` that comes to no less than a size. */
-export function atLeast(width: number, height: number, fit = (content: Size, _options: ShapeOptions): Size => content) {
-  return (content: Size, options: ShapeOptions): Size => {
-    const size = fit(content, options)
+/** A `fit` that comes to no less than a size, which may go with the font size. */
+export function atLeast(
+  least: (em: number) => Size,
+  fit: NonNullable<ShapeKind['fit']> = (content) => content
+): NonNullable<ShapeKind['fit']> {
+  return (content, options, em) => {
+    const size = fit(content, options, em)
+    const { width, height } = least(em)
     return { width: Math.max(size.width, width), height: Math.max(size.height, height) }
   }
 }

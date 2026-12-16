@@ -1,22 +1,17 @@
 import { point } from '../../../core/Point'
 import type { PointLike } from '../../../core/types'
-import type { ShapeOptions } from '../../../geometry/Shape'
-import { intrinsicSize } from '../../../geometry/PortedShape'
-import { TwoTerminalSymbol } from '../ports'
-
-/** Resistor drawing style: ANSI zigzag (US) or IEC rectangle (EU). */
-export type ResistorVariant = 'ansi' | 'iec'
+import { intrinsicSize, type SymbolStandard } from '../../../geometry/PortedShape'
+import { TwoTerminalSymbol, type SymbolOptions } from '../ports'
 
 /** Resistor symbol options. */
-export interface ResistorOptions extends ShapeOptions {
-  /** Drawing style. Default: 'ansi'. */
-  variant?: ResistorVariant
-}
+export type ResistorOptions = SymbolOptions
 
 /** Intrinsic symbol width (including lead stubs) when no width is given. */
 export const RESISTOR_DEFAULT_WIDTH = 60
 /** Intrinsic symbol height when no height is given. */
 export const RESISTOR_DEFAULT_HEIGHT = 20
+/** The IEC body is three times as long as it is high. */
+const IEC_HEIGHT = 12
 
 /** Zigzag/rect body occupies this fraction of the width; the rest is leads. */
 const BODY_FRACTION = 0.6
@@ -24,22 +19,20 @@ const BODY_FRACTION = 0.6
 const ZIGZAG_SEGMENTS = 6
 
 /**
- * A two-terminal resistor symbol. Drawn horizontally; rotate with
- * `node({ rotate })` for vertical placement. Ports: `in` (west lead
+ * A two-terminal resistor symbol: a zigzag (ANSI) or a box (IEC). Drawn
+ * horizontally; rotate with `node({ rotate })` for vertical placement. Ports: `in` (west lead
  * tip), `out` (east lead tip).
  */
 export class Resistor extends TwoTerminalSymbol {
   readonly type = 'resistor' as const
-  readonly variant: ResistorVariant
 
   constructor(
     center: PointLike,
     width: number,
     height: number,
-    variant: ResistorVariant = 'ansi'
+    readonly standard: SymbolStandard = 'ansi'
   ) {
     super(center, width, height)
-    this.variant = variant
   }
 
   toSVGPath(): string {
@@ -51,7 +44,7 @@ export class Resistor extends TwoTerminalSymbol {
     const x1 = cx - bodyW / 2
     const x2 = cx + bodyW / 2
 
-    if (this.variant === 'iec') {
+    if (this.standard === 'iec') {
       const halfH = this.height / 2
       const top = cy - halfH
       const bottom = cy + halfH
@@ -82,24 +75,17 @@ export class Resistor extends TwoTerminalSymbol {
     width: number,
     height: number
   ): Resistor {
-    return new Resistor(center, width, height, this.variant)
+    return new Resistor(center, width, height, this.standard)
   }
 }
 
-/**
- * Create a resistor symbol. Honors {@link intrinsicSize} (intrinsic 60×20
- * default; width/height override when larger than the minimums).
- */
+/** Create a resistor symbol (intrinsic 60×20 default, 60×12 as IEC). */
 export function resistor(options: ResistorOptions = {}): Resistor {
+  const { standard } = options
   const { width, height } = intrinsicSize(
     options,
     RESISTOR_DEFAULT_WIDTH,
-    RESISTOR_DEFAULT_HEIGHT
+    standard === 'iec' ? IEC_HEIGHT : RESISTOR_DEFAULT_HEIGHT
   )
-  return new Resistor(
-    options.center ?? point(0, 0),
-    width,
-    height,
-    options.variant ?? 'ansi'
-  )
+  return new Resistor(options.center ?? point(0, 0), width, height, standard)
 }

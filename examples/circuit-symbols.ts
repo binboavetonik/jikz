@@ -1,33 +1,35 @@
-import { allShapes, picture, point, type NodeOptions } from 'jikz'
-import { circuit, circuitShapes } from 'jikz/circuits'
+import { picture, point, type NodeOptions } from 'jikz'
+import { circuit, iecCircuit } from 'jikz/circuits'
 
-export default function render(container: HTMLElement) { // once, like \usetikzlibrary{circuits.ee}
-  const pic = picture({ shapes: { ...allShapes, ...circuitShapes } })
-  const sym = { stroke: '#0f172a', strokeWidth: 1.6 }
+export default function render(container: HTMLElement) {
+  const pic = picture({ every: { node: { stroke: '#0f172a', strokeWidth: 1.6 }, text: { fontSize: 10 } } })
 
-  // circuit.* option builders: symbol names and variants autocomplete
-  // in the IDE — a typo is a compile error, not a runtime surprise.
-  const cells: [options: NodeOptions, label: string][] = [
-    [circuit.resistor(), 'resistor (ANSI)'],
-    [circuit.resistor({ variant: 'iec' }), 'resistor (IEC)'],
-    [circuit.capacitor(), 'capacitor'],
-    [circuit.inductor(), 'inductor'],
-    [circuit.diode(), 'diode'],
-    [circuit.diode({ variant: 'zener' }), 'Zener'],
-    [circuit.diode({ variant: 'led' }), 'LED'],
-    [circuit.switch(), 'switch'],
-    [circuit.voltageSource(), 'voltage source'],
-    [circuit.currentSource(), 'current source'],
-    [circuit.ground(), 'ground'],
-    [circuit.opAmp(), 'op amp'],
-  ]
+  // The same builders, names and ports in two standards: `circuit` draws
+  // ANSI/IEEE symbols, `iecCircuit` those of IEC 60617. In both, a typo
+  // in a name or a variant is a compile error.
+  for (const [title, kit, top] of [['ANSI', circuit, 20], ['IEC', iecCircuit, 222]] as const) {
+    const cells: [options: NodeOptions, label: string][] = [
+      [kit.resistor(), 'resistor'],
+      [kit.inductor(), 'inductor'],
+      [kit.capacitor(), 'capacitor'],
+      [kit.capacitor({ variant: 'polarized' }), 'polarized'],
+      [kit.ground(), 'ground'],
+      [kit.diode(), 'diode'],
+      [kit.diode({ variant: 'zener' }), 'Zener'],
+      [kit.diode({ variant: 'led' }), 'LED'],
+      [kit.switch(), 'switch'],
+      [kit.switch({ variant: 'closed' }), 'closed'],
+      [kit.voltageSource(), 'voltage source'],
+      [kit.currentSource(), 'current source'],
+      [kit.opAmp(), 'op amp'],
+    ]
+    pic.text(point(20, top), title, { textAnchor: 'start', style: { fontSize: 13, fontWeight: 'bold' } })
+    cells.forEach(([options, label], i) => {
+      const at = point(55 + (i % 5) * 90, top + 30 + Math.floor(i / 5) * 55)
+      pic.node(`${title}${i}`, { ...options, at })
+      pic.text(at, label, { at: 'south', distance: i < 10 ? 13 : 28 })
+    })
+  }
 
-  cells.forEach(([options, label], i) => {
-    const x = 70 + (i % 4) * 120
-    const y = 45 + Math.floor(i / 4) * 85
-    pic.node('s' + i, { ...options, at: point(x, y), style: sym })
-    pic.text(point(x, y + 38), label, { style: { fontSize: 10 } })
-  })
-
-  pic.mount(container, { width: 500, height: 280 })
+  pic.mount(container, { width: 470, height: 415 })
 }

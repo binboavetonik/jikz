@@ -127,8 +127,8 @@ export class Rotated implements Shape {
    * Rotated outline as absolute SVG path data. Arcs are handled
    * (x-axis-rotation shifts by the angle; radii and sweep preserved).
    */
-  toSVGPath(): string {
-    return rotatePathData(this.base.toSVGPath(), this.angle, this.center)
+  toSVGPath(turned = 0): string {
+    return rotatePathData(this.base.toSVGPath(turned + this.angle), this.angle, this.center)
   }
 
   moveTo(center: PointLike): Rotated {

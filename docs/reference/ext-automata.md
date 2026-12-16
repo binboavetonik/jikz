@@ -25,6 +25,10 @@ The builders return `NodeOptions` for `pic.node()` and pass the
 picture's placement keys through (`rightOf: 'q0'`). The arrows need
 the picture because they are edges: they paint after the node, as
 TikZ's `after node path` does, and work in a `frame: 'math'` picture.
-Constants: `STATE_MIN_SIZE`, `ACCEPTING_GAP`, `INITIAL_DISTANCE`,
+
+An `em` is that of the node, so a state is 35px at the usual 14px text
+and grows with its `fontSize`. The arrows go by the size of labels: 3ex
+of it is their length.
+Constants, at 14px: `STATE_MIN_SIZE`, `ACCEPTING_GAP`, `INITIAL_DISTANCE`,
 `INITIAL_TEXT`.
 Demo: [`examples/dfa-acceptor.ts`](../../examples/dfa-acceptor.ts).

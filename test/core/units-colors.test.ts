@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cm, mm, inch, pt, bp, length } from '../../src/core/units'
+import { cm, mm, inch, pt, bp, em, ex, length } from '../../src/core/units'
 import { color, mix, parseColor, defineColor, xcolor } from '../../src/core/color'
 import { cssColor } from '../../src/core/cssColors'
 
@@ -20,6 +20,15 @@ describe('lengths', () => {
     expect(length(7)).toBe(7)
     expect(() => length('2 furlongs')).toThrow(/unknown unit/)
     expect(() => length('cm')).toThrow(/cannot parse/)
+  })
+  it('em and ex go by a font size, text\'s default unless given', () => {
+    expect(em(2)).toBe(28)
+    expect(em(2, 10)).toBe(20)
+    expect(ex(1, 10)).toBeCloseTo(4.30554) // cmr10's
+    expect(ex(5)).toBeCloseTo(30.139, 3)
+    expect(length('2.5em')).toBe(em(2.5))
+    expect(length('3ex', 20)).toBeCloseTo(ex(3, 20))
+    expect(length('2cm', 20)).toBe(cm(2))
   })
 })
 

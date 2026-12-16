@@ -1,14 +1,13 @@
 import { Point, point } from '../../../core/Point'
 import type { PointLike } from '../../../core/types'
-import type { ShapeOptions } from '../../../geometry/Shape'
-import { intrinsicSize } from '../../../geometry/PortedShape'
-import { TwoTerminalSymbol } from '../ports'
+import { intrinsicSize, type SymbolStandard } from '../../../geometry/PortedShape'
+import { TwoTerminalSymbol, type SymbolOptions } from '../ports'
 
-/** Diode family: standard, Zener (hooked cathode bar), LED (light arrows). */
+/** Diode family: standard, Zener (cathode bar with bent ends), LED (light arrows). */
 export type DiodeVariant = 'standard' | 'zener' | 'led'
 
 /** Diode symbol options. */
-export interface DiodeOptions extends ShapeOptions {
+export interface DiodeOptions extends SymbolOptions {
   /** Default: 'standard'. */
   variant?: DiodeVariant
 }
@@ -23,7 +22,8 @@ const BODY_FRACTION = 0.3
 
 /**
  * Two-terminal diode: triangle anode → cathode bar, with leads.
- * Conduction direction is west → east (anode `in`, cathode `out`).
+ * Conduction direction is west → east (anode `in`, cathode `out`). In IEC
+ * the lead goes on through the triangle.
  * Ports: `in` (anode lead tip), `out` (cathode lead tip).
  */
 export class Diode extends TwoTerminalSymbol {
@@ -34,7 +34,8 @@ export class Diode extends TwoTerminalSymbol {
     center: PointLike,
     width: number,
     height: number,
-    variant: DiodeVariant = 'standard'
+    variant: DiodeVariant = 'standard',
+    readonly standard: SymbolStandard = 'ansi'
   ) {
     super(center, width, height)
     this.variant = variant
@@ -52,18 +53,21 @@ export class Diode extends TwoTerminalSymbol {
     const top = cy - halfH
     const bottom = cy + halfH
 
+    const iec = this.standard === 'iec'
     const parts = [
-      `M ${westX} ${cy} L ${x1} ${cy}`,
+      `M ${westX} ${cy} L ${iec ? x2 : x1} ${cy}`,
       // Anode triangle (closed, fillable) pointing east.
       `M ${x1} ${top} L ${x1} ${bottom} L ${x2} ${cy} Z`,
     ]
 
     // Cathode bar.
     if (this.variant === 'zener') {
-      // Bar with bent tips (Zener "Z" hooks).
-      const hook = halfH * 0.4
+      // ANSI bends both ends of the bar out, IEC one end square.
+      const bend = halfH * 0.4
       parts.push(
-        `M ${x2 + hook} ${top + hook} L ${x2} ${top} L ${x2} ${bottom} L ${x2 - hook} ${bottom - hook}`
+        iec
+          ? `M ${x2} ${top} L ${x2} ${bottom} L ${x2 - bend} ${bottom}`
+          : `M ${x2 + bend} ${top - bend / 2} L ${x2} ${top} L ${x2} ${bottom} L ${x2 - bend} ${bottom + bend / 2}`
       )
     } else {
       parts.push(`M ${x2} ${top} L ${x2} ${bottom}`)
@@ -85,7 +89,7 @@ export class Diode extends TwoTerminalSymbol {
     width: number,
     height: number
   ): Diode {
-    return new Diode(center, width, height, this.variant)
+    return new Diode(center, width, height, this.variant, this.standard)
   }
 }
 
@@ -113,6 +117,7 @@ export function diode(options: DiodeOptions = {}): Diode {
     options.center ?? { x: 0, y: 0 },
     width,
     height,
-    options.variant ?? 'standard'
+    options.variant,
+    options.standard
   )
 }

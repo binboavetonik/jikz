@@ -1,39 +1,54 @@
 import { Point, point } from '../../../core/Point'
 import type { PointLike } from '../../../core/types'
-import type { ShapeOptions } from '../../../geometry/Shape'
-import { PortedShape, intrinsicSize } from '../../../geometry/PortedShape'
+import { PortedShape, intrinsicSize, type SymbolStandard } from '../../../geometry/PortedShape'
+import { sign } from '../../../geometry/signs'
+import type { SymbolOptions } from '../ports'
 
 /** Op-amp symbol options. */
-export type OpAmpOptions = ShapeOptions
+export type OpAmpOptions = SymbolOptions
 
 /** Intrinsic symbol width when no width is given. */
 export const OPAMP_DEFAULT_WIDTH = 60
 /** Intrinsic symbol height when no height is given. */
 export const OPAMP_DEFAULT_HEIGHT = 50
 
-/** Triangle body occupies this fraction of the width. */
+/** The body occupies this fraction of the width. */
 const BODY_FRACTION = 2 / 3
 /** Input pin offset from the center line, as a fraction of height. */
 const PIN_OFFSET_FRACTION = 0.32
+/** The signs in the body: how high, and how far their middle is from its edge, px. */
+const SIGN = 5
+const SIGN_INSET = 6
 
 /**
- * Operational amplifier: triangle pointing east with two input pins on
- * the flat (west) side and the output at the east apex.
+ * Operational amplifier. ANSI: a triangle pointing east with two input
+ * pins on the flat (west) side and the output at the east apex. IEC: a
+ * box with ▷∞ in it and the same pins. The signs stay upright when the
+ * symbol is rotated.
  *
  * Ports: `in-` / `-` (upper input), `in+` / `+` (lower input),
  * `out` (east apex lead tip). Input leads run from the west box edge
- * to the triangle's flat side; the output lead runs apex → east edge.
+ * to the body; the output lead runs from the body to the east edge.
  * This is the multi-port validation of the PortedShape port table:
  * non-compass names on the border, typo'd names throw AnchorError.
  */
 export class OpAmp extends PortedShape {
   readonly type = 'op amp' as const
 
+  constructor(
+    center: PointLike,
+    width: number,
+    height: number,
+    readonly standard: SymbolStandard = 'ansi'
+  ) {
+    super(center, width, height)
+  }
+
   private get pinOffset(): number {
     return this.height * PIN_OFFSET_FRACTION
   }
 
-  /** West edge of the triangle body (flat side x). */
+  /** West edge of the body (flat side x). */
   private get bodyWestX(): number {
     return this.center.x - (this.width * BODY_FRACTION) / 2
   }
@@ -69,7 +84,7 @@ export class OpAmp extends PortedShape {
     return this.anchor('out')
   }
 
-  toSVGPath(): string {
+  toSVGPath(turned?: number): string {
     const cx = this.center.x
     const cy = this.center.y
     const westX = cx - this.width / 2
@@ -82,27 +97,33 @@ export class OpAmp extends PortedShape {
     const pinUp = cy - this.pinOffset
     const pinDown = cy + this.pinOffset
 
-    // +/− glyphs just inside the flat side.
-    const gx = x1 + 6
-    const gs = 3.5
+    const iec = this.standard === 'iec'
+    const body = iec
+      ? `M ${x1} ${top} L ${x2} ${top} L ${x2} ${bottom} L ${x1} ${bottom} Z`
+      : `M ${x1} ${top} L ${x1} ${bottom} L ${x2} ${cy} Z`
 
     return [
       // input leads
       `M ${westX} ${pinUp} L ${x1} ${pinUp}`,
       `M ${westX} ${pinDown} L ${x1} ${pinDown}`,
-      // triangle body
-      `M ${x1} ${top} L ${x1} ${bottom} L ${x2} ${cy} Z`,
+      body,
       // output lead
       `M ${x2} ${cy} L ${eastX} ${cy}`,
-      // − glyph (upper input)
-      `M ${gx - gs} ${pinUp} L ${gx + gs} ${pinUp}`,
-      // + glyph (lower input)
-      `M ${gx - gs} ${pinDown} L ${gx + gs} ${pinDown} M ${gx} ${pinDown - gs} L ${gx} ${pinDown + gs}`,
+      sign('-', x1 + SIGN_INSET, pinUp, SIGN, turned),
+      sign('+', x1 + SIGN_INSET, pinDown, SIGN, turned),
+      ...(iec ? [sign('+', x2 - SIGN_INSET, cy, SIGN, turned), this.gain(top)] : []),
     ].join(' ')
   }
 
+  /** IEC's ▷∞: an amplifier of any gain. */
+  private gain(top: number): string {
+    const { x } = this.center
+    const y = top + this.height * 0.18
+    return `M ${x - 4} ${y - 4} L ${x - 4} ${y + 4} L ${x + 3} ${y} Z ${sign('∞', x + 11, y, SIGN)}`
+  }
+
   protected recreate(center: PointLike, width: number, height: number): OpAmp {
-    return new OpAmp(center, width, height)
+    return new OpAmp(center, width, height, this.standard)
   }
 }
 
@@ -113,5 +134,5 @@ export function opAmp(options: OpAmpOptions = {}): OpAmp {
     OPAMP_DEFAULT_WIDTH,
     OPAMP_DEFAULT_HEIGHT
   )
-  return new OpAmp(options.center ?? { x: 0, y: 0 }, width, height)
+  return new OpAmp(options.center ?? { x: 0, y: 0 }, width, height, options.standard)
 }

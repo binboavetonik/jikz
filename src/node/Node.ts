@@ -1,7 +1,7 @@
 import { JikzError } from '../core/errors'
 import { Point, point } from '../core/Point'
 import { degToRad } from '../utils/math'
-import { measureText, LINE_HEIGHT } from '../text/measureText'
+import { DEFAULT_FONT_SIZE, measureText, LINE_HEIGHT } from '../text/measureText'
 import { beside, DEFAULT_LABEL_DISTANCE, DEFAULT_LABEL_FONT_SIZE, heading } from '../text/placeText'
 // Deferred circular import: Positioning imports Node, Node imports the
 // positioning wrappers. Both sides only touch the other's bindings
@@ -96,7 +96,7 @@ export interface NodeOptions<S extends ShapeSpec = ShapeSpec> {
   /**
    * Shape-specific options forwarded to the kind — typed by that
    * kind's own parameter ({ points: 8 } for the star kind, { sides: 3 }
-   * for regular polygon, { variant: 'iec' } for a resistor). Ignored
+   * for regular polygon, { standard: 'iec' } for a resistor). Ignored
    * when `shape` is a pre-constructed {@link Shape} instance.
    */
   shapeOptions?: ShapeOptionsFor<S>
@@ -287,7 +287,8 @@ export class Node implements Anchorable {
           width: ((this.text && options.textWidth) || this.textBlock.width) + pad,
           height: this.textBlock.height + pad,
         }
-        const size = (asked: ShapeOptions): Size => ({ ...content, ...kind.fit?.(content, asked), ...given(asked) })
+        const em = options.textStyle?.fontSize ?? DEFAULT_FONT_SIZE
+        const size = (asked: ShapeOptions): Size => ({ ...content, ...kind.fit?.(content, asked, em), ...given(asked) })
         let fitted = size(own)
         // A circle 10 px wide is as high, whatever the least height.
         const least = (other = MIN_SIZE) => (kind.fit ? Math.min(MIN_SIZE, other) : MIN_SIZE)

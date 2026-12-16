@@ -11,12 +11,14 @@ export const GROUND_DEFAULT_WIDTH = 24
 /** Intrinsic symbol height when no height is given. */
 export const GROUND_DEFAULT_HEIGHT = 18
 
-const STUB = 7
-const LINE_SPACING = 5
+/** Of the height: the stub, and from each bar to the next. */
+const STUB = 7 / 18
+const LINE_SPACING = 5 / 18
 
 /**
  * Earth ground symbol: a stub from the single `in` port (at the north
- * box edge) down to three horizontal bars of decreasing width. Drawn
+ * box edge) down to three horizontal bars of decreasing width, in ANSI
+ * and IEC alike. Drawn
  * pointing DOWN (the common case) — rotate for other orientations.
  * Port: `in` (also `north`, via the box).
  */
@@ -41,9 +43,9 @@ export class Ground extends PortedShape {
     const w2 = this.width * 0.62
     const w3 = this.width * 0.28
 
-    const y1 = top + STUB
-    const y2 = y1 + LINE_SPACING
-    const y3 = y2 + LINE_SPACING
+    const y1 = top + this.height * STUB
+    const y2 = y1 + this.height * LINE_SPACING
+    const y3 = y2 + this.height * LINE_SPACING
 
     return [
       `M ${cx} ${top} L ${cx} ${y1}`,

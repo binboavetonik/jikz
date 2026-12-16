@@ -6,10 +6,12 @@ import {
 } from '../../../src/ext/automata'
 import { picture } from '../../../src/picture/Picture'
 import { point } from '../../../src/core/Point'
+import { em, ex } from '../../../src/core/units'
 
 describe('automata', () => {
   it('state is a 2.5em circle; accepting a double circle; output a split', () => {
-    expect(STATE_MIN_SIZE).toBe(25)
+    expect(STATE_MIN_SIZE).toBe(em(2.5))
+    expect(STATE_MIN_SIZE).toBe(35)
     const pic = picture({ shapes: automataShapes })
       .node('q0', automata.state({ at: point(50, 50) }))
       .node('q1', automata.state({ at: point(150, 50), text: 'q1', accepting: true }))
@@ -29,10 +31,10 @@ describe('automata', () => {
   it('initialArrow draws an arrow from 3ex outside with "start" at its tail', () => {
     const pic = picture({ shapes: automataShapes }).node('q0', automata.state({ at: point(100, 100) }))
     initialArrow(pic, 'q0')
-    expect(INITIAL_DISTANCE).toBeCloseTo(12.9166)
+    expect(INITIAL_DISTANCE).toBeCloseTo(ex(3))
     const svg = pic.toSVG({ fit: true })
     const tailX = 100 - STATE_MIN_SIZE / 2 - INITIAL_DISTANCE
-    expect(svg).toMatch(new RegExp(`<path d="M ${tailX.toFixed(3).replace(/0+$/, '')}[\\d]* 100 L 86.5 100"[^>]*marker-end`))
+    expect(svg).toMatch(new RegExp(`<path d="M ${String(tailX).slice(0, 6)}[\\d]* 100 L 81.5 100"[^>]*marker-end`))
     expect(svg).toContain(`>${INITIAL_TEXT}<`)
     expect(svg.indexOf('marker-end')).toBeGreaterThan(svg.indexOf('<g>')) // after the node
   })
@@ -46,8 +48,8 @@ describe('automata', () => {
     const svg = pic.toSVG({ fit: true })
     expect(svg).toContain('>go<')
     expect(svg).toContain('>yes<')
-    expect(svg).toMatch(/L 100 86.5"[^>]*stroke="#dc2626"/) // arrives at the top border, less the tip’s 1px
-    expect(svg).toMatch(/M 212.5 100 L 224.4[\d]* 100/) // leaves the right border outward
+    expect(svg).toMatch(/L 100 81.5"[^>]*stroke="#dc2626"/) // arrives at the top border, less the tip’s 1px
+    expect(svg).toMatch(/M 217.5 100 L 234.58[\d]* 100/) // leaves the right border outward
   })
 
   it('works in a math-frame picture', () => {
@@ -55,7 +57,19 @@ describe('automata', () => {
       .node('q', automata.state({ at: point(1, 1) }))
     initialArrow(pic, 'q', { where: 'below' })
     const svg = pic.toSVG({ fit: true })
-    // below on the page = larger screen y than the node's bottom border (-10 + 12.5)
-    expect(svg).toMatch(/M 10 15\.41[\d]* L 10 3\.5/)
+    // below on the page = larger screen y than the node's bottom border (-10 + 17.5)
+    expect(svg).toMatch(/M 10 25\.58[\d]* L 10 8\.5/)
+  })
+
+  it('a state is 2.5em of its own font, and the arrows go by the font of labels', () => {
+    const pic = picture({ shapes: automataShapes, every: { text: { fontSize: 10 } } })
+      .node('a', automata.state({ at: point(0, 0) }))
+      .node('b', automata.accepting({ at: point(100, 0), textStyle: { fontSize: 20 } }))
+      .node('c', automata.state({ at: point(200, 0), width: 12 }))
+    expect(['a', 'b', 'c'].map((n) => pic.getNode(n)!.width)).toEqual([25, 50, 12])
+    initialArrow(pic, 'a')
+    const svg = pic.toSVG({ fit: true })
+    expect(svg).toMatch(/M -25\.41[\d]* 0 L -13\.5 0/) // 12.5 + 3ex of 10px
+    expect(svg).toMatch(/font-size="10"[^>]*>start</)
   })
 })

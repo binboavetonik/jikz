@@ -21,6 +21,7 @@ picture({ shapes: erShapes })
 | `key attribute` (`font=\itshape, attribute`) | `er.keyAttribute()` — sets `textStyle: { fontStyle: 'italic' }` |
 
 The minimums are floors, as in TikZ: a node sizes to its text above
-them. Constants: `ENTITY_MIN_WIDTH`, `ENTITY_MIN_HEIGHT`,
+them. A `\baselineskip` is 1.2em of the node's own font, so an entity is
+at least 67 by 34px at the usual 14px text. Constants, at that size: `ENTITY_MIN_WIDTH`, `ENTITY_MIN_HEIGHT`,
 `RELATIONSHIP_MIN_SIZE`, `ATTRIBUTE_MIN_SIZE`, `RELATIONSHIP_INNER_SEP`.
 Demo: [`examples/er-diagram.ts`](../../examples/er-diagram.ts).

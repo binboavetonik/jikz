@@ -18,7 +18,12 @@
  *
  * Call it after the content it should magnify: it copies what is in
  * the picture at that moment, as TikZ's spy scope replays what was
- * drawn inside it.
+ * drawn inside it. To magnify only a part, draw that in a scope and
+ * spy on the scope: `pic.scope({}, (s) => { …; spy(s, …) })`.
+ *
+ * Other lenses and their outlines are not copied, in whatever order the
+ * spies come, and neither are the `id`s of what is: an id may be in a
+ * document only once.
  */
 import { point } from '../../core/Point'
 import type { PointLike } from '../../core/types'
@@ -27,15 +32,18 @@ import { Circle } from '../../geometry/Circle'
 import { Rectangle } from '../../geometry/Rectangle'
 import { Line } from '../../geometry/Line'
 import type { ShapeSet } from '../../geometry/ShapeKind'
-import type { ItemContainer, PictureItem } from '../../picture/Container'
+import type { ItemContainer, PictureItem, Scope } from '../../picture/Container'
 import { screen } from '../../picture/Frame'
 import type { StyleSpec } from '../../render/StyleMapper'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyScope = Scope<any>
+
 export interface SpyOptions {
-  /** The point being magnified (TikZ `on`), in the picture's frame. */
-  on: PointLike
-  /** Where the lens sits (TikZ `in node at`), in the picture's frame. */
-  in: PointLike
+  /** The point being magnified (TikZ `on`), in the picture's frame, or a name (`'A.north'`). */
+  on: PointLike | string
+  /** Where the middle of the lens is (TikZ `in node at`), likewise. */
+  in: PointLike | string
   /** TikZ `magnification`. Default 3. */
   magnification?: number
   /** Lens diameter (or side), px (TikZ `size`). Default 80. */
@@ -59,9 +67,30 @@ export const SPY_IN_STYLE: Readonly<StyleSpec> = Object.freeze({ stroke: '#00000
 /** TikZ `spy connection path`: `thin`. */
 export const SPY_CONNECTION_STYLE: Readonly<StyleSpec> = Object.freeze({ stroke: '#000000', strokeWidth: 1 })
 
+/** What spies have drawn, which is not for other spies to magnify. */
+const drawn = new WeakSet<PictureItem>()
+
+/** An item as it is now, with no `id` on it or on anything in it; none of a spy's. */
+function copyOf(item: PictureItem): PictureItem[] {
+  if (drawn.has(item)) return []
+  if (item.kind === 'pen') return item.pen.items().flatMap(copyOf)
+  if (item.kind === 'scope') return [{ ...item, scope: copyOfScope(item.scope) }]
+  const copy = { ...item, options: { ...item.options, id: undefined } } as Exclude<typeof item, { kind: 'pen' | 'scope' }>
+  if (copy.kind === 'bare' && copy.inside) return [{ ...copy, inside: copyOfScope(copy.inside) }]
+  return [copy]
+}
+
+function copyOfScope<T extends AnyScope>(scope: T): T {
+  return Object.create(scope, {
+    items: { value: scope.items.flatMap(copyOf) },
+    groupOptions: { value: { ...scope.groupOptions, id: undefined } },
+  }) as T
+}
+
 /**
  * Magnify the picture around `on` into a lens at `in`. Everything in
- * `pic` at the moment of the call is replayed, clipped and scaled.
+ * `pic` at the moment of the call is replayed, clipped and scaled, but
+ * for what other spies have drawn.
  */
 export function spy<S extends ShapeSet>(pic: ItemContainer<S>, options: SpyOptions): void {
   const m = options.magnification ?? 3
@@ -74,22 +103,20 @@ export function spy<S extends ShapeSet>(pic: ItemContainer<S>, options: SpyOptio
       ? new Rectangle(p.x - size / (2 * m), p.y - size / (2 * m), size / m, size / m)
       : new Circle(p, size / (2 * m))
 
-  // Snapshot before adding anything of our own.
-  const snapshot: PictureItem[] = [...pic.items]
+  const content = pic.items.flatMap(copyOf)
 
   // The lens: the same items, scaled about `on` onto `in`. A scope's
   // clip is in the scope's own coordinates (SVG applies a transformed
   // group's clip-path inside its transform), so the clip is the small
   // region around `on` — the transform carries it onto the lens.
+  const [from, to] = [pic.frame.unmap(p), pic.frame.unmap(q)]
   pic.scope(
-    {
-      clip: screen(region),
-      canvas: Transform.translation(options.in.x, options.in.y).scale(m).translate(-options.on.x, -options.on.y),
-    },
+    { clip: screen(region), canvas: Transform.translation(to.x, to.y).scale(m).translate(-from.x, -from.y) },
     (inside) => {
-      inside.include(snapshot)
+      inside.include(content)
     }
   )
+  drawn.add(pic.items[pic.items.length - 1]!)
 
   // Outlines and connection, in screen space (bypassing the frame).
   const outlines: PictureItem[] = [
@@ -97,15 +124,14 @@ export function spy<S extends ShapeSet>(pic: ItemContainer<S>, options: SpyOptio
     { kind: 'bare', obj: lens, mode: 'draw', options: { style: options.inStyle ?? SPY_IN_STYLE } },
   ]
   if (options.connect !== false && !p.equals(q)) {
-    const from = region.anchor(p.angleTo(q))
-    const to = lens.anchor(q.angleTo(p))
     outlines.unshift({
       kind: 'bare',
-      obj: new Line(from, to),
+      obj: new Line(region.anchor(p.angleTo(q)), lens.anchor(q.angleTo(p))),
       mode: 'draw',
       options: { style: options.connectionStyle ?? SPY_CONNECTION_STYLE },
     })
   }
+  for (const item of outlines) drawn.add(item)
   pic.include(outlines)
 }
 

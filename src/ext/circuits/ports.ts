@@ -5,7 +5,17 @@
  */
 import { Point, point } from '../../core/Point'
 import type { PointLike } from '../../core/types'
-import { PortedShape } from '../../geometry/PortedShape'
+import { PortedShape, type SymbolStandard } from '../../geometry/PortedShape'
+import type { ShapeOptions } from '../../geometry/Shape'
+
+/** What every symbol takes that the two standards draw differently. */
+export interface SymbolOptions extends ShapeOptions {
+  /**
+   * ANSI/IEEE or IEC drawing. Default `'ansi'`, and `'iec'` for a symbol
+   * from `iecCircuitShapes` or `iecCircuit`.
+   */
+  standard?: SymbolStandard
+}
 
 /**
  * Standard two-terminal port table: `in` at the west box edge, `out` at
@@ -34,6 +44,10 @@ export function twoTerminalPorts(
 /** Port names of two-terminal symbols (resistor, capacitor, …). */
 export const TWO_TERMINAL_PORTS = ['in', 'out'] as const
 export type TwoTerminalPort = (typeof TWO_TERMINAL_PORTS)[number]
+
+/** Port names of the voltage source: `-` is `in`, and `+` is `out`. */
+export const VOLTAGE_SOURCE_PORTS = ['in', 'out', '-', '+'] as const
+export type VoltageSourcePort = (typeof VOLTAGE_SOURCE_PORTS)[number]
 
 /** Port names of the op-amp (`in-`/`-` are aliases, as are `in+`/`+`). */
 export const OPAMP_PORTS = ['in-', '-', 'in+', '+', 'out'] as const

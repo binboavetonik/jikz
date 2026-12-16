@@ -2,7 +2,8 @@
 import { describe, it, expect } from 'vitest'
 import { spy } from '../../../src/ext/spy'
 import { picture } from '../../../src/picture/Picture'
-import { point } from '../../../src/core/Point'
+import { Transform } from '../../../src/core/Transform'
+import { point, type Point } from '../../../src/core/Point'
 import { circle } from '../../../src/geometry/Circle'
 
 describe('spy', () => {
@@ -41,6 +42,59 @@ describe('spy', () => {
     const b = pic.contentBounds()!
     expect(b[2]).toBeCloseTo(230) // lens right edge, not 4× the disc
     expect(b[1]).toBeCloseTo(20)
+  })
+
+  it('repeats no id: not of a shape, a node, a scope, nor deeper down', () => {
+    const pic = picture()
+      .fill(circle(point(50, 50), 5), { id: 'disc' })
+      .node('n', { at: point(60, 50), text: 'n', id: 'node' })
+      .scope({ id: 'outer' }, (s) => s.scope({ id: 'inner' }, (t) => t.fill(circle(point(40, 50), 2), { id: 'dot' })))
+      .draw(circle(point(50, 50), 9), {
+        id: 'ring',
+        pathPicture: (p) => p.fill(circle(point(50, 41), 1), { id: 'bead' }),
+      })
+    spy(pic, { on: point(50, 50), in: point(200, 50), size: 60 })
+    spy(pic, { on: point(60, 50), in: point(200, 150), size: 60 })
+    const svg = pic.toSVG({ fit: true })
+    const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!)
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
+    expect(ids).toEqual(expect.arrayContaining(['disc', 'node', 'outer', 'inner', 'dot', 'ring', 'bead']))
+    expect(svg.match(/>n</g)).toHaveLength(3) // all the same, each lens shows it
+  })
+
+  it('does not magnify other spies: not the lens, the outlines nor the line', () => {
+    const pic = picture().fill(circle(point(50, 50), 5), { style: { fill: '#dc2626' } })
+    for (const y of [50, 150, 250]) spy(pic, { on: point(50, 50), in: point(200, y), size: 60 })
+    const svg = pic.toSVG({ fit: true })
+    expect(svg.match(/#dc2626/g)).toHaveLength(4) // the disc and three lenses, not 8
+    expect(svg.match(/clip-path="/g)).toHaveLength(3)
+    expect(svg.match(/<line/g)).toHaveLength(3)
+  })
+
+  it('nor those of a scope, where a spy sees only what is in it', () => {
+    const red = { style: { fill: '#dc2626' } }
+    const pic = picture()
+      .fill(circle(point(50, 50), 5), red)
+      .scope({}, (s) => {
+        s.fill(circle(point(50, 50), 2), red)
+        spy(s, { on: point(50, 50), in: point(200, 50), size: 60 })
+      })
+    const reds = () => pic.toSVG({ fit: true }).match(/#dc2626/g)!.length
+    expect(reds()).toBe(3)
+    spy(pic, { on: point(50, 50), in: point(200, 150), size: 60 })
+    expect(reds()).toBe(5)
+  })
+
+  it('takes names for places, also ones in a scope', () => {
+    const at = (on: Point | string, lens: Point | string) => {
+      const pic = picture()
+        .coordinate('here', point(50, 50))
+        .scope({ transform: Transform.translation(150, 0) }, (s) => s.node('there', { at: point(50, 50), text: 't' }))
+      spy(pic, { on, in: lens })
+      return pic.toSVG({ fit: true }).match(/transform="matrix\([^)]*\)"/g)!.pop()
+    }
+    expect(at('here', 'there')).toBe(at(point(50, 50), point(200, 50)))
+    expect(() => at('nowhere', 'there')).toThrow(/nowhere/)
   })
 
   it('works in a math-frame picture', () => {

@@ -24,10 +24,11 @@ import {
 } from '../../../src/ext/petri'
 import { picture } from '../../../src/picture/Picture'
 import { point } from '../../../src/core/Point'
+import { em, ex, mm, pt } from '../../../src/core/units'
 import { circle } from '../../../src/geometry/Circle'
 
-const EX = 4.30554
-const MM = 72.27 / 25.4
+const EX = ex(1)
+const MM = mm(1)
 const ORIGIN = point(0, 0)
 
 function expectPt(p: { x: number; y: number }, x: number, y: number, label = '') {
@@ -80,6 +81,15 @@ describe('petriShapes', () => {
     expect(pic.getNode('p')!.width).toBeCloseTo(PLACE_MIN_SIZE, 6)
     expect(pic.getNode('t')!.width).toBeCloseTo(TRANSITION_MIN_SIZE, 6)
     expect(pic.getNode('small')!.width).toBe(8)
+  })
+
+  it('a place goes by its font, a transition does not', () => {
+    const textStyle = { fontSize: 10 }
+    const pic = picture({ shapes: petriShapes })
+      .node('p', petri.place({ at: ORIGIN, textStyle }))
+      .node('t', petri.transition({ at: point(100, 0), textStyle }))
+    expect(pic.getNode('p')!.width).toBeCloseTo(ex(5, 10), 6)
+    expect(pic.getNode('t')!.width).toBeCloseTo(mm(4), 6)
   })
 
   it('sizes the same whether named or built', () => {
@@ -233,7 +243,7 @@ describe('tokens', () => {
     expect(labelled!.textColor).toBe(TOKEN_TEXT_COLOR_DEFAULT)
     expect(labelled!.fontSize).toBe(TOKEN_FONT_SIZE)
     expect(TOKEN_TEXT_COLOR_DEFAULT).toBe('#ffffff')
-    expect(TOKEN_FONT_SIZE).toBe(5)
+    expect(TOKEN_FONT_SIZE).toBe(em(0.5))
     // An unlabelled token carries neither — there is nothing to draw.
     expect(bare!.textColor).toBeUndefined()
     expect(bare!.fontSize).toBeUndefined()
@@ -256,7 +266,7 @@ describe('tokens', () => {
       }
     }
     const svg = pic.toSVG({ width: 60, height: 60 })
-    expect(svg).toContain('font-size="5"')
+    expect(svg).toContain('font-size="7"')
     expect(svg).toContain('#ffffff')
     expect(svg).toContain('>2<')
   })
@@ -288,10 +298,10 @@ describe('arc styles', () => {
   })
 
   it('shortens by a point at whichever end carries a tip', () => {
-    expect(petriArcs.pre.shortenStart).toBe(1)
-    expect(petriArcs.post.shortenEnd).toBe(1)
-    expect(petriArcs.preAndPost.shortenStart).toBe(1)
-    expect(petriArcs.preAndPost.shortenEnd).toBe(1)
+    expect(petriArcs.pre.shortenStart).toBe(pt(1))
+    expect(petriArcs.post.shortenEnd).toBe(pt(1))
+    expect(petriArcs.preAndPost.shortenStart).toBe(pt(1))
+    expect(petriArcs.preAndPost.shortenEnd).toBe(pt(1))
   })
 
   it('names both ends, so spreading one replaces an existing tip', () => {

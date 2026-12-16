@@ -55,9 +55,11 @@ export interface Shape extends Anchorable {
   contains(p: PointLike): boolean
 
   /**
-   * What is drawn, as SVG path data for a `d` attribute.
+   * What is drawn, as SVG path data for a `d` attribute. `turned` is how
+   * many degrees {@link Rotated} turns that afterwards: a sign that is to
+   * stay upright, such as a minus, is drawn turned back by as much.
    */
-  toSVGPath(): string
+  toSVGPath(turned?: number): string
 
   /**
    * Return a copy translated so that the shape's center is at `center`.

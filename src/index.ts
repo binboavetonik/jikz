@@ -2,7 +2,7 @@
 export { Point, point, polar, origin } from './core/Point'
 export { JikzError, warn, setWarningHandler } from './core/errors'
 export type { JikzErrorCode, WarningHandler } from './core/errors'
-export { cm, mm, inch, pt, bp, length, PX_PER_CM, PX_PER_MM, PX_PER_INCH, PX_PER_PT, PX_PER_BP } from './core/units'
+export { cm, mm, inch, pt, bp, em, ex, length, PX_PER_CM, PX_PER_MM, PX_PER_INCH, PX_PER_PT, PX_PER_BP } from './core/units'
 export { color, mix, parseColor, toHex, defineColor, xcolor } from './core/color'
 export type { RGB } from './core/color'
 export { Transform, transform, fromMatrix } from './core/Transform'

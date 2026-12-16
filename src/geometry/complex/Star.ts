@@ -44,7 +44,7 @@ const read = ({ points = 5, pointRatio = 1.5 }: StarOptions) => ({
 })
 
 /** The circle round the text fits between the notches. */
-export const fitStar = fitCircle<StarOptions>(0, (o) => starReach(read(o).points, read(o).ratio))
+export const fitStar = fitCircle<StarOptions>(undefined, (o) => starReach(read(o).points, read(o).ratio))
 
 /**
  * A star, one point up. Its size is that of the circle through its

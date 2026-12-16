@@ -6,9 +6,10 @@ export default function render(container: HTMLElement) {
   const sym = { stroke: '#0f172a', strokeWidth: 1.6 }
 
   // Typed builders place every symbol — no shape-name strings to
-  // memorize or mistype. Source and capacitor rotate 90° for vertical
-  // branches; grounds are placed BY their 'in' terminal (at + anchor).
-  pic.node('V1', { ...circuit.voltageSource({ at: point(60, 120), rotate: 90 }), style: sym })
+  // memorize or mistype. Source and capacitor turn 90° for vertical
+  // branches, the source upward: its + is at 'out'. Grounds are placed
+  // BY their 'in' terminal (at + anchor).
+  pic.node('V1', { ...circuit.voltageSource({ at: point(60, 120), rotate: -90 }), style: sym })
   pic.node('R1', { ...circuit.resistor({ at: point(140, 60) }), style: sym })
   pic.node('C1', { ...circuit.capacitor({ at: point(220, 120), rotate: 90 }), style: sym })
   pic.node('G1', { ...circuit.ground({ at: point(60, 180), anchor: 'in' }), style: sym })
@@ -18,9 +19,9 @@ export default function render(container: HTMLElement) {
   // hand-computed coordinates except the two rail corners. A typo'd
   // port throws AnchorError listing the valid names; the op-amp card
   // shows the fully-typed (string-free) alternative.
-  wire(pic, ['V1.in', point(60, 60), 'R1.in'])
+  wire(pic, ['V1.out', point(60, 60), 'R1.in'])
   wire(pic, ['R1.out', point(220, 60), 'C1.in'])
-  wire(pic, ['V1.out', point(60, 180)])
+  wire(pic, ['V1.in', point(60, 180)])
   wire(pic, ['C1.out', point(220, 180)])
   wire(pic, [point(60, 180), point(220, 180)])
 
