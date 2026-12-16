@@ -4,6 +4,11 @@
 
 ### Upgrading to 0.11
 
+Most of this is done by a script, to run while 0.10 is still installed:
+[how to upgrade](https://binboavetonik.github.io/jikz/upgrading).
+
+<!-- #region upgrade -->
+
 **Imports first.** Every name now has one place it is imported from.
 TypeScript names each import that has to change, and most need only the
 other path:
@@ -139,11 +144,11 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 | `shape: 'callout'`, `callout()`'s `type` | `'rectangle callout'` |
 | a callout's `width` and `height` included the pointer | they are the bubble's, and the pointer sticks out |
 | `pointerPosition`, `pointerOffset`, `pointerDistance` on callouts; the cloud callout's pointed to the upper left | `pointer` (what it points at), or `pointerAngle` and `pointerLength`, 20 and for the cloud 30; the cloud's points to the lower left |
-| `direction` on `isosceles triangle` and the arrows, `rotation` on `semicircle`, `star` and `regular polygon` | `borderRotate`, degrees clockwise: `direction: 'east'` on a triangle is 90, `direction: 'south'` on an arrow 90, `direction: 'vertical'` on a double arrow 90 |
+| `direction` on `isosceles triangle` and the arrows, `rotation` on `semicircle`, `star` and `regular polygon` | `borderRotate`, degrees clockwise: `direction: 'right'` on a triangle is 90, `direction: 'south'` on an arrow 90, `direction: 'vertical'` on a double arrow 90 |
 | `trapezium`: `topIndent`, `bottomIndent` | `leftAngle`, `rightAngle`, 60 each |
 | `star`: `innerRatio` 0.4; `starburst`: `innerRadiusRatio` 0.5 | `pointRatio` 1.5, points to notches: `innerRatio: 0.4` is `pointRatio: 2.5`, `innerRadiusRatio: 0.5` is 2 |
 | corners, points and puffs were numbered clockwise, a hexagon stood on a corner | counter-clockwise from the top, and a hexagon lies on a side: `borderRotate: 30` stands it up |
-| a star's anchor `tip 1`, a starburst's `point 1`, a double arrow's `tip1` and `tip2` (left and right), a dart's `tail indent`, a sector's `apex` and `arc mid`, a kite's `top`, … | `outer point 1` for both, `tip 2` and `tip 1`, `tail center`, `sector center`, `arc center`, `upper vertex`, …: see the [shape reference](docs/reference/shapes.md) |
+| a star's anchor `tip 1`, a starburst's `point 1`, a double arrow's `tip1` and `tip2` (left and right), a dart's `tail indent`, a sector's `apex` and `arc mid`, a kite's `top`, … | `outer point 1` for both, `tip 2` and `tip 1`, `tail center`, `sector center`, `arc center`, `upper vertex`, …: see the [shape reference](https://binboavetonik.github.io/jikz/reference/shapes) |
 | `signal` pointed both ways: `from: 'west'` was a point too | `from` is the side with a notch, default none; `to: ['east', 'west']` points both ways |
 | `tape` bent one side in: `bendPosition` | it waves: `bendTop`, `bendBottom`, `bendHeight` |
 | `rounded rectangle` had a `cornerRadius` of 8 | its ends are round unless given one; for a rectangle with rounded corners use the style `roundedCorners` |
@@ -198,15 +203,21 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 | `NaN` in a coordinate drew nothing | `toSVG()` and `mount()` throw, naming the element and attribute |
 | `mount()` replaced a `width` or `viewBox` set on `SVGBuilder`'s root, where `toSVG()` kept it | both keep it |
 
+<!-- #endregion upgrade -->
+
 ### Changed
 
 - **The package has an entry for each job**: `/shapes`, `/decorations`,
   `/svg` and `/panzoom` are new next to `/layout`, `/styles` and the
-  extensions. The main one went from 589 names to 326, those a drawing
+  extensions. The main one went from 589 names to 334, those a drawing
   needs, and no name is in two of them.
 - **`main` and `require('@ozan.e/jikz')` are the CommonJS modules**, not
   the one-file build for `<script>` tags, which is
   `dist/jikz.umd.cjs` as before and what unpkg and jsDelivr serve.
+- **A script for the upgrade**, `scripts/codemod-0.11.mjs`: it moves the
+  imports, renames by type, turns every `in`, makes options of arguments
+  by position, and lists the places to look at. See
+  [Upgrading to 0.11](https://binboavetonik.github.io/jikz/upgrading).
 - **What a version promises is written down** in
   [What you can count on](docs/concepts/stability.md): the API, the
   drawings, which interfaces you may implement, what is experimental, and
