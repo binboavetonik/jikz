@@ -213,6 +213,39 @@ describe('hitTest', () => {
     expect(hit.samples[0]!.distance).toBeCloseTo(Math.hypot(2, 1), 6)
   })
 
+  it('leaves out what a series does not have there', () => {
+    const at = (frame: ReturnType<typeof frame10>, x: number) =>
+      frame.hitTest(point(frame.x(x), 150))!.samples.map((s) => `${s.seriesId}:${s.x}`)
+    const frame = frame10(picture())
+    frame.line([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((x) => [x, x] as const), { id: 'all' })
+    frame.line([[0, 1], [4, 1]], { id: 'early' })
+    frame.line([[2, 2], [3, 2], [NaN, NaN], [7, 2], [8, 2]], { id: 'gap' })
+    frame.scatter([[5, 5]], { id: 'dot' })
+    expect(at(frame, 9)).toEqual(['all:9']) // 'early' ended at 4, and used to be in with that
+    expect(at(frame, 1)).toEqual(['all:1', 'early:0']) // a line that goes past it, by its nearer sample
+    expect(at(frame, 5)).toEqual(['all:5', 'dot:5'])
+    expect(at(frame, 3)).toEqual(['all:3', 'early:4', 'gap:3'])
+    expect(at(frame, 8)).toEqual(['all:8', 'gap:8'])
+  })
+
+  it('keeps series together that are sampled at slightly other times', () => {
+    const frame = frame10(picture())
+    frame.line([1, 2, 3, 4, 5].map((x) => [x, x] as const), { id: 'a' })
+    frame.line([0.8, 1.8, 2.8, 3.8, 4.8].map((x) => [x, x] as const), { id: 'b' })
+    for (const x of [0.8, 3, 5]) expect(frame.hitTest(point(frame.x(x), 150))!.samples).toHaveLength(2)
+  })
+
+  it('takes the columns of one group, and no neighbour for one that is missing', () => {
+    const pic = picture()
+    const frame = axes(pic, { at: point(0, 100), width: 300, height: 100, x: { categories: ['p', 'q', 'r'] }, y: { domain: [0, 10] } })
+    frame.bars([['p', 1], ['q', 2], ['r', 3]], { id: 'a', group: { index: 0, count: 3 } })
+    frame.bars([['p', 4], ['r', 6]], { id: 'b', group: { index: 1, count: 3 } })
+    frame.bars([['p', 7], ['q', 8], ['r', 9]], { id: 'c', group: { index: 2, count: 3 } })
+    const hit = (x: number) => frame.hitTest(point(x, 50))!.samples.map((s) => `${s.seriesId}${s.y}`)
+    expect(hit(frame.seriesById('a')!.points[1]!.x)).toEqual(['a2', 'c8'])
+    expect(hit(frame.seriesById('c')!.points[0]!.x)).toEqual(['a1', 'b4', 'c7'])
+  })
+
   it('respects maxDistance, ids, and the plot area', () => {
     const frame = build()
     const p = point(frame.x(4.4), 150)

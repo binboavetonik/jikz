@@ -227,6 +227,7 @@ export class Picture<S extends ShapeSet = {}> extends ItemContainer<S> {
 
   constructor(options: PictureOptions<S> = {}) {
     super(new Registry(options))
+    this.registry.root = this
     this.options = options
     const frame = Frame.of(options)
     const moved = composeTransform(options.transform, options.scale)

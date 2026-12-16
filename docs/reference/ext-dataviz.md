@@ -168,7 +168,9 @@ jikz-series-<id>"` and `data-series="<id>"`; per-point elements (marks,
 bars) add `data-index`. That is the hook for CSS (`.jikz-series-measured
 { opacity: .3 }`) and for the interaction layer — highlight, hide, or
 find a series without re-deriving anything from the SVG. `chart()`
-takes the same `id` per series spec.
+takes the same `id` per series spec. They also carry `data-chart`, the
+chart's number in its picture (`frame.id`, from `'1'`): two charts in
+one picture may both have a `series-0`.
 
 The scales map **both ways**. `frame.xScale`/`yScale` are `Scale`
 objects — `kind`, `domain`, `range`, `map(v)`, `invert(px)`,
@@ -180,7 +182,7 @@ rectangle including the axis decorations. `frame.hitTest(p, options)`
 is what a tooltip asks: the samples nearest a picture point.
 
 ```ts
-const hit = frame.hitTest(cursor)                       // per-series nearest x
+const hit = frame.hitTest(cursor)                       // all series, at the nearest x
 const one = frame.hitTest(cursor, { mode: 'nearest', maxDistance: 12 })
 hit?.samples   // [{ seriesId, index, x, y, at, distance }]
 hit?.at        // where a crosshair snaps (the nearest sample overall)
@@ -188,11 +190,18 @@ hit?.at        // where a crosshair snaps (the nearest sample overall)
 
 | HitTestOptions | meaning |
 |---|---|
-| `mode: 'x'` (default) | each series' sample nearest in x — line and bar tooltips |
+| `mode: 'x'` (default) | the sample nearest in x, and what the other series have there — line and bar tooltips |
 | `mode: 'y'` | the same along y, for horizontal layouts |
 | `mode: 'nearest'` | the single sample nearest in the plane — scatter plots |
 | `maxDistance` | px beyond which the result is `null` |
 | `ids` | restrict to these series (hidden series stay out) |
+
+`samples` holds what a series has **at that place**: a bar or a mark
+with the same x, and of a line or an area that runs past it the nearer
+sample. A series that has not begun there, has ended, or has a gap is
+not in it, so a tooltip never shows a value from elsewhere. Two lines
+sampled at slightly other times stay together, to half a step beyond
+their ends.
 
 Outside the plot area, or with nothing drawn, `hitTest` returns `null`.
 Everything here is pure — the model is node-tested without a DOM.
@@ -456,7 +465,9 @@ Entries fill a **grid**: one column by default, or `columns: n` /
 column is as wide as its widest label. An entry with an `id` tags its
 swatch and label with `class="jikz-legend-entry jikz-legend-<id>"` and
 `data-series="<id>"`; `chart()` sets it to the series id, so a legend
-row and its series share a handle for hover and toggle.
+row and its series share a handle for hover and toggle. In a picture
+with several charts, `chart: frame` ties a legend to one of them, as
+`chart()` does; one that names none is for all that have the series.
 
 `chart()` places the legend by name — TikZ's `north east inside`,
 `east outside`, `below`:

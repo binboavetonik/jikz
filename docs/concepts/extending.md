@@ -145,6 +145,20 @@ dimension(pic, 'A.south', 'B.south')
 `pic.point()` gives px, and `screen()` says that what it draws is in px.
 `pic.resolve()` gives the coordinates of the picture, to draw as they are.
 
+What such a function has to remember for a whole picture, a count for
+one, goes by its `root`, which is the same for the picture and every
+scope in it:
+
+```ts
+const figures = new WeakMap<object, number>()
+
+export function numbered(pic: ItemContainer, at: PointLike) {
+  const n = (figures.get(pic.root) ?? 0) + 1
+  figures.set(pic.root, n)
+  return pic.text(at, `Figure ${n}`)
+}
+```
+
 ## Another backend
 
 A picture draws through a `PictureRenderer`, and `SVGRenderer` is one.

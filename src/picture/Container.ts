@@ -14,6 +14,7 @@ import {
 } from '../node/Node'
 import { Edge, type EdgeOptions } from '../node/Edge'
 import { Pen, type PenOptions } from './Pen'
+import type { Picture } from './Picture'
 import { pointMarkerRadius } from '../render/Renderer'
 import type { Bounds, Renderable, RenderOptions } from '../render/Renderer'
 import { mergeStyles, styleList } from '../render/StyleMapper'
@@ -492,6 +493,14 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
       )
     }
     return kind
+  }
+
+  /**
+   * The picture this is part of; a picture is its own. What an extension
+   * keeps for a whole picture, it keeps by this: `new WeakMap<Picture, …>()`.
+   */
+  get root(): Picture<S> {
+    return this.registry.root as Picture<S>
   }
 
   /**

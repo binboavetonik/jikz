@@ -752,10 +752,10 @@ export interface ReferenceDotOptions {
 /** How {@link ChartFrame.hitTest} picks samples. */
 export interface HitTestOptions {
   /**
-   * `'x'` (default): the sample nearest in x, per series — the
-   * tooltip convention for line and bar charts. `'y'`: the same along
-   * y, for horizontal layouts. `'nearest'`: the single sample nearest
-   * in the plane, for scatter plots.
+   * `'x'` (default): the sample nearest in x, and those of the other
+   * series there — the tooltip convention for line and bar charts.
+   * `'y'`: the same along y, for horizontal layouts. `'nearest'`: the
+   * single sample nearest in the plane, for scatter plots.
    */
   mode?: 'x' | 'y' | 'nearest'
   /**
@@ -782,14 +782,20 @@ export interface HitSample {
   distance: number
 }
 
-/** What {@link ChartFrame.hitTest} returns for a probe inside the plot area. */
+/** What {@link ChartFrame.hitTest} returns for a point inside the plot area. */
 export interface HitResult {
   /** Data coordinates of the anchor — the nearest sample overall. */
   x: number
   y: number
   /** The anchor in picture coordinates (where a crosshair snaps). */
   at: Point
-  /** One sample per series in mode `'x'`/`'y'`; exactly one in `'nearest'`. */
+  /**
+   * In mode `'x'` and `'y'`, the anchor and what the other series have
+   * there: a bar or a mark at the same place, and of a line or an area
+   * that goes past it the nearer sample. A series that has not begun
+   * there, has ended, or has a gap is not in it. In `'nearest'`, the
+   * anchor alone.
+   */
   samples: HitSample[]
 }
 
@@ -821,6 +827,8 @@ export interface ChartFrameInit {
   labelContainer?: ItemContainer<any>
   /** Class of the empty group `axes()` leaves for the interaction overlay. */
   overlayClass?: string
+  /** What its elements carry as `data-chart`; `axes()` counts the charts of a picture. */
+  id?: string
   /** Whether the frame's container is clipped to the plot area (`clip: true`). */
   clipped?: boolean
   /** The resolved theme (default: light). */
@@ -848,7 +856,7 @@ function joinClass(a: string, b: string | undefined): string {
   return b ? `${a} ${b}` : a
 }
 
-/** Nearest index in `order` (indices sorted by `key`) to `target`. */
+/** Where in `order` (indices sorted by `key`) the nearest to `target` is. */
 function nearestSorted(
   order: readonly number[],
   key: (i: number) => number,
@@ -861,10 +869,7 @@ function nearestSorted(
     if (key(order[mid]!) < target) lo = mid + 1
     else hi = mid
   }
-  const here = order[lo]!
-  if (lo === 0) return here
-  const before = order[lo - 1]!
-  return Math.abs(key(before) - target) <= Math.abs(key(here) - target) ? before : here
+  return lo > 0 && Math.abs(key(order[lo - 1]!) - target) <= Math.abs(key(order[lo]!) - target) ? lo - 1 : lo
 }
 
 /**
@@ -933,6 +938,12 @@ export class ChartFrame {
    * outside any clip. Empty when the frame was built without one.
    */
   readonly overlayClass: string
+  /**
+   * Which chart of its picture this is, from `'1'`: what its elements
+   * carry as `data-chart`, so that two charts in one picture may both
+   * have a `series-0`. Empty when the frame was built without one.
+   */
+  readonly id: string
 
   /**
    * The theme the frame was built with — what its builders, the
@@ -957,7 +968,7 @@ export class ChartFrame {
    * them, or on a clipped frame those on the plot area — sorted by
    * picture x, and by picture y.
    */
-  private readonly orders = new Map<string, { byX: number[]; byY: number[] }>()
+  private readonly orders = new Map<string, { byX: number[]; byY: number[]; afterGap: Set<number> }>()
   /** Per stack name, per x: the running positive and negative totals. */
   private readonly stacks = new Map<string, Map<number, { pos: number; neg: number }>>()
 
@@ -971,6 +982,7 @@ export class ChartFrame {
     this.yScale = init.yScale
     this.labels = init.labelContainer ?? pic
     this.overlayClass = init.overlayClass ?? ''
+    this.id = init.id ?? ''
     this.clipped = init.clipped ?? false
     this.theme = init.theme ?? lightTheme
     this.xTicks = init.xTicks
@@ -1067,7 +1079,13 @@ export class ChartFrame {
     if (this.orders.has(id)) {
       throw new JikzError('invalid-argument', `ChartFrame: duplicate series id "${id}".`)
     }
-    const data = raw.filter(isFiniteSample)
+    const data: DataSeries[number][] = []
+    const afterGap = new Set<number>()
+    raw.forEach((sample, i) => {
+      if (!isFiniteSample(sample)) return
+      if (i > 0 && !isFiniteSample(raw[i - 1]!)) afterGap.add(data.length)
+      data.push(sample)
+    })
     const pts = points ?? data.map(([xv, yv]) => this.point(xv, yv))
     const safe = id.replace(/[^A-Za-z0-9_-]/g, '-')
     const className = `jikz-series jikz-series-${safe}`
@@ -1129,9 +1147,15 @@ export class ChartFrame {
     this.orders.set(id, {
       byX: [...indices].sort((a, b) => pts[a]!.x - pts[b]!.x),
       byY: [...indices].sort((a, b) => pts[a]!.y - pts[b]!.y),
+      afterGap,
     })
     this.registry.push(record)
-    return { record, tag: { className, attributes: { 'data-series': id } } }
+    return { record, tag: { className, attributes: this.seriesAttributes(id) } }
+  }
+
+  /** What says in the SVG which series of which chart an element is of. */
+  private seriesAttributes(id: string): Record<string, string> {
+    return { ...(this.id && { 'data-chart': this.id }), 'data-series': id }
   }
 
   /** Merge the series tag over a caller's own class and attributes. */
@@ -1699,7 +1723,7 @@ export class ChartFrame {
     const tag: SeriesTag = seriesId
       ? {
           className: joinClass('jikz-error-bar', this.seriesById(seriesId)?.className),
-          attributes: { 'data-series': seriesId },
+          attributes: this.seriesAttributes(seriesId),
         }
       : { className: 'jikz-error-bar' }
     data.forEach((sample, i) => {
@@ -1865,12 +1889,14 @@ export class ChartFrame {
 
   /**
    * The samples nearest a picture point — what a tooltip shows and
-   * where a crosshair snaps. Returns null when the probe is outside
-   * the plot area, no series has samples, or the nearest sample is
-   * further than `maxDistance`.
+   * where a crosshair snaps. The nearest of all is the anchor; the
+   * others are what the other series have at its place, see
+   * {@link HitResult.samples}. Returns null when the point is outside
+   * the plot area, no series has samples, or the anchor is further than
+   * `maxDistance`.
    *
    * ```ts
-   * const hit = frame.hitTest(cursor)              // per-series nearest x
+   * const hit = frame.hitTest(cursor)              // all series, at the nearest x
    * const one = frame.hitTest(cursor, { mode: 'nearest', maxDistance: 12 })
    * ```
    */
@@ -1899,25 +1925,63 @@ export class ChartFrame {
       return { x: best.x, y: best.y, at: best.at, samples: [best] }
     }
 
-    const component = mode === 'x' ? 0 : 1
-    const probe = mode === 'x' ? p.x : p.y
-    const samples: HitSample[] = []
-    for (const s of series) {
-      const order = this.orders.get(s.id)!
+    const axis = mode === 'x' ? 'x' : 'y'
+    let anchor: { of: SeriesRecord; index: number; distance: number } | undefined
+    for (const of of series) {
+      const order = this.orders.get(of.id)![mode === 'x' ? 'byX' : 'byY']
       // No sample to hit: an empty series, or on a clipped frame one
       // whose samples all lie off the plot.
-      if (order.byX.length === 0) continue
-      const key = (i: number): number =>
-        component === 0 ? s.points[i]!.x : s.points[i]!.y
-      const index = nearestSorted(component === 0 ? order.byX : order.byY, key, probe)
-      samples.push(sampleAt(s, index, Math.abs(key(index) - probe)))
+      if (order.length === 0) continue
+      const key = (i: number): number => of.points[i]![axis]
+      const index = order[nearestSorted(order, key, p[axis])]!
+      const distance = Math.abs(key(index) - p[axis])
+      if (!anchor || distance < anchor.distance) anchor = { of, index, distance }
     }
-    if (samples.length === 0) return null
-    const anchor = samples.reduce((a, b) => (b.distance < a.distance ? b : a))
-    if (anchor.distance > maxDistance) return null
-    return { x: anchor.x, y: anchor.y, at: anchor.at, samples }
+    if (!anchor || anchor.distance > maxDistance) return null
+    const samples: HitSample[] = []
+    for (const s of series) {
+      const index = s === anchor.of ? anchor.index : this.sampleBeside(s, anchor.of, anchor.index, axis, p[axis])
+      if (index !== undefined) samples.push(sampleAt(s, index, Math.abs(s.points[index]![axis] - p[axis])))
+    }
+    const { index, of } = anchor
+    return { x: of.data[index]![0], y: of.data[index]![1], at: of.points[index]!, samples }
+  }
+
+  /** The sample `s` has where `other` has its sample `i`, along an axis. */
+  private sampleBeside(s: SeriesRecord, other: SeriesRecord, i: number, axis: 'x' | 'y', pointer: number): number | undefined {
+    const { byX, byY, afterGap } = this.orders.get(s.id)!
+    const order = axis === 'x' ? byX : byY
+    if (order.length === 0) return undefined
+    const key = (j: number): number => s.points[j]![axis]
+    const at = other.points[i]![axis]
+    // Of two equally near, the one on the pointer's side.
+    const place = nearestSorted(order, key, at + (pointer - at) * 1e-6)
+    const index = order[place]!
+    // By x first: the columns of a group have the same, and stand side by side.
+    const x = other.data[i]![0]
+    const same = axis === 'x' && [place, place - 1, place + 1].find((k) => s.data[order[k] ?? -1]?.[0] === x)
+    if (typeof same === 'number') return order[same]
+    if (Math.abs(key(index) - at) < 0.5) return index
+    if ((s.kind !== 'line' && s.kind !== 'area') || this[`${axis}Scale`].categories) return undefined
+    // A line is there if it runs on past the place; or by half a step
+    // more, so that series sampled at slightly other times end together.
+    const next = order[place + (key(index) < at ? 1 : -1)]
+    if (next !== undefined && !(Math.abs(next - index) === 1 && afterGap.has(Math.max(next, index)))) return index
+    const step = Math.min(this.stepAt(s, index, axis), this.stepAt(other, i, axis))
+    return Number.isFinite(step) && Math.abs(key(index) - at) <= step / 2 ? index : undefined
+  }
+
+  /** How far a sample is from the nearer of its neighbours along an axis. */
+  private stepAt(s: SeriesRecord, i: number, axis: 'x' | 'y'): number {
+    const order = this.orders.get(s.id)![axis === 'x' ? 'byX' : 'byY']
+    const at = s.points[i]![axis]
+    const place = nearestSorted(order, (j) => s.points[j]![axis], at)
+    return Math.min(...[order[place - 1], order[place + 1]].map((j) => (j === undefined ? Infinity : Math.abs(s.points[j]![axis] - at))))
   }
 }
+
+/** How many charts a picture has. */
+const charts = new WeakMap<object, number>()
 
 /** The scale for one axis: a band over its categories, else linear. */
 function scaleFor(
@@ -2165,11 +2229,13 @@ export function axes<S extends ShapeSet>(
       target = scope
     })
   }
-  // The interaction overlay: an empty group named by the plot area's
-  // corner, so several frames in one picture stay apart. Items paint
-  // in insertion order, so it precedes the series here; `attachChart`
-  // moves it to the end of the DOM so crosshair and dots sit on top.
-  const overlayClass = `jikz-chart-overlay-${Math.round(x0)}-${Math.round(yTop)}`
+  // The interaction overlay: an empty group with the chart's number in
+  // the picture, so several stay apart. Items paint in insertion order,
+  // so it precedes the series here; `attachChart` moves it to the end of
+  // the DOM so crosshair and dots sit on top.
+  const id = String((charts.get(pic.root) ?? 0) + 1)
+  charts.set(pic.root, Number(id))
+  const overlayClass = `jikz-chart-overlay-${id}`
   pic.scope({ className: `jikz-chart-overlay ${overlayClass}` }, () => {})
 
   return new ChartFrame(target, {
@@ -2183,6 +2249,7 @@ export function axes<S extends ShapeSet>(
     margins,
     labelContainer: pic,
     overlayClass,
+    id,
     clipped: clip,
     theme,
     styleSheet: styleSheet === undefined ? undefined : styleSheet && resolveStyleSheet(styleSheet),

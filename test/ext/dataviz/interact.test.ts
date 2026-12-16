@@ -5,8 +5,10 @@
  * toggles and highlight, and the view's zoom, brush, update and
  * responsive loop. jsdom has no layout, so the svg's box is stubbed.
  */
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { point } from '../../../src/core/Point'
+import { Transform } from '../../../src/core/Transform'
+import { legend } from '../../../src/ext/dataviz/legend'
 import { picture } from '../../../src/picture/Picture'
 import { chart, chartDomains, type ChartOptions } from '../../../src/ext/dataviz/chart'
 import {
@@ -369,7 +371,110 @@ describe('cursor', () => {
   })
 })
 
+describe('several charts in one picture', () => {
+  const two = (draw: (pic: ReturnType<typeof picture>) => void = () => {}) => {
+    const pic = picture()
+    const spec: ChartOptions = { ...SPEC, series: [{ data: [[0, 0], [10, 10]], label: 's' }] }
+    // The second is moved by its scope, so its corner is at the same numbers.
+    const frames = [chart(pic, spec)]
+    pic.scope({ canvas: Transform.translation(200, 0) }, (s) => frames.push(chart(s, spec)))
+    draw(pic)
+    const svg = pic.mount(document.body, { width: 400, height: 220 })
+    const controllers = frames.map((f) => attachChart(svg, f, { tooltip: false }))
+    const lines = [...svg.querySelectorAll('path.jikz-series')]
+    const shown = () => lines.map((l) => !l.hasAttribute('display'))
+    return { svg, frames, controllers, shown }
+  }
+
+  it('each hides and dims its own series, whose ids may be the same', () => {
+    const { svg, frames, controllers, shown } = two()
+    expect(frames.map((f) => [f.id, f.series[0]!.id])).toEqual([['1', 'series-0'], ['2', 'series-0']])
+    controllers[1]!.setVisible('series-0', false)
+    expect(shown()).toEqual([true, false])
+    controllers[1]!.setVisible('series-0', true)
+    svg.querySelector('.jikz-legend-entry[data-chart="1"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(shown()).toEqual([false, true])
+    expect(controllers.map((c) => [...c.hidden])).toEqual([['series-0'], []])
+  })
+
+  it('each has an overlay of its own', () => {
+    const { controllers } = two()
+    expect(controllers[0]!.overlay).not.toBe(controllers[1]!.overlay)
+    controllers[0]!.destroy()
+    expect(controllers[1]!.overlay.childElementCount).toBeGreaterThan(0)
+  })
+
+  it('a legend that names no chart is for all of them', () => {
+    const { svg, shown } = two((pic) => {
+      legend(pic, { at: point(0, 0), entries: [{ id: 'series-0', label: 'both' }] })
+    })
+    svg.querySelector('.jikz-legend-entry:not([data-chart])')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(shown()).toEqual([false, false])
+  })
+})
+
 describe('chartView', () => {
+  it('keeps what the legend has hidden over a render, and says so', () => {
+    const container = document.body.appendChild(document.createElement('div'))
+    const view = chartView(container, SPEC)
+    view.svg.querySelector('.jikz-legend-entry[data-series="up"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect([...view.hidden]).toEqual(['up'])
+    view.update({ ...SPEC })
+    expect([...view.hidden]).toEqual(['up'])
+    expect(view.svg.querySelector('path.jikz-series-up')!.getAttribute('display')).toBe('none')
+    view.setVisible('up', true)
+    view.render()
+    expect([...view.hidden]).toEqual([])
+    view.destroy()
+  })
+
+  it('a live brush goes on through the renders it causes', () => {
+    const container = document.body.appendChild(document.createElement('div'))
+    const box = () => {
+      view.svg.getBoundingClientRect = () => {
+        const { width, height } = viewBoxOf(view.svg)
+        return { left: 0, top: 0, width, height, right: width, bottom: height, x: 0, y: 0, toJSON: () => ({}) }
+      }
+    }
+    const view = chartView(container, SPEC, { brush: { live: true }, fit: false })
+    box()
+    const fire = (on: EventTarget, type: string, x: number) =>
+      on.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: 0, bubbles: true }))
+    fire(view.svg.querySelector('[data-brush="e"]')!, 'pointerdown', 150)
+    fire(document, 'pointermove', 130)
+    box()
+    expect(view.domain).toEqual([0, 8])
+    fire(document, 'pointermove', 100)
+    box()
+    expect(view.domain![1]).toBeCloseTo(5, 6)
+    fire(document, 'pointerup', 90)
+    box()
+    expect(view.domain![1]).toBeCloseTo(4, 6)
+    fire(document, 'pointermove', 60)
+    expect(view.domain![1]).toBeCloseTo(4, 6)
+    view.destroy()
+  })
+
+  it('is gone for good once destroyed, a resize under way or not', () => {
+    const container = document.body.appendChild(document.createElement('div'))
+    let resized = () => {}
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { resized = callback }
+      observe() {}
+      disconnect() {}
+    })
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f))
+    const view = chartView(container, SPEC, { responsive: true })
+    Object.defineProperty(container, 'clientWidth', { value: 300, configurable: true })
+    resized()
+    view.destroy()
+    for (const f of frames) f(0)
+    view.update(SPEC)
+    expect(container.childElementCount).toBe(0)
+    vi.unstubAllGlobals()
+  })
+
   it('renders, zooms by domain, resets, and keeps hidden series across renders', () => {
     const container = document.createElement('div')
     document.body.appendChild(container)

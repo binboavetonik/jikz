@@ -443,6 +443,7 @@ function isShapeKind(value: unknown): value is ShapeKind<ShapeOptions>;
 function isTextAnchor(spec: AnchorSpec): spec is TextAnchor;
 function isTextPath(obj: unknown): obj is TextPath;
 class ItemContainer<S extends ShapeSet = {}>
+  get root(): Picture<S>
   abstract readonly frame: Frame
   point(p: PointLike | string): Point
   point(x: number, y: number): Point
@@ -2349,6 +2350,7 @@ class ChartFrame
   readonly outerArea: [ number, number, number, number ]
   readonly styleSheet: StyleSheet | null
   readonly overlayClass: string
+  readonly id: string
   readonly theme: ChartTheme
   readonly clipped: boolean
   constructor(private readonly pic: ItemContainer<any>, init: ChartFrameInit)
@@ -2384,6 +2386,7 @@ interface ChartFrameInit
   margins?: { left: number; top: number; right: number; bottom: number; }
   labelContainer?: ItemContainer<any>
   overlayClass?: string
+  id?: string
   clipped?: boolean
   theme?: ChartTheme
 interface ChartInteractionOptions
@@ -2584,6 +2587,7 @@ interface LegendEntry
   mark?: PlotMark
 type LegendFillOrder = 'downThenRight' | 'rightThenDown'
 interface LegendOptions
+  chart?: ChartFrame
   at: PointLike
   entries: readonly LegendEntry[]
   columns?: number

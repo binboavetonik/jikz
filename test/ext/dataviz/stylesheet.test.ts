@@ -140,10 +140,10 @@ describe('style sheets', () => {
       legend: true,
     })
     const svg = pic.toSVG({ width: 200, height: 220 })
-    expect(svg).toMatch(/class="jikz-legend-entry jikz-legend-series-0" data-series="series-0"[^>]*stroke="#2a78d6"/)
-    expect(svg).toMatch(/class="jikz-legend-entry jikz-legend-bars" data-series="bars" fill="#eb6834"/)
+    expect(svg).toMatch(/class="jikz-legend-entry jikz-legend-series-0" data-chart="1" data-series="series-0"[^>]*stroke="#2a78d6"/)
+    expect(svg).toMatch(/class="jikz-legend-entry jikz-legend-bars" data-chart="1" data-series="bars" fill="#eb6834"/)
     // The label text is tagged too.
-    expect(svg).toMatch(/<text class="jikz-legend-entry jikz-legend-bars" data-series="bars"[^>]*>b</)
+    expect(svg).toMatch(/<text class="jikz-legend-entry jikz-legend-bars" data-chart="1" data-series="bars"[^>]*>b</)
   })
 
   it('axes take recessive strokes and slate ink, overridable', () => {

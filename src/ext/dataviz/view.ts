@@ -102,6 +102,7 @@ export interface ChartView {
   setVisible(id: string, visible: boolean): void
   /** Re-render as is. */
   render(): void
+  /** Take the chart and its listeners away, for good: nothing renders after it. */
   destroy(): void
 }
 
@@ -254,6 +255,11 @@ export function chartView(
   let cursor: DataValue | null = interaction.cursor ?? null
   let fullDirty = true
   let pendingFrame: number | null = null
+  // The drags at hand. Data values, as the chart may be drawn anew
+  // under them: by a live brush, an update, a resize.
+  let zoomFrom: number | null = null
+  let brushDrag: { part: 'window' | 'w' | 'e'; from: number; d0: number; d1: number } | null = null
+  let destroyed = false
   // A drag (zoom selection, brush) ends in a click event; it must not
   // reach onClick as if the user had clicked a sample.
   let swallowClick = false
@@ -269,6 +275,12 @@ export function chartView(
     return Math.max(min, available - current.at.x - padding * 2 - 8)
   }
 
+  const keepHidden = (ids: ReadonlySet<string>): void => {
+    const now = [...ids]
+    hidden.clear()
+    for (const id of now) hidden.add(id)
+  }
+
   const clampDomain = (d: readonly [number, number]): readonly [number, number] => {
     const lo = Math.max(fullDomain[0], Math.min(d[0], d[1]))
     const hi = Math.min(fullDomain[1], Math.max(d[0], d[1]))
@@ -276,8 +288,11 @@ export function chartView(
   }
 
   function render(): void {
+    if (destroyed) return
     for (const undo of cleanup) undo()
     cleanup = []
+    // The legend's rows hide series without the view being asked.
+    if (controller) keepHidden(controller.hidden)
     // The pointer has not moved just because the chart re-rendered:
     // the tooltip and crosshair come back where they were.
     const hoverAt = controller?.hoverPoint ?? null
@@ -388,7 +403,6 @@ export function chartView(
     const s = svg
     const f = frame
     const c = controller
-    let startX: number | null = null
     const box = c.overlay.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'rect')
     box.setAttribute('class', 'jikz-zoom-selection')
     box.setAttribute('fill', f.theme.accent)
@@ -401,19 +415,21 @@ export function chartView(
     box.setAttribute('width', '0')
     box.setAttribute('height', '0')
     c.overlay.appendChild(box)
+    const onPlot = (x: number): number => Math.max(px0, Math.min(px1, x))
     const down = (e: MouseEvent): void => {
       const target = e.target as Element | null
       if (target?.getAttribute('data-brush')) return
       const at = c.clientToUser(e.clientX, e.clientY)
       if (!at || !f.contains(at)) return
-      startX = at.x
+      zoomFrom = f.invertX(at.x)
       e.preventDefault()
     }
     const move = (e: MouseEvent): void => {
-      if (startX === null) return
+      if (zoomFrom === null) return
       const at = c.clientToUser(e.clientX, e.clientY)
       if (!at) return
-      const x = Math.max(px0, Math.min(px1, at.x))
+      const x = onPlot(at.x)
+      const startX = onPlot(f.x(zoomFrom))
       box.setAttribute('x', String(Math.min(startX, x)))
       box.setAttribute('y', String(py0))
       box.setAttribute('width', String(Math.abs(x - startX)))
@@ -422,13 +438,13 @@ export function chartView(
       c.hover(null)
     }
     const up = (e: MouseEvent): void => {
-      if (startX === null) return
+      if (zoomFrom === null) return
       const at = c.clientToUser(e.clientX, e.clientY)
-      const from = startX
-      startX = null
+      const from = onPlot(f.x(zoomFrom))
+      zoomFrom = null
       box.setAttribute('display', 'none')
       if (!at) return
-      const x = Math.max(px0, Math.min(px1, at.x))
+      const x = onPlot(at.x)
       if (Math.abs(x - from) < 4) return
       swallowClick = true
       setDomain([f.invertX(Math.min(from, x)), f.invertX(Math.max(from, x))])
@@ -459,7 +475,6 @@ export function chartView(
     const east = s.querySelector('[data-brush="e"]') as SVGRectElement | null
     if (!window || !west || !east) return
     for (const el of [window, west, east]) el.setAttribute('cursor', el === window ? 'grab' : 'ew-resize')
-    let drag: { part: 'window' | 'w' | 'e'; startX: number; d0: number; d1: number } | null = null
     const [d0, d1] = domain ?? fullDomain
     const paintWindow = (a: number, b: number): void => {
       const x0 = bf.x(a)
@@ -470,10 +485,11 @@ export function chartView(
       east.setAttribute('x', String(x1 - BRUSH_HANDLE / 2))
     }
     const domainAt = (e: MouseEvent): readonly [number, number] | null => {
+      const drag = brushDrag
       if (!drag) return null
       const at = c.clientToUser(e.clientX, e.clientY)
       if (!at) return null
-      const dx = bf.invertX(at.x) - bf.invertX(drag.startX)
+      const dx = bf.invertX(at.x) - drag.from
       if (drag.part === 'window') {
         const span = drag.d1 - drag.d0
         let a = drag.d0 + dx
@@ -487,7 +503,7 @@ export function chartView(
       const at = c.clientToUser(e.clientX, e.clientY)
       if (!at) return
       const [a, b] = domain ?? fullDomain
-      drag = { part, startX: at.x, d0: a, d1: b }
+      brushDrag = { part, from: bf.invertX(at.x), d0: a, d1: b }
       e.preventDefault()
       e.stopPropagation()
     }
@@ -499,8 +515,8 @@ export function chartView(
     }
     const up = (e: MouseEvent): void => {
       const next = domainAt(e)
-      if (drag) swallowClick = true
-      drag = null
+      if (brushDrag) swallowClick = true
+      brushDrag = null
       if (!next) return
       const full = next[0] <= fullDomain[0] && next[1] >= fullDomain[1]
       setDomain(full ? null : next)
@@ -551,6 +567,7 @@ export function chartView(
   }
   const onPressCapture = (): void => {
     swallowClick = false
+    zoomFrom = brushDrag = null
   }
   container.addEventListener('click', onClickCapture, true)
   container.addEventListener('pointerdown', onPressCapture, true)
@@ -583,7 +600,9 @@ export function chartView(
     get fullDomain() {
       return fullDomain
     },
-    hidden,
+    get hidden() {
+      return controller?.hidden ?? hidden
+    },
     get cursor() {
       return controller?.cursor ?? null
     },
@@ -607,12 +626,11 @@ export function chartView(
     setDomain,
     resetZoom: () => setDomain(null),
     setVisible(id, visible) {
-      if (visible) hidden.delete(id)
-      else hidden.add(id)
       controller?.setVisible(id, visible)
     },
     render,
     destroy() {
+      destroyed = true
       observer?.disconnect()
       if (pendingFrame !== null && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(pendingFrame)
       container.removeEventListener('click', onClickCapture, true)

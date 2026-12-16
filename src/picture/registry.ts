@@ -25,6 +25,9 @@ export class Registry {
   readonly nodes = new Map<string, { node: Node; transform: Transform | undefined }>()
   readonly coordinates = new Map<string, { at: Point; transform: Transform | undefined }>()
 
+  /** The picture itself, which sets it. */
+  root!: unknown
+
   constructor(readonly options: RegistryOptions) {}
 
   has(name: string): boolean {

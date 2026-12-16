@@ -313,20 +313,24 @@ export function attachChart(
   const scene = overlay.parentElement ?? svg
   scene.appendChild(overlay) // re-appending moves it last
 
-  // ── Element lookup by series id (ids may hold any character, so no selector).
+  // ── Element lookup by chart and series id (ids may hold any character, so no selector).
+  const chartOf = (el: Element): string => el.getAttribute('data-chart') ?? ''
   const byId = new Map<string, Element[]>()
   const elementsOf = (id: string): Element[] => {
     let list = byId.get(id)
     if (!list) {
       list = [...svg.querySelectorAll('[data-series]')].filter(
-        (el) => el.getAttribute('data-series') === id && !el.classList.contains('jikz-legend-entry')
+        (el) => el.getAttribute('data-series') === id && chartOf(el) === frame.id && !el.classList.contains('jikz-legend-entry')
       )
       byId.set(id, list)
     }
     return list
   }
+  // A legend that names no chart is for every one that has the series.
   const legendRows = (id: string): Element[] =>
-    [...svg.querySelectorAll('.jikz-legend-entry')].filter((el) => el.getAttribute('data-series') === id)
+    [...svg.querySelectorAll('.jikz-legend-entry')].filter(
+      (el) => el.getAttribute('data-series') === id && ['', frame.id].includes(chartOf(el))
+    )
 
   // ── Coordinates.
   const clientToUser = (clientX: number, clientY: number): Point | null => {

@@ -27,7 +27,7 @@ import { estimateLabelSize } from '../../text/placeText'
 import { line } from '../../geometry/Line'
 import { rect } from '../../geometry/Rectangle'
 import type { PlotMark } from '../../geometry/PlotMark'
-import { drawMarks } from './frame'
+import { drawMarks, type ChartFrame } from './frame'
 import { resolveTheme, type ChartTheme, type ThemeSpec } from './theme'
 
 /** One legend row: a swatch plus a label. */
@@ -57,6 +57,12 @@ export type LegendFillOrder = 'downThenRight' | 'rightThenDown'
 
 /** Options for {@link legend}. */
 export interface LegendOptions {
+  /**
+   * The chart whose series it is for, where a picture has several:
+   * `attachChart` then lets its rows hide and highlight that chart's
+   * series only. Without one it is for all of them. `chart()` sets it.
+   */
+  chart?: ChartFrame
   /** North west corner of the legend in picture coords. */
   at: PointLike
   /** Rows, top to bottom. */
@@ -215,7 +221,7 @@ export function legend<S extends ShapeSet>(
     const tag = entry.id
       ? {
           className: `jikz-legend-entry jikz-legend-${entry.id.replace(/[^A-Za-z0-9_-]/g, '-')}`,
-          attributes: { 'data-series': entry.id },
+          attributes: { ...(options.chart?.id && { 'data-chart': options.chart.id }), 'data-series': entry.id },
         }
       : {}
 

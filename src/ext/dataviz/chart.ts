@@ -494,7 +494,7 @@ export function chart<S extends ShapeSet>(
       atOpt ?? (place === 'auto' ? freestCorner(frame, size) : placeLegend(frame, place, size))
     // A legend inside the plot area sits on top of the data, so it is
     // framed unless the caller opts out; outside, it is bare.
-    legend(pic, { frame: !outside, theme: frame.theme, ...lo, at, entries })
+    legend(pic, { frame: !outside, theme: frame.theme, ...lo, at, entries, chart: frame })
   }
 
   return frame

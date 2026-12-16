@@ -200,6 +200,8 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 | `DefsManager.ensure(id, build)` | `define(kind, tag, attrs, fill)`, which returns the id it has made |
 | `shade()` without colours went from white to black, the ball was black | gray to white, and a blue ball, as TikZ's; a colour that is missing next to another is gray or white too |
 | `fillPattern: { pattern, scale: 2 }` spread the tiles out fourfold | the tile with all that is on it, twice as large |
+| `frame.hitTest(p)` of a chart gave a sample of every series, however far | what each has at that place: one that has ended, not begun or has a gap there is left out |
+| a chart's overlay had the class `jikz-chart-overlay-50-100`, after its corner | `jikz-chart-overlay-1`, its number in the picture, which its elements carry as `data-chart` |
 | `NaN` in a coordinate drew nothing | `toSVG()` and `mount()` throw, naming the element and attribute |
 | `mount()` replaced a `width` or `viewBox` set on `SVGBuilder`'s root, where `toSVG()` kept it | both keep it |
 
@@ -214,6 +216,8 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 - **`main` and `require('@ozan.e/jikz')` are the CommonJS modules**, not
   the one-file build for `<script>` tags, which is
   `dist/jikz.umd.cjs` as before and what unpkg and jsDelivr serve.
+- `root` of a picture or a scope: the picture it is in. An extension
+  that keeps something for a whole picture can keep it by that.
 - **A script for the upgrade**, `scripts/codemod-0.11.mjs`: it moves the
   imports, renames by type, turns every `in`, makes options of arguments
   by position, and lists the places to look at. See
@@ -459,6 +463,12 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 
 ### Fixed
 
+- **Charts.** A tooltip named values from elsewhere for a series that
+  had ended, or had no bar there. Two charts in one picture hid and
+  dimmed each other's series. A `chartView` showed what its legend had
+  hidden again at the next render, a `live` brush and a zoom stopped
+  when the chart was drawn anew under them, and one destroyed while its
+  container was being resized came back.
 - `pic.draw(line, { label: 'x' })` put the label 10¹⁷ px away when the
   line was level, and the anchors of a box without width or height, other
   than along it, were as far off.
