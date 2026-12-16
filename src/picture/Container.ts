@@ -447,7 +447,7 @@ export type NodeOptionsFor<S extends ShapeSet, K> = Omit<
 
 /**
  * What the builders of the extensions take, `circuit.resistor()` for
- * one: everything {@link ItemContainer.node} does, but for the shape,
+ * one: everything `pic.node()` does, but for the shape,
  * which is what they are there for.
  */
 export type BuilderOptions = Omit<NodeOptions, 'shape' | 'shapeOptions'> &

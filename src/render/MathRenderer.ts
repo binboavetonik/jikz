@@ -394,7 +394,7 @@ let defaultMathRenderer: MathRenderer | undefined
  * builder is exactly that, and so is any SSR host rendering
  * third-party examples.
  *
- * KaTeX is an optional peer, and `toSVG()` is synchronous, so jikz
+ * jikz does not depend on KaTeX, and `toSVG()` is synchronous, so it
  * cannot import it for you: a static import would make it mandatory
  * for everyone, and a dynamic one is async. Hence injection.
  *

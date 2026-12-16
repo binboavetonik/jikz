@@ -12,7 +12,7 @@ describe('fadings', () => {
     expect(FADING_NAMES).toContain('circle with fuzzy edge')
     expect(normalizeFading('west').stops.map((s) => s.opacity)).toEqual([0, 0, 1, 1])
     expect(normalizeFading('fade out')).toMatchObject({ type: 'radial', stops: [{ offset: 0, opacity: 1 }, { offset: 1, opacity: 0 }] })
-    expect(() => normalizeFading('nope' as never)).toThrow(/Unknown fading/)
+    expect(() => normalizeFading('nope' as never)).toThrow(expect.objectContaining({ code: 'unknown-name', message: expect.stringContaining('Unknown fading') }))
   })
 
   /** The area a mask covers, as x, y, width, height. */

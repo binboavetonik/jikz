@@ -228,9 +228,9 @@ Results are plain `Point`s — draw them, label them, compute with them.
 Identical spelling: `'$\\alpha$'`, `'$x^2$'`, and math among text —
 `'time $t$'`, `'CuSO$_4$'` — render through KaTeX. (`{ text: '\\alpha',
 math: true }` is the same without the `$`s; a bare `'\\alpha'` is text.)
-It is an optional
-peer dependency and `toSVG()` is synchronous, so jikz cannot import it
-for you; hand it to the picture:
+jikz does
+not depend on it and `toSVG()` is synchronous, so it cannot import it for
+you; hand it to the picture:
 
 ```ts
 import katex from 'katex'

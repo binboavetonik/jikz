@@ -1,3 +1,4 @@
+import { JikzError } from '../core/errors'
 import { freeze } from '../core/freeze'
 
 /**
@@ -58,7 +59,7 @@ export const FADING_NAMES = /* @__PURE__ */ freeze(Object.keys(NAMED)) as readon
 export function normalizeFading(spec: FadingSpec): NormalizedFading {
   if (typeof spec === 'string') {
     const named = NAMED[spec]
-    if (!named) throw new Error(`Unknown fading "${spec}" (known: ${FADING_NAMES.join(', ')}).`)
+    if (!named) throw new JikzError('unknown-name', `Unknown fading "${spec}" (known: ${FADING_NAMES.join(', ')}).`)
     return named
   }
   return { type: spec.type, angle: spec.type === 'linear' ? (spec.angle ?? 0) : 0, stops: spec.stops }

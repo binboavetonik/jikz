@@ -125,8 +125,8 @@ export interface PictureOptions<S extends ShapeSet = {}> extends FrameOptions {
   shapes?: S
 
   /**
-   * Renders `$...$` labels. KaTeX is an optional peer and `toSVG()` is
-   * synchronous, so jikz cannot import it for you — hand it over:
+   * Renders `$...$` labels. jikz does not depend on KaTeX and `toSVG()`
+   * is synchronous, so it cannot import it for you — hand it over:
    *
    * ```ts
    * import katex from 'katex'

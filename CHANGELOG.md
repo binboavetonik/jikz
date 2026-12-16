@@ -209,6 +209,9 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 
 ### Changed
 
+- **No optional peer dependency on KaTeX**: nothing here imported it, and
+  MathJax, which does the same, was never named. Install the one you hand
+  to `katexAdapter()` or `mathjaxAdapter()`.
 - **The package has an entry for each job**: `/shapes`, `/decorations`,
   `/svg` and `/panzoom` are new next to `/layout`, `/styles` and the
   extensions. The main one went from 589 names to 334, those a drawing
@@ -216,24 +219,6 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 - **`main` and `require('@ozan.e/jikz')` are the CommonJS modules**, not
   the one-file build for `<script>` tags, which is
   `dist/jikz.umd.cjs` as before and what unpkg and jsDelivr serve.
-- `root` of a picture or a scope: the picture it is in. An extension
-  that keeps something for a whole picture can keep it by that.
-- **A script for the upgrade**, `scripts/codemod-0.11.mjs`: it moves the
-  imports, renames by type, turns every `in`, makes options of arguments
-  by position, and lists the places to look at. See
-  [Upgrading to 0.11](https://binboavetonik.github.io/jikz/upgrading).
-- **What a version promises is written down** in
-  [What you can count on](docs/concepts/stability.md): the API, the
-  drawings, which interfaces you may implement, what is experimental, and
-  the oldest Node (18) and TypeScript (5.0), which CI now tries.
-- **`definePalette({ brand: '#2563eb', soft: 'brand!20' })`** gives a
-  `color()` with names of its own. `registerColor()` names a colour for
-  the whole process, so also for the other requests a server answers.
-- **What is registered can be taken back**: `unregisterStyle`,
-  `unregisterColor`, `unregisterArrowTip` and `unregisterDecoration`,
-  which bring back a built-in of that name. `registeredColors()` is new.
-  What holds for the whole process is listed in
-  [Node, SSR & browser](docs/concepts/node-ssr-browser.md#what-holds-for-the-whole-process).
 - **`stroke: 'blue!30'` throws**, and says to write `color('blue!30')`:
   SVG knows no such colour and drew nothing.
 - **A word means one thing.** Shapes, lines, paths and plots answer to
@@ -376,6 +361,24 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 
 ### Added
 
+- **A script for the upgrade**, `scripts/codemod-0.11.mjs`: it moves the
+  imports, renames by type, turns every `in`, makes options of arguments
+  by position, and lists the places to look at. See
+  [Upgrading to 0.11](https://binboavetonik.github.io/jikz/upgrading).
+- **What a version promises is written down** in
+  [What you can count on](docs/concepts/stability.md): the API, the
+  drawings, which interfaces you may implement, what is experimental, and
+  the oldest Node (18) and TypeScript (5.0), which CI now tries.
+- **`definePalette({ brand: '#2563eb', soft: 'brand!20' })`** gives a
+  `color()` with names of its own. `registerColor()` names a colour for
+  the whole process, so also for the other requests a server answers.
+- **What is registered can be taken back**: `unregisterStyle`,
+  `unregisterColor`, `unregisterArrowTip` and `unregisterDecoration`,
+  which bring back a built-in of that name. `registeredColors()` is new.
+  What holds for the whole process is listed in
+  [Node, SSR & browser](docs/concepts/node-ssr-browser.md#what-holds-for-the-whole-process).
+- `root` of a picture or a scope: the picture it is in. An extension
+  that keeps something for a whole picture can keep it by that.
 - A page on [writing an extension](docs/concepts/extending.md): the five
   ways into the library, and the interfaces that are there for it.
 - An angle mark takes arrow tips, rounded corners and double lines:

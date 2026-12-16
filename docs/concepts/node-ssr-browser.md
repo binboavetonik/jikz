@@ -96,13 +96,14 @@ is exactly the bug the default avoids. (Earlier versions picked canvas
 automatically whenever a `document` existed, so SSR and client output
 disagreed by construction.)
 
-## KaTeX (optional peer)
+## Formulas
 
-Any `$...$` text renders through [KaTeX](https://katex.org) inside an
-SVG `foreignObject`:
+jikz depends on no package. A formula `$...$` is set by what you install
+and hand over: [KaTeX](https://katex.org) 0.16 or later, as HTML in an SVG
+`foreignObject`, or MathJax 3, as paths:
 
 ```sh
-npm install katex   # optional
+npm install katex
 ```
 
 ```ts

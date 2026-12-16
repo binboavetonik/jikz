@@ -273,14 +273,6 @@
     "api:check": "vite-node scripts/api-report.ts --check",
     "api:update": "vite-node scripts/api-report.ts --update"
   },
-  "peerDependencies": {
-    "katex": ">=0.16.0"
-  },
-  "peerDependenciesMeta": {
-    "katex": {
-      "optional": true
-    }
-  },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@types/jsdom": "^30.0.0",
