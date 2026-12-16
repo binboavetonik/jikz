@@ -33,7 +33,7 @@ Useful scripts:
 CI (`.github/workflows/ci.yml`) runs lint, build, test, `check:pkg`, the
 dist smoke test and the docs build on Node 24, and build + smoke test on
 Node 18 (the `engines` floor — jsdom, which the vitest suite needs, does
-not run there).
+not run there) with TypeScript 5.0, the oldest the declarations are for.
 
 ## Layout
 
@@ -145,37 +145,53 @@ the README on the package page and resolves relative links against the
 package `homepage`, which turns `docs/…` and `examples/` into dead
 links there.
 
-## Deprecation and versioning
+## Versions and what they promise
 
-jikz follows semver from 1.0. Public API is what the root entry and
-the subpaths in `package.json`'s `exports` export, as recorded in
-`api-report/jikz.api.md` (`npm run api:check` diffs it in CI; `npm run
-api:update` accepts a change on purpose). A new name goes into one
-entry, the one its user would look in: `api:check` fails on a name that
-two of them export, and on a type that a signature mentions and no entry
-exports. What has to be public for another module's sake and is not for
-users is marked `@internal`, which takes it out of the published
-declarations. An entry is listed once, in `scripts/aliases.ts`,
-and `test/build/entry-points.test.ts` says where else it has to be.
-The rules:
+[What you can count on](docs/concepts/stability.md) is the promise to
+users; a change that breaks a line of it waits for the next major. What
+follows from it here:
 
-- A symbol or behaviour is **deprecated in a minor** release: it keeps
-  working, carries a `@deprecated` tag naming the replacement, and the
-  changelog entry says so.
-- It is **removed in the next major**, never in a minor or a patch.
-- Nothing ships deprecated at a major: 1.0 has no `@deprecated` tags,
-  and neither will 2.0.
-- A change to rendered output (an attribute, an id, coordinate
-  rounding) that a snapshot would catch is a behaviour change: it is
-  called out under *Changed* with an "Upgrading" note, even when no
-  signature moved.
+- **Public is what an entry exports**, as recorded in
+  `api-report/jikz.api.md` (`npm run api:check` diffs it in CI; `npm run
+  api:update` accepts a change on purpose). A new name goes into one
+  entry, the one its user would look in. `api:check` fails on a name that
+  two of them export, on a type that a signature mentions and no entry
+  exports, and on a stable name that mentions an experimental one. An
+  entry is listed once, in `scripts/aliases.ts`, and
+  `test/build/entry-points.test.ts` says where else it has to be.
+- **`@internal`** is for what has to be public for another module's sake.
+  It is taken out of the published declarations.
+- **`@experimental`** is for what may still change in a minor. Say what is
+  open. It goes on an export, on a member, or, for a whole entry, on the
+  comment its file begins with. What returns or takes an experimental
+  thing is experimental.
+- **An interface that users implement** (the list is on that page) gets no
+  new required member before a major; an optional one is fine if
+  everything works without it. One that they only read may grow.
+- **Option bags and unions of names may grow.** A value in front of the
+  options, a narrower type or a required option is breaking.
+- **Defaults are documented, not exported**, and a constant that is
+  exported is a `number` or a `string` to TypeScript, so that its value is
+  nobody's type.
+- **Drawn output is behaviour.** A fix that moves something goes into a
+  minor, under *Output changes* in the changelog, with what moves and why.
+  A new default is an option in a minor and the default in the next major.
+  What changes only the text of the SVG may go into any version, with the
+  snapshots reviewed.
+- **Deprecate in a minor, remove in the next major.** The `@deprecated` tag
+  and the changelog name the replacement. A major ships nothing
+  deprecated.
+- **Floors.** `engines.node` is raised in a major. The TypeScript floor of
+  the declarations may go up in a minor, to a version two years old; CI
+  compiles them and a program that uses them with the oldest one
+  (`SMOKE_TS`, in `scripts/smoke-dist.mjs`).
 
 ## Changelog
 
-`CHANGELOG.md` has an *Unreleased* section with *Added*, *Changed* and
-*Fixed* headings. Add an entry for anything a user of the package could
-notice, and say *why* as well as what. Do not bump the version in a
-feature PR; releases are cut separately.
+`CHANGELOG.md` has an *Unreleased* section with *Added*, *Changed*,
+*Output changes* and *Fixed* headings. Add an entry for anything a user
+of the package could notice, and say *why* as well as what. Do not bump
+the version in a feature PR; releases are cut separately.
 
 ## Pull requests
 

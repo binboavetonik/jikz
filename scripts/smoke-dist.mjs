@@ -99,7 +99,8 @@ pic.node('B', { shape: 'nothing' })
 // @ts-expect-error: internal
 pic.include([])
 `
-const { default: ts } = await import('typescript')
+// SMOKE_TS: another compiler, as CI gives the oldest one we promise.
+const { default: ts } = await import(process.env.SMOKE_TS ?? 'typescript')
 const options = { strict: true, noEmit: true, skipLibCheck: false, target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, types: [] }
 const host = ts.createCompilerHost(options)
 const { readFile, fileExists } = host
@@ -113,4 +114,4 @@ for (const f of ['dist/index.js.map', 'dist/core/Point.js.map']) {
   if (!existsSync(resolve(ROOT, f))) fail(`missing ${f}`)
 }
 
-console.log(`smoke-dist: OK on Node ${process.version} — ${entries.length} entries, import, require and UMD draw the same, maps and declarations present`)
+console.log(`smoke-dist: OK on Node ${process.version} — ${entries.length} entries, import, require and UMD draw the same, maps present, declarations compile with TypeScript ${ts.version}`)

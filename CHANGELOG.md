@@ -207,6 +207,10 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 - **`main` and `require('@ozan.e/jikz')` are the CommonJS modules**, not
   the one-file build for `<script>` tags, which is
   `dist/jikz.umd.cjs` as before and what unpkg and jsDelivr serve.
+- **What a version promises is written down** in
+  [What you can count on](docs/concepts/stability.md): the API, the
+  drawings, which interfaces you may implement, what is experimental, and
+  the oldest Node (18) and TypeScript (5.0), which CI now tries.
 - **`definePalette({ brand: '#2563eb', soft: 'brand!20' })`** gives a
   `color()` with names of its own. `registerColor()` names a colour for
   the whole process, so also for the other requests a server answers.

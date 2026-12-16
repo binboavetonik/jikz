@@ -530,8 +530,8 @@ lives in `examples/` (one self-contained module per card, registered in
 option bag, one `Label`, one `TextStyle`, `every`, style names, the
 math frame), nothing in it is deprecated, and the public surface is
 recorded in `api-report/jikz.api.md` and diffed in CI. From 1.0 the
-package follows semver with the deprecation window written down in
-CONTRIBUTING: deprecated in a minor, removed in the next major.
+package follows semver, drawings included:
+[What you can count on](https://binboavetonik.github.io/jikz/concepts/stability).
 
 ## License
 

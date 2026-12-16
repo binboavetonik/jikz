@@ -25,6 +25,8 @@ Start here — each page is short and load-bearing:
    output anywhere; KaTeX, text measurement, and what needs a DOM.
 6. [**Writing an extension**](concepts/extending.md) — shape sets and
    builders, objects that paint themselves, other backends.
+7. [**What you can count on**](concepts/stability.md) — versions, what
+   may change in them, and what it runs on.
 
 ## Tutorials
 

@@ -2,7 +2,7 @@
 # build, on every push to master and every pull request.
 #
 # Two legs: Node 24 (matches .nvmrc) runs everything. Node 18 is the
-# library's engines floor; the dev toolchain itself needs Node 22.22+ or
+# library's engines floor (and TypeScript 5.0 that of its declarations); the dev toolchain itself needs Node 22.22+ or
 # 24.15+ (jsdom 30's engines field), so that leg builds the package and
 # runs the dist smoke test instead of the vitest suite.
 name: CI
@@ -39,7 +39,7 @@ jobs:
         continue-on-error: true
 
   engines-floor:
-    name: Node 18 — build + dist smoke test
+    name: Node 18, TypeScript 5.0 — build + dist smoke test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,4 +49,7 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+      - run: npm i --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/ts" typescript@5.0
       - run: npm run smoke:dist
+        env:
+          SMOKE_TS: ${{ runner.temp }}/ts/node_modules/typescript/lib/typescript.js

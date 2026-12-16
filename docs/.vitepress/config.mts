@@ -75,6 +75,7 @@ export default defineConfig({
           { text: 'ViewBox, sizing & fit', link: '/concepts/viewbox-and-fit' },
           { text: 'Node, SSR & browser', link: '/concepts/node-ssr-browser' },
           { text: 'Writing an extension', link: '/concepts/extending' },
+          { text: 'What you can count on', link: '/concepts/stability' },
         ],
       },
       {
