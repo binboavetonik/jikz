@@ -14,6 +14,7 @@ import {
   type LinearGradientSpec,
   type RadialGradientSpec,
 } from './Gradient'
+import { cssColor } from '../core/cssColors'
 import { hexToRgb, rgbToHex } from './StyleMapper'
 
 /** Named shading kinds — TikZ `shading=axis|radial|ball`. */
@@ -30,37 +31,36 @@ export interface ShadingOptions {
   gradient?: GradientSpec
   /** Named shading: `'axis'`, `'radial'`, or `'ball'`. */
   shading?: ShadingName
-  /** `left color` — start of a left→right linear shading. */
+  /** `left color` — start of a left→right linear shading. Default gray. */
   leftColor?: string
-  /** `right color` — end of a left→right linear shading. */
+  /** `right color` — end of a left→right linear shading. Default white. */
   rightColor?: string
-  /** `top color` — start of a top→bottom linear shading. */
+  /** `top color` — start of a top→bottom linear shading. Default gray. */
   topColor?: string
-  /** `bottom color` — end of a top→bottom linear shading. */
+  /** `bottom color` — end of a top→bottom linear shading. Default white. */
   bottomColor?: string
   /** `middle color` — optional middle stop for the linear shadings. */
   middleColor?: string
-  /** `inner color` — center of a radial shading. */
+  /** `inner color` — center of a radial shading. Default gray. */
   innerColor?: string
-  /** `outer color` — edge of a radial shading. */
+  /** `outer color` — edge of a radial shading. Default white. */
   outerColor?: string
-  /** `ball color` — a 3D-ball radial shading (offset highlight). */
+  /** `ball color` — a ball lit from the upper left. A hex colour, `rgb()` or a CSS name. */
   ballColor?: string
 }
 
 /**
- * Lighten (`lighten: true`) or darken a color by `amount` (0–1). Only
- * hex colors are adjusted; anything else is returned unchanged so SVG
- * still renders it (as a flat stop).
+ * `share` of a colour over another, TikZ's `color!15!white`. A hex
+ * colour, an `rgb()` or a CSS name; what only a browser can read,
+ * `var(--x)`, stays as it is.
  */
-function tint(color: string, amount: number, lighten: boolean): string {
-  const rgb = hexToRgb(color)
-  if (!rgb) return color
-  const f = (v: number) =>
-    lighten
-      ? Math.min(255, Math.round(v + (255 - v) * amount))
-      : Math.max(0, Math.round(v * (1 - amount)))
-  return rgbToHex(f(rgb.r), f(rgb.g), f(rgb.b))
+function blend(color: string, share: number, over: 0 | 255): string {
+  const name = color.trim().toLowerCase()
+  const numbers = name.match(/^rgb\((\d+)[\s,]+(\d+)[\s,]+(\d+)\)$/)
+  const rgb = numbers ? numbers.slice(1).map(Number) : Object.values(hexToRgb(cssColor(name) ?? name) ?? {})
+  if (rgb.length === 0) return color
+  const [r, g, b] = rgb.map((v) => Math.round(v * share + over * (1 - share))) as [number, number, number]
+  return rgbToHex(r, g, b)
 }
 
 function stops(from: string, to: string, middle?: string): GradientStop[] {
@@ -90,53 +90,46 @@ export function radialShading(inner: string, outer: string): RadialGradientSpec 
 }
 
 /**
- * Ball shading — a radial gradient whose highlight is offset toward the
- * top-left (TikZ `ball color`), reading as a shaded sphere.
+ * Ball shading — TikZ's `ball color`: a sphere lit from the upper left,
+ * from nearly white where the light falls to half as bright at the rim,
+ * and black beyond it, in the corners of a shape that is not round.
  */
 export function ballShading(color: string): RadialGradientSpec {
   return {
     type: 'radial',
     cx: 0.5,
     cy: 0.5,
-    r: 0.5,
-    fx: 0.35,
-    fy: 0.35,
+    r: 1,
+    fx: 0.3,
+    fy: 0.3,
     stops: [
-      { offset: 0, color: tint(color, 0.6, true) },
-      { offset: 0.4, color },
-      { offset: 1, color: tint(color, 0.55, false) },
+      { offset: 0, color: blend(color, 0.15, 255) },
+      { offset: 0.18, color: blend(color, 0.75, 255) },
+      { offset: 0.36, color: blend(color, 0.7, 0) },
+      { offset: 0.5, color: blend(color, 0.5, 0) },
+      { offset: 1, color: '#000000' },
     ],
   }
 }
 
+/** TikZ's own colours of a shading, where it is not told another: from gray to white. */
+const GRAY = '#808080'
+const WHITE = '#ffffff'
+
 /**
  * Turn {@link ShadingOptions} into a concrete {@link GradientSpec},
- * resolving the color-key shorthands in TikZ order.
+ * resolving the color-key shorthands in TikZ order. A colour that is
+ * missing is TikZ's: gray at the top, the left or inside, white at the
+ * other end, and a blue ball.
  */
 export function resolveShading(options: ShadingOptions = {}): GradientSpec {
-  if (options.gradient) return options.gradient
-  if (options.ballColor !== undefined) return ballShading(options.ballColor)
-  if (options.innerColor !== undefined || options.outerColor !== undefined) {
-    return radialShading(options.innerColor ?? '#ffffff', options.outerColor ?? '#000000')
-  }
-  if (options.leftColor !== undefined || options.rightColor !== undefined) {
-    return axisShading(
-      options.leftColor ?? '#ffffff',
-      options.rightColor ?? '#000000',
-      0,
-      options.middleColor
-    )
-  }
-  if (options.topColor !== undefined || options.bottomColor !== undefined) {
-    return axisShading(
-      options.topColor ?? '#ffffff',
-      options.bottomColor ?? '#000000',
-      270,
-      options.middleColor
-    )
-  }
-  if (options.shading === 'radial') return radialShading('#ffffff', '#000000')
-  if (options.shading === 'ball') return ballShading('#000000')
-  // Default: TikZ's axis shading (black at the bottom → white at the top).
-  return axisShading('#000000', '#ffffff', 90)
+  const { gradient, shading, ballColor, innerColor, outerColor, leftColor, rightColor, topColor, bottomColor, middleColor } = options
+  if (gradient) return gradient
+  if (ballColor !== undefined) return ballShading(ballColor)
+  if (innerColor ?? outerColor) return radialShading(innerColor ?? GRAY, outerColor ?? WHITE)
+  if (leftColor ?? rightColor) return axisShading(leftColor ?? GRAY, rightColor ?? WHITE, 0, middleColor)
+  if (topColor ?? bottomColor) return axisShading(topColor ?? GRAY, bottomColor ?? WHITE, 270, middleColor)
+  if (shading === 'radial') return radialShading(GRAY, WHITE)
+  if (shading === 'ball') return ballShading('#0000ff')
+  return axisShading(GRAY, WHITE, 270, middleColor)
 }

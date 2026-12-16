@@ -169,6 +169,10 @@ pic.mount(element, sameOptions)     // browser: live DOM tree
 Both are lazy: statements compile at output time, in registration
 order. See [ViewBox, sizing & fit](../concepts/viewbox-and-fit.md).
 
+Both take `title` and `desc` for screen readers, and `idPrefix` for
+several drawings on one page: see
+[Node, SSR & browser](../concepts/node-ssr-browser.md#for-those-who-cannot-see-it).
+
 ### Pan & zoom
 
 `mount` accepts `panZoom` for first-class interaction — wheel zooms to

@@ -63,6 +63,8 @@ export interface PolarPlotOptions {
  * A plot is a series of points representing a mathematical function
  */
 export class Plot {
+  /** Discriminator tag for the renderable union. */
+  readonly kind = 'plot' as const
   readonly points: Point[]
   readonly closed: boolean
   /** Scatter markers drawn at each (or every Nth) point. */

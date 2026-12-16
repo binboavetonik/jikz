@@ -39,7 +39,10 @@ export interface CustomRenderable {
 
 /** What a {@link Paintable} receives: where to draw, and with what. */
 export interface PaintContext {
-  /** The group the item paints into (its children are the item). */
+  /**
+   * The item's own group, which has its `className`, `id` and the rest.
+   * What `renderer` draws goes in there too.
+   */
   target: SVGBuilder
   /** The resolved style, defaults included. */
   style: RenderStyle
@@ -393,7 +396,7 @@ export interface Renderer<TEl = unknown, TCtx = unknown> {
  * Circle, Ellipse, Rectangle, Polygon, complex shapes). Returns
  * undefined for foreign objects, which fall back to structural checks.
  */
-function tagOf(obj: unknown): string | undefined {
+export function tagOf(obj: unknown): string | undefined {
   if (typeof obj !== 'object' || obj === null) return undefined
   const o = obj as { kind?: unknown; type?: unknown }
   if (typeof o.kind === 'string') return o.kind

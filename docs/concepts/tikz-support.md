@@ -95,7 +95,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `dashed`, `densely dotted`, `dash pattern=`, `dash phase` | `dash: 'dashed'`, `strokeDasharray`, `strokeDashoffset` — named dashes grow with the line | ✅ |
 | `fill opacity`, `draw opacity`, `opacity` | `fillOpacity`, `strokeOpacity`, `opacity` | ✅ |
 | `rounded corners=<inset>` | `roundedCorners: inset` on any path | ✅ |
-| `double`, `double distance` | `doubleLine: { spacing }` | ✅ |
+| `double`, `double distance` | `doubleLine: true`, `doubleLine: { gap, innerColor }` | ✅ |
 | `pattern=`, `pattern color=` | `fillPattern: fillPatterns['north east lines']`, or `{ pattern, color, scale }` — all 12 tiles | ✅ |
 | `shade`, `left color`, `ball color`, `shading angle` | `pic.shade(shape, { leftColor, … })`; `gradient` specs | ✅ |
 | `drop shadow` | `dropShadow` | ✅ |

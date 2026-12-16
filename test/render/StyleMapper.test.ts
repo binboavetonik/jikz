@@ -72,9 +72,7 @@ describe('StyleMapper', () => {
     })
 
     it('has double line preset', () => {
-      const preset = STYLE_PRESETS['double'].doubleLine as any
-      expect(preset.spacing).toBe(3)
-      expect(preset.innerColor).toBe('white')
+      expect(STYLE_PRESETS['double']).toEqual({ doubleLine: true })
     })
   })
 

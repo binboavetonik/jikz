@@ -1,3 +1,5 @@
+import type { SVGBuilder } from './SVGBuilder'
+
 /**
  * A single color stop in a gradient
  */
@@ -112,41 +114,9 @@ export function angleToGradientCoords(angle: number): { x1: string; y1: string; 
   }
 }
 
-/**
- * Generate a deterministic ID for a gradient spec
- * Same spec = same ID for deduplication
- */
-export function generateGradientId(spec: GradientSpec): string {
-  const parts = ['jikz-gradient', spec.type]
-
-  if (spec.type === 'linear') {
-    parts.push(`a${spec.angle ?? 90}`)
-  } else {
-    parts.push(`cx${spec.cx ?? 0.5}`)
-    parts.push(`cy${spec.cy ?? 0.5}`)
-    parts.push(`r${spec.r ?? 0.5}`)
-    if (spec.fx !== undefined) parts.push(`fx${spec.fx}`)
-    if (spec.fy !== undefined) parts.push(`fy${spec.fy}`)
+/** A gradient's colour stops, as elements in `def`. */
+export function addStops(def: SVGBuilder, stops: readonly GradientStop[]): void {
+  for (const { offset, color, opacity } of stops) {
+    def.el('stop', { offset: `${(offset * 100).toFixed(1)}%`, 'stop-color': color, 'stop-opacity': opacity })
   }
-
-  // Add stops to ID
-  for (const stop of spec.stops) {
-    const colorPart = stop.color.replace('#', '').replace(/[^a-zA-Z0-9]/g, '')
-    parts.push(`${stop.offset}-${colorPart}${stop.opacity !== undefined ? `-${stop.opacity}` : ''}`)
-  }
-
-  return parts.join('-')
-}
-
-/**
- * Create SVG stop elements as HTML string
- */
-export function createStopElements(stops: GradientStop[]): string {
-  return stops
-    .map((stop) => {
-      const offsetPercent = `${(stop.offset * 100).toFixed(1)}%`
-      const opacityAttr = stop.opacity !== undefined ? ` stop-opacity="${stop.opacity}"` : ''
-      return `<stop offset="${offsetPercent}" stop-color="${stop.color}"${opacityAttr}/>`
-    })
-    .join('')
 }

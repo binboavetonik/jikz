@@ -21,11 +21,14 @@ export interface ClipSpec {
 }
 
 /**
- * Double line specification
+ * TikZ `double`: two lines, each as wide as `strokeWidth`, where there
+ * would be one.
  */
 export interface DoubleLineSpec {
-  spacing?: number        // gap between lines, default 3
-  innerColor?: string     // inner line color, default 'white'
+  /** The room between them, px (TikZ `double distance`). Default 1.5, TikZ's 0.6pt. */
+  gap?: number
+  /** The colour in between, which covers what is behind (TikZ `double=<colour>`). Default white. */
+  innerColor?: string
 }
 
 /**
@@ -91,7 +94,10 @@ export interface RenderStyle {
    */
   roundedCorners?: number
 
-  // Double line
+  /**
+   * TikZ `double`: a line on either side, with a gap. The ends of an
+   * open line are open, unless its caps are `'square'`.
+   */
   doubleLine?: DoubleLineSpec | boolean
 
   /**
@@ -214,7 +220,7 @@ export const STYLE_PRESETS = {
   'rounded-full': { roundedCorners: 9999 },
 
   // Double line preset
-  double: { doubleLine: { spacing: 3, innerColor: 'white' } },
+  double: { doubleLine: true },
 } as const
 
 export type StylePreset = keyof typeof STYLE_PRESETS
@@ -463,61 +469,31 @@ function dashArrayOf({ strokeDasharray, dash, strokeWidth, strokeLinecap }: Part
   return strokeDasharray ?? (dash && dashArrayFor(dash, strokeWidth ?? 1, strokeLinecap))
 }
 
+/** The keys of a style that are SVG attributes, but for their spelling. */
+const ATTRIBUTES = [
+  'stroke',
+  'strokeWidth',
+  'strokeOpacity',
+  'strokeDasharray',
+  'strokeDashoffset',
+  'strokeLinecap',
+  'strokeLinejoin',
+  'strokeMiterlimit',
+  'fill',
+  'fillOpacity',
+  'fillRule',
+  'opacity',
+] as const
+
 /**
  * Convert RenderStyle to SVG attributes
  */
 export function styleToSVGAttributes(style: Partial<RenderStyle>): SVGAttributes {
   const attrs: SVGAttributes = {}
-
-  if (style.stroke !== undefined) {
-    attrs.stroke = style.stroke
+  for (const key of ATTRIBUTES) {
+    const value = key === 'strokeDasharray' ? dashArrayOf(style) : style[key]
+    if (value !== undefined) attrs[key.replace(/[A-Z]/, (c) => `-${c.toLowerCase()}`)] = value
   }
-
-  if (style.strokeWidth !== undefined) {
-    attrs['stroke-width'] = style.strokeWidth
-  }
-
-  if (style.strokeOpacity !== undefined) {
-    attrs['stroke-opacity'] = style.strokeOpacity
-  }
-
-  const dasharray = dashArrayOf(style)
-  if (dasharray !== undefined) {
-    attrs['stroke-dasharray'] = dasharray
-  }
-
-  if (style.strokeDashoffset !== undefined) {
-    attrs['stroke-dashoffset'] = style.strokeDashoffset
-  }
-
-  if (style.strokeLinecap !== undefined) {
-    attrs['stroke-linecap'] = style.strokeLinecap
-  }
-
-  if (style.strokeLinejoin !== undefined) {
-    attrs['stroke-linejoin'] = style.strokeLinejoin
-  }
-
-  if (style.strokeMiterlimit !== undefined) {
-    attrs['stroke-miterlimit'] = style.strokeMiterlimit
-  }
-
-  if (style.fill !== undefined) {
-    attrs.fill = style.fill
-  }
-
-  if (style.fillOpacity !== undefined) {
-    attrs['fill-opacity'] = style.fillOpacity
-  }
-
-  if (style.fillRule !== undefined) {
-    attrs['fill-rule'] = style.fillRule
-  }
-
-  if (style.opacity !== undefined) {
-    attrs.opacity = style.opacity
-  }
-
   return attrs
 }
 
@@ -525,53 +501,9 @@ export function styleToSVGAttributes(style: Partial<RenderStyle>): SVGAttributes
  * Convert style to CSS string
  */
 export function styleToCSSString(style: Partial<RenderStyle>): string {
-  const parts: string[] = []
-
-  if (style.stroke !== undefined) {
-    parts.push(`stroke: ${style.stroke}`)
-  }
-
-  if (style.strokeWidth !== undefined) {
-    parts.push(`stroke-width: ${style.strokeWidth}`)
-  }
-
-  if (style.strokeOpacity !== undefined) {
-    parts.push(`stroke-opacity: ${style.strokeOpacity}`)
-  }
-
-  const dasharray = dashArrayOf(style)
-  if (dasharray !== undefined) {
-    parts.push(`stroke-dasharray: ${dasharray || 'none'}`)
-  }
-
-  if (style.strokeLinecap !== undefined) {
-    parts.push(`stroke-linecap: ${style.strokeLinecap}`)
-  }
-
-  if (style.strokeLinejoin !== undefined) {
-    parts.push(`stroke-linejoin: ${style.strokeLinejoin}`)
-  }
-
-  if (style.fill !== undefined) {
-    parts.push(`fill: ${style.fill}`)
-  }
-
-  if (style.fillOpacity !== undefined) {
-    parts.push(`fill-opacity: ${style.fillOpacity}`)
-  }
-
-  if (style.opacity !== undefined) {
-    parts.push(`opacity: ${style.opacity}`)
-  }
-
-  return parts.join('; ')
-}
-
-/**
- * Create a gradient ID for reuse
- */
-export function createGradientId(type: 'linear' | 'radial', index: number): string {
-  return `jikz-gradient-${type}-${index}`
+  return Object.entries(styleToSVGAttributes(style))
+    .map(([name, value]) => `${name}: ${value === '' ? 'none' : value}`)
+    .join('; ')
 }
 
 /**

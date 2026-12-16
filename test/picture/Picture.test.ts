@@ -273,7 +273,7 @@ describe('Picture', () => {
         .shade(circle(point(50, 50), 20), { leftColor: '#2563eb', rightColor: '#7c3aed' })
         .toSVG({ width: 100, height: 100 })
       expect(svg).toContain('<linearGradient')
-      expect(svg).toContain('fill="url(#jikz-gradient-linear')
+      expect(svg).toContain('fill="url(#jikz-gradient-')
       expect(svg).toContain('stroke="none"')
     })
 
@@ -282,8 +282,8 @@ describe('Picture', () => {
         .shade(circle(point(50, 50), 20), { ballColor: '#dc2626' })
         .toSVG({ width: 100, height: 100 })
       expect(svg).toContain('<radialGradient')
-      expect(svg).toContain('fx="35%"')
-      expect(svg).toContain('fill="url(#jikz-gradient-radial')
+      expect(svg).toContain('fx="30%"')
+      expect(svg).toContain('fill="url(#jikz-gradient-')
     })
 
     it('shade() accepts an explicit gradient spec', () => {

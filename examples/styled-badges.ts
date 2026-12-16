@@ -32,7 +32,7 @@ export default function render(container: HTMLElement) {
 
   pic.node('doubled', {
     at: point(120, 150), shape: 'rectangle', text: 'double border',
-    style: { stroke: '#b45309', fill: '#fef3c7', strokeWidth: 1.2, doubleLine: { spacing: 3 } }
+    style: { stroke: '#b45309', fill: '#fef3c7', strokeWidth: 1.2, doubleLine: true }
   })
 
   // outerSep pushes the label's gap outward from the border

@@ -1,46 +1,62 @@
-import type { SVGBuilder } from './SVGBuilder'
+import { serialize, SVGBuilder, type Attrs } from './SVGBuilder'
+
+/** A hash of 53 bits (cyrb53), base 36: the same text has the same one on every page. */
+function hash(text: string): string {
+  let a = 0xdeadbeef
+  let b = 0x41c6ce57
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i)
+    a = Math.imul(a ^ c, 2654435761)
+    b = Math.imul(b ^ c, 1597334677)
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909)
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909)
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
+}
 
 /**
- * Idempotent `<defs>` bookkeeping for a renderer.
+ * The `<defs>` of a drawing: markers, gradients, patterns, filters,
+ * masks and clips, each written once.
  *
- * Markers, patterns, gradients, shadows, and clip paths all need the
- * same mechanism: derive a stable id, build the def exactly once, and
- * hand back `url(#id)` references. Previously each concern kept its own
- * `Set<string>` in SVGRenderer; DefsManager centralizes the bookkeeping
- * so the renderer (and future backends) just describe *what* to build.
- *
- * Ids must be unique per logical def — callers embed distinguishing
- * attributes (color, spec hash) in the id they pass in.
+ * An id counts for the whole page, and `url(#…)` finds the first
+ * element that has it. So a definition is named by everything that is
+ * in it: equal ones share a name, in one picture or several, and
+ * different ones never do. `prefix` keeps a picture's definitions to
+ * itself.
  */
 export class DefsManager {
   private readonly defined = new Set<string>()
 
-  constructor(private readonly root: SVGBuilder) {}
+  constructor(
+    private readonly root: SVGBuilder,
+    private readonly prefix = ''
+  ) {}
 
   /**
-   * Ensure the def with the given id exists, building it once via
-   * `build` (which receives the root's `<defs>` container). Returns the
-   * `url(#id)` reference either way.
+   * The id of a definition, which is added unless it is there. `kind`
+   * starts the id; `fill` puts in what is inside.
+   *
+   * ```ts
+   * defs.define('my-clip', 'clipPath', {}, (clip) => clip.path('M 0 0 H 9 V 9 Z'))
+   * ```
    */
-  ensure(id: string, build: (defs: SVGBuilder) => void): string {
+  define(kind: string, tag: string, attrs: Attrs, fill?: (def: SVGBuilder) => void): string {
+    const def = new SVGBuilder({ tag, attrs, children: [] })
+    fill?.(def)
+    const id = `${this.prefix}${kind}-${hash(serialize(def.node))}`.replace(/\W+/g, '-')
     if (!this.defined.has(id)) {
-      build(this.root.defs())
       this.defined.add(id)
+      this.root.defs().appendNode(def.id(id).node)
     }
-    return `url(#${id})`
+    return id
   }
 
-  /**
-   * Whether a def with this id has been built.
-   */
+  /** Whether a definition with this id has been added. */
   has(id: string): boolean {
     return this.defined.has(id)
   }
 
-  /**
-   * Forget all built defs (does not remove them from the builder —
-   * pair with `SVGBuilder.clear()` for a full reset).
-   */
+  /** Forget all of them, without taking them out of the drawing — see {@link SVGBuilder.clear}. */
   clear(): void {
     this.defined.clear()
   }

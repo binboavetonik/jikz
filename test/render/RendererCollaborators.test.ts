@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { point } from '../../src/core/Point'
+import { Transform } from '../../src/core/Transform'
 import { circle } from '../../src/geometry/Circle'
 import { createSVGBuilder } from '../../src/render/SVGBuilder'
 import { DefsManager } from '../../src/render/DefsManager'
@@ -18,28 +19,34 @@ afterEach(() => {
 })
 
 describe('DefsManager', () => {
-  it('builds each def id exactly once and returns url() references', () => {
+  it('adds a definition once, named by all that is in it', () => {
     const builder = createSVGBuilder()
     const defs = new DefsManager(builder)
-    const build = vi.fn((d: ReturnType<typeof createSVGBuilder>) => {
-      d.el('marker', { id: 'm1' })
-    })
+    const dot = (r: number) => defs.define('dot', 'marker', { refX: 1 }, (m) => m.circle(r))
 
-    expect(defs.ensure('m1', build)).toBe('url(#m1)')
-    expect(defs.ensure('m1', build)).toBe('url(#m1)')
-    expect(build).toHaveBeenCalledTimes(1)
-    expect(defs.has('m1')).toBe(true)
+    const id = dot(4)
+    expect(id).toMatch(/^dot-[0-9a-z]+$/)
+    expect(dot(4)).toBe(id)
+    expect(dot(5)).not.toBe(id)
+    expect(defs.define('dot', 'marker', { refX: 2 }, (m) => m.circle(4))).not.toBe(id)
+    expect(defs.has(id)).toBe(true)
+    expect(builder.toSVG().match(/<marker /g)).toHaveLength(3)
+    expect(builder.toSVG()).toContain(`<marker id="${id}" refX="1"><circle`)
   })
 
-  it('clear() forgets built defs so they rebuild', () => {
+  it('makes an id of any kind and prefix', () => {
+    const defs = new DefsManager(createSVGBuilder(), 'Fig. 1: ')
+    expect(defs.define('my dots (a)', 'marker', {})).toMatch(/^Fig-1-my-dots-a-[0-9a-z]+$/)
+  })
+
+  it('clear() forgets what has been added, so that it is added again', () => {
     const builder = createSVGBuilder()
     const defs = new DefsManager(builder)
-    const build = vi.fn()
-    defs.ensure('x', build)
+    const id = defs.define('x', 'marker', {})
     defs.clear()
-    expect(defs.has('x')).toBe(false)
-    defs.ensure('x', build)
-    expect(build).toHaveBeenCalledTimes(2)
+    expect(defs.has(id)).toBe(false)
+    expect(defs.define('x', 'marker', {})).toBe(id)
+    expect(builder.toSVG().match(/<marker /g)).toHaveLength(2)
   })
 })
 
@@ -208,5 +215,17 @@ describe('SVGRenderer with collaborators', () => {
     expect(renderer.getLayers()).toEqual([])
     const svg = renderer.toSVG({ width: 100, height: 100 })
     expect(svg).not.toContain('data-layer')
+  })
+
+  it('clear() keeps the canvas transform and the viewport group', () => {
+    const renderer = new SVGRenderer(undefined, undefined, { transform: Transform.scaling(2), viewportGroup: true })
+    const dot = () => renderer.renderCircle(circle(point(5, 5), 2), { style: { arrowEnd: 'to', gradient: { type: 'linear', stops: [{ offset: 0, color: 'red' }] } } })
+    dot()
+    const before = renderer.toSVG()
+    renderer.clear()
+    expect(renderer.toSVG()).not.toContain('<circle')
+    dot()
+    expect(renderer.toSVG()).toBe(before)
+    expect(before).toMatch(/<g transform="[^"]+"><g class="jikz-viewport"><circle/)
   })
 })

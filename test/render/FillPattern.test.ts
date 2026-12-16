@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import {
-  generatePatternId,
   normalizePatternSpec,
   type FillPatternSpec,
 } from '../../src/render/FillPattern'
@@ -165,96 +164,6 @@ describe('FillPattern', () => {
       const spec: FillPatternSpec = { pattern: fillPatterns['grid'] }
       const result = normalizePatternSpec(spec)
       expect(result).toEqual({ pattern: fillPatterns['grid'] })
-    })
-  })
-
-  describe('generatePatternId', () => {
-    it('produces deterministic IDs', () => {
-      const spec: FillPatternSpec = { pattern: fillPatterns['dots'] }
-      const id1 = generatePatternId(spec)
-      const id2 = generatePatternId(spec)
-      expect(id1).toBe(id2)
-    })
-
-    it('creates different IDs for different specs', () => {
-      const id1 = generatePatternId({ pattern: fillPatterns['dots'] })
-      const id2 = generatePatternId({ pattern: fillPatterns['crosshatch'] })
-      expect(id1).not.toBe(id2)
-    })
-
-    it('includes name in ID', () => {
-      const id = generatePatternId({ pattern: fillPatterns['north east lines'] })
-      expect(id).toContain('north-east-lines')
-    })
-
-    it('includes color in ID when specified', () => {
-      const id1 = generatePatternId({ pattern: fillPatterns['dots'] })
-      const id2 = generatePatternId({ pattern: fillPatterns['dots'], color: '#ff0000' })
-      expect(id1).not.toBe(id2)
-      expect(id2).toContain('ff0000')
-    })
-
-    it('includes backgroundColor in ID when specified', () => {
-      const id1 = generatePatternId({ pattern: fillPatterns['dots'] })
-      const id2 = generatePatternId({ pattern: fillPatterns['dots'], backgroundColor: '#ffffff' })
-      expect(id1).not.toBe(id2)
-      expect(id2).toContain('bg')
-    })
-
-    it('includes scale in ID when not 1', () => {
-      const id1 = generatePatternId({ pattern: fillPatterns['dots'] })
-      const id2 = generatePatternId({ pattern: fillPatterns['dots'], scale: 2 })
-      const id3 = generatePatternId({ pattern: fillPatterns['dots'], scale: 1 })
-      expect(id2).toContain('s2')
-      // Scale of 1 should not change ID
-      expect(id1).toBe(id3)
-    })
-
-    it('includes lineWidth in ID when specified', () => {
-      const id1 = generatePatternId({ pattern: fillPatterns['grid'] })
-      const id2 = generatePatternId({ pattern: fillPatterns['grid'], lineWidth: 2 })
-      expect(id1).not.toBe(id2)
-      expect(id2).toContain('lw2')
-    })
-
-    it('includes rotation in ID when not 0', () => {
-      const id1 = generatePatternId({ pattern: fillPatterns['dots'] })
-      const id2 = generatePatternId({ pattern: fillPatterns['dots'], rotation: 45 })
-      const id3 = generatePatternId({ pattern: fillPatterns['dots'], rotation: 0 })
-      expect(id2).toContain('r45')
-      // Rotation of 0 should not change ID
-      expect(id1).toBe(id3)
-    })
-
-    it('creates unique IDs for complex specs', () => {
-      const spec1: FillPatternSpec = {
-        pattern: fillPatterns['crosshatch'],
-        color: '#e74c3c',
-        backgroundColor: '#fff',
-        scale: 1.5,
-        lineWidth: 0.5,
-        rotation: 30,
-      }
-      const spec2: FillPatternSpec = {
-        pattern: fillPatterns['crosshatch'],
-        color: '#3498db',
-        backgroundColor: '#fff',
-        scale: 1.5,
-        lineWidth: 0.5,
-        rotation: 30,
-      }
-      expect(generatePatternId(spec1)).not.toBe(generatePatternId(spec2))
-    })
-
-    it('produces valid CSS ID format', () => {
-      const id = generatePatternId({
-        pattern: fillPatterns['north west lines'],
-        color: '#abc123',
-        scale: 2.5,
-      })
-      // Should not contain spaces, should start with letter
-      expect(id).toMatch(/^[a-z]/)
-      expect(id).not.toContain(' ')
     })
   })
 })

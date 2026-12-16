@@ -165,6 +165,7 @@ export class AngleMark implements Paintable {
         fontSize: text.fontSize,
         fontFamily: text.fontFamily,
         fontWeight: text.fontWeight,
+        fontStyle: text.fontStyle,
         style: { fill: text.fill ?? style.stroke ?? '#000' },
       })
     }

@@ -13,8 +13,37 @@ explicitly ask for it.
 | Runs in | Node, workers, SSR, tests | browser |
 | KaTeX labels | rendered into `foreignObject` markup | same, plus live |
 
-Both take the same options (`{ width, height }` or `{ fit, padding }`)
-and produce identical markup.
+Both take the same options (`{ width, height }` or `{ fit, padding }`,
+and those below) and produce identical markup.
+
+## For those who cannot see it
+
+```ts
+pic.toSVG({ fit: true, title: 'Login flow', desc: 'From the form over the server to the home page.' })
+```
+
+`title` makes the drawing one image of that name to a screen reader
+(`role="img"`), with `desc` for more; the texts in the drawing are not
+read out then. Leave `title` away where they should be, or where the page
+says the same next to it. Browsers show the title as a tooltip.
+
+## Several drawings on one page
+
+Arrow tips, gradients, clips and the like are definitions with an id, and
+ids count for the whole page. jikz names them by their content, so two
+drawings share a definition if it is the same, and never get each
+other's otherwise.
+
+One case needs more. A browser does not paint with the definitions of a
+drawing that is hidden by `display: none`, as in a closed tab. If that
+drawing comes first and another one shares them, the other loses its
+arrow tips, gradients, clips and fadings. Give each its own ids:
+
+```ts
+pic.mount(el, { fit: true, idPrefix: 'tab1-' })
+```
+
+The ids you put on items and nodes are not changed.
 
 ## Node / SSR
 

@@ -41,15 +41,24 @@ describe('radialShading', () => {
 })
 
 describe('ballShading', () => {
-  it('offsets the focal point and adds a highlight/shadow ramp', () => {
-    const spec = ballShading('#dc2626')
-    expect(spec.type).toBe('radial')
-    expect(spec.fx).toBe(0.35)
-    expect(spec.fy).toBe(0.35)
-    expect(spec.stops).toHaveLength(3)
-    expect(spec.stops[0]!.color).not.toBe('#dc2626') // highlight
-    expect(spec.stops[1]!.color).toBe('#dc2626')     // the color
-    expect(spec.stops[2]!.color).not.toBe('#dc2626') // shadow
+  const colors = (c: string) => ballShading(c).stops.map((s) => s.color)
+
+  it('is lit from the upper left, with the stops of TikZ’s ball', () => {
+    const spec = ballShading('#0000ff')
+    expect(spec).toMatchObject({ type: 'radial', cx: 0.5, cy: 0.5, fx: 0.3, fy: 0.3 })
+    // blue!15!white, blue!75!white, blue!70!black, blue!50!black, black
+    expect(colors('#0000ff')).toEqual(['#d9d9ff', '#4040ff', '#0000b3', '#000080', '#000000'])
+  })
+
+  it('reads a CSS name, with CSS’s colour, a short hex and rgb() alike', () => {
+    expect(colors('blue')).toEqual(colors('#0000ff'))
+    expect(colors('Teal')).toEqual(colors('#008080'))
+    expect(colors('#f00')).toEqual(colors('rgb(255, 0, 0)'))
+    expect(colors('red')).toEqual(colors('#ff0000'))
+  })
+
+  it('leaves a colour alone that only a browser can read', () => {
+    expect(colors('var(--brand)').slice(0, 4)).toEqual(Array(4).fill('var(--brand)'))
   })
 })
 
@@ -82,7 +91,7 @@ describe('resolveShading', () => {
   it('maps ballColor to a ball shading', () => {
     const spec = resolveShading({ ballColor: '#dc2626' })
     expect(spec.type).toBe('radial')
-    expect((spec as { fx?: number }).fx).toBe(0.35)
+    expect((spec as { fx?: number }).fx).toBe(0.3)
   })
 
   it('resolves named shadings', () => {
@@ -91,9 +100,16 @@ describe('resolveShading', () => {
     expect(resolveShading({ shading: 'axis' }).type).toBe('linear')
   })
 
-  it('defaults to a vertical axis shading', () => {
-    const spec = resolveShading()
-    expect(spec.type).toBe('linear')
-    expect((spec as { angle: number }).angle).toBe(90)
+  it('has TikZ’s colours where none are given: gray to white, downwards and outwards, and a blue ball', () => {
+    const ramp = (o?: Parameters<typeof resolveShading>[0]) => resolveShading(o).stops.map((s) => s.color)
+    expect(resolveShading()).toMatchObject({ type: 'linear', angle: 270 })
+    expect(ramp()).toEqual(['#808080', '#ffffff'])
+    expect(ramp({ shading: 'radial' })).toEqual(['#808080', '#ffffff'])
+    expect(resolveShading({ shading: 'ball' })).toEqual(ballShading('blue'))
+    expect(ramp({ topColor: 'red' })).toEqual(['red', '#ffffff'])
+    expect(ramp({ bottomColor: 'red' })).toEqual(['#808080', 'red'])
+    expect(ramp({ rightColor: 'red' })).toEqual(['#808080', 'red'])
+    expect(ramp({ innerColor: 'red' })).toEqual(['red', '#ffffff'])
+    expect(ramp({ outerColor: 'red' })).toEqual(['#808080', 'red'])
   })
 })

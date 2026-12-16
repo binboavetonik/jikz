@@ -9,7 +9,7 @@ export default function render(container: HTMLElement) {
 
   // main layer (default): double line through the scene
   r.renderLine(line(point(30, 80), point(270, 80)), {
-    style: { stroke: '#334155', strokeWidth: 1.5, doubleLine: { spacing: 5 } },
+    style: { stroke: '#334155', strokeWidth: 1.5, doubleLine: { gap: 3.5 } },
   })
 
   r.onLayer('foreground', () => {

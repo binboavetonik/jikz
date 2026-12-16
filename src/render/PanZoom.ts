@@ -399,11 +399,10 @@ class PanZoomControllerImpl implements PanZoomController {
 
   private onPointerUp = (e: PointerEvent): void => {
     this.pointers.delete(e.pointerId)
-    this.pinchPrev = null
-    if (this.pointers.size === 0) {
-      this.downPos = null
-      this.lastPos = null
-    }
+    // With one finger left the pan goes on from where that is, not from
+    // where the first one came down; with two, the pinch starts afresh.
+    this.pinchPrev = this.pinchState()
+    this.downPos = this.lastPos = this.pointers.values().next().value ?? null
   }
 
   private onDblClick = (): void => {

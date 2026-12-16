@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import {
-  generateShadowId,
   normalizeShadowSpec,
   isDropShadowSpec,
   parseColorForFilter,
@@ -76,37 +75,6 @@ describe('Shadow', () => {
       expect(result.offsetY).toBe(DEFAULT_SHADOW.offsetY)
       expect(result.blur).toBe(DEFAULT_SHADOW.blur)
       expect(result.color).toBe(DEFAULT_SHADOW.color)
-    })
-  })
-
-  describe('generateShadowId', () => {
-    it('produces deterministic IDs', () => {
-      const spec: DropShadowSpec = { offsetX: 2, offsetY: 2, blur: 3 }
-      const id1 = generateShadowId(spec)
-      const id2 = generateShadowId(spec)
-      expect(id1).toBe(id2)
-    })
-
-    it('creates different IDs for different specs', () => {
-      const spec1: DropShadowSpec = { offsetX: 2 }
-      const spec2: DropShadowSpec = { offsetX: 4 }
-      expect(generateShadowId(spec1)).not.toBe(generateShadowId(spec2))
-    })
-
-    it('starts with jikz-shadow prefix', () => {
-      const id = generateShadowId({})
-      expect(id.startsWith('jikz-shadow')).toBe(true)
-    })
-
-    it('uses defaults when properties not specified', () => {
-      const id1 = generateShadowId({})
-      const id2 = generateShadowId({
-        offsetX: DEFAULT_SHADOW.offsetX,
-        offsetY: DEFAULT_SHADOW.offsetY,
-        blur: DEFAULT_SHADOW.blur,
-        color: DEFAULT_SHADOW.color,
-      })
-      expect(id1).toBe(id2)
     })
   })
 

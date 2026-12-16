@@ -117,6 +117,24 @@ describe('Picture.mount({ panZoom })', () => {
     expect(ctl.wasDrag()).toBe(false)
   })
 
+  it('one finger left of a pinch goes on panning from where it is', () => {
+    const ctl = picture().draw(circle(point(50, 50), 40)).mount(host(), { fit: true, panZoom: attachPanZoom })
+    stubRect(ctl.svg)
+    const send = (type: string, pointerId: number, clientX: number) => ctl.svg.dispatchEvent(pointer(type, { pointerId, clientX, clientY: 300 }))
+    send('pointerdown', 1, 300)
+    send('pointerdown', 2, 500)
+    send('pointermove', 2, 600)
+    send('pointerup', 1, 300)
+    const { scale, tx, ty } = ctl.transform
+    send('pointermove', 2, 640)
+    const { tx: after } = ctl.transform
+    expect(ctl.transform).toEqual({ scale, tx: after, ty })
+    // 40px of finger, not the 340 from where the first one came down.
+    send('pointermove', 2, 680)
+    expect(after - tx).toBeGreaterThan(0)
+    expect(after - tx).toBeCloseTo(ctl.transform.tx - after)
+  })
+
   it('pinch zooms with two pointers', () => {
     const pic = picture().draw(circle(point(50, 50), 40))
     const ctl = pic.mount(host(), { fit: true, panZoom: attachPanZoom })

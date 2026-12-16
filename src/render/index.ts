@@ -15,7 +15,7 @@ export {
   isPaintable,
 } from './Renderer'
 
-export { normalizeFading, generateFadingId, fadingMaskMarkup, FADING_NAMES } from './Fading'
+export { normalizeFading, FADING_NAMES } from './Fading'
 export type { FadingSpec, FadingName, FadingStop, NormalizedFading } from './Fading'
 
 export type {
@@ -47,7 +47,6 @@ export {
   registeredStyleNames,
   styleToSVGAttributes,
   styleToCSSString,
-  createGradientId,
   isTransparent,
   lightenColor,
   darkenColor,
@@ -76,13 +75,11 @@ export * from './presets'
 
 // Gradients
 export {
-  generateGradientId,
   normalizeGradientSpec,
   isGradientSpec,
   isLinearGradient,
   isRadialGradient,
   angleToGradientCoords,
-  createStopElements,
   DEFAULT_GRADIENT_STOPS,
 } from './Gradient'
 
@@ -99,7 +96,6 @@ export type { ShadingName, ShadingOptions } from './Shadings'
 
 // Shadows
 export {
-  generateShadowId,
   normalizeShadowSpec,
   isDropShadowSpec,
   parseColorForFilter,
@@ -113,7 +109,6 @@ export type {
 // Fill patterns
 export {
   definePattern,
-  generatePatternId,
   normalizePatternSpec,
 } from './FillPattern'
 export { fillPatterns } from './patterns'

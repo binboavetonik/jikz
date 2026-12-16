@@ -49,23 +49,6 @@ export function normalizeShadowSpec(spec: DropShadowSpec | boolean): DropShadowS
 }
 
 /**
- * Generate a deterministic ID for a shadow spec
- */
-export function generateShadowId(spec: DropShadowSpec): string {
-  const parts = ['jikz-shadow']
-
-  const ox = spec.offsetX ?? DEFAULT_SHADOW.offsetX
-  const oy = spec.offsetY ?? DEFAULT_SHADOW.offsetY
-  const blur = spec.blur ?? DEFAULT_SHADOW.blur
-  const color = (spec.color ?? DEFAULT_SHADOW.color)
-    .replace(/[^a-zA-Z0-9]/g, '')
-
-  parts.push(`${ox}-${oy}-${blur}-${color}`)
-
-  return parts.join('-')
-}
-
-/**
  * Parse color to get flood-color and flood-opacity for SVG filter
  * Handles rgba(), rgb(), hex colors
  */

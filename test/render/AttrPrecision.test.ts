@@ -35,6 +35,12 @@ describe('attribute precision', () => {
     expect(LONG_DECIMAL.test(out)).toBe(false)
   })
 
+  it('rounds what is written with an exponent to what it is', () => {
+    const b = svg()
+    b.path('M 0 1.2246467991473532e-15 L 1e-7 -2.5e-12 L 1.5e-3 12.5')
+    expect(b.toSVG()).toContain('d="M 0 0 L 0 0 L 0.0015 12.5"')
+  })
+
   it('strips trailing zeros rather than padding to six places', () => {
     const b = svg()
     b.circle(1).attr({ cx: 59.99999999999999, cy: 2.5 })
@@ -99,12 +105,29 @@ describe('attribute precision', () => {
     expect(LONG_DECIMAL.test(build())).toBe(false)
   })
 
-  it('handles non-finite values without corrupting them', () => {
-    const b = svg()
-    b.circle(1).attr({ cx: NaN, cy: Infinity })
+  it('throws on a coordinate that is not a number, and says where', () => {
+    const of = (attrs: Parameters<ReturnType<typeof svg>['attr']>[0]) => {
+      const b = svg()
+      b.circle(1).attr(attrs)
+      return () => b.toSVG()
+    }
+    expect(of({ cx: NaN })).toThrow('<circle> would have cx="NaN"')
+    expect(of({ cy: Infinity })).toThrow('cy="Infinity"')
+    expect(of({ transform: 'translate(NaN, 0)' })).toThrow('transform=')
+    expect(of({ 'data-value': NaN, id: 'NaN', class: 'Infinity' })).not.toThrow()
+  })
 
-    const out = b.toSVG({ width: 10, height: 10 })
-    expect(out).toContain('cx="NaN"')
-    expect(out).toContain('cy="Infinity"')
+  it('rounds what an animation goes through', () => {
+    const b = svg()
+    b.group().el('animate', { attributeName: 'r', values: '0;52.69999999999999' })
+    expect(b.toSVG()).toContain('values="0;52.7"')
+  })
+
+  it('leaves ids, data and labels exactly as they are written', () => {
+    const b = svg()
+    const exact = { id: 'v-1.23456789', class: 'pt-1.2345678901', 'data-x': 0.12345678901, 'aria-label': 'pi is 3.14159265358979', href: '#v-1.23456789' }
+    b.circle(1).attr(exact)
+    const out = b.toSVG()
+    for (const [name, value] of Object.entries(exact)) expect(out).toContain(`${name}="${value}"`)
   })
 })

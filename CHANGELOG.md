@@ -110,6 +110,14 @@
 | a state was at least 25px, an entity 48 by 24, a relationship and an attribute 18, a place 21.5, a token 4.3 | 35, 67.2 by 33.6, 25.2, 30.1 and 6: TikZ's `em` and `ex` are those of the node's font, 14px unless it has another, not of a 10px one. For the old size: `textStyle: { fontSize: 10 }`, or `width` and `height` |
 | the arrow of an initial state was 13px with a 10px text | 18px and 14px, with the size of labels, as `every.text` sets it |
 | `mindmap()` named a concept after its text, or a short form of it | after its place: `name: 'map'` gives `map`, `map-1`, `map-1-2`, as in layouts. Or name it: `{ text: 'Root', name: 'root' }` |
+| `doubleLine: { spacing: 5 }`, between the middles of the two lines | `{ gap: 4 }` on a 1px line: the room between them, so the old value less `strokeWidth`. Without one it is 1.5px, where it was 3 less `strokeWidth` |
+| `doubleLine` did nothing on circles, ellipses, rectangles, polygons, nodes and edges | it is drawn there too: take it away where you do not want it |
+| gradient, pattern, shadow and fading ids told what was in them: `jikz-gradient-linear-a0-…` | `jikz-gradient-<hash>`, and marker and clip ids have other hashes; match on the part before it |
+| `DefsManager.ensure(id, build)` | `define(kind, tag, attrs, fill)`, which returns the id it has made |
+| `shade()` without colours went from white to black, the ball was black | gray to white, and a blue ball, as TikZ's; a colour that is missing next to another is gray or white too |
+| `fillPattern: { pattern, scale: 2 }` spread the tiles out fourfold | the tile with all that is on it, twice as large |
+| `NaN` in a coordinate drew nothing | `toSVG()` and `mount()` throw, naming the element and attribute |
+| `mount()` replaced a `width` or `viewBox` set on `SVGBuilder`'s root, where `toSVG()` kept it | both keep it |
 
 ### Changed
 
@@ -236,6 +244,12 @@
 - **The bars of a mind map lie under all its concepts**, and concepts of
   the fourth level and deeper have TikZ's size for them, 0.9cm.
 - **Spies do not magnify each other**, and what they copy has no `id`.
+- **Double lines are TikZ's**: two lines of the full width with a gap
+  between them, open at the ends, on everything that has a line, nodes
+  and edges included. They were drawn on lines and paths only, at half
+  the width, with closed ends, and as one thick line from 3px on.
+- **Shadings have TikZ's colours** where you name none, and a ball has
+  its light, from nearly white at the upper left to dark at the rim.
 
 ### Added
 
@@ -304,6 +318,11 @@
 - `em()` and `ex()`, and both in `length('2.5em', fontSize)`. The `fit`
   of a shape of your own gets the font size, to have a least size in em.
 - `on` and `in` of a spy can be names: `{ on: 'A.north', in: 'lens' }`.
+- `title` and `desc` on `toSVG()` and `mount()`: the drawing is one image
+  of that name to a screen reader.
+- `idPrefix` on `toSVG()` and `mount()`, for a page where one of several
+  drawings is hidden.
+- `gap` of a double line, TikZ's `double distance`.
 
 ### Fixed
 
@@ -394,6 +413,29 @@
 - `fit: true` cut off the arrows of an LED and the arm of an open switch.
 - A ground symbol did not change with its `height`.
 - The exclusive line of an XOR gate was crossed by its inputs.
+- **Two definitions could share an id**, and so a fill or a tip: colours
+  like `rgb(1,20,30)` and `rgb(120,30)`, two patterns of your own with
+  one name, radial gradients with another centre. An `rgb()` colour in a
+  pattern painted it black, as its id was no good in a `url()`.
+- **A flat line with a shadow or a fading was not drawn at all**, and a
+  fading cut off half of a line at its box. The shadow of a low box was
+  cut off below.
+- `ballColor: 'red'`, and any colour but a hex one, gave no ball but a
+  flat disc.
+- What a `Paintable` has the renderer draw, such as the text of an angle
+  mark, is in its group, under its `className` and `id`. A `Paintable`
+  that calls itself `type: 'circle'` paints itself.
+- The text of an angle mark has its `fontStyle`.
+- Colours in gradients, patterns and formulas are escaped, and the names
+  of attributes and elements checked, so neither can end up as markup.
+- A control character in a text made the whole SVG unreadable.
+- A number with many decimals was rounded in an `id`, a class or a
+  `data-*` value too.
+- Coordinates like `1.2e-15`, left over from a sine, are written as 0, so
+  the output no longer depends on the JS engine there.
+- `SVGRenderer.clear()` lost the canvas transform and the group of
+  `panZoom`, and with them all that was drawn afterwards.
+- Lifting one finger after a pinch made the drawing jump.
 
 ## 0.10.2 — 2026-12-15
 

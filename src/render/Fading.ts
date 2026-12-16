@@ -1,8 +1,7 @@
 /**
  * Fadings — TikZ's `path fading` / `scope fading` (`fadings` library):
- * an opacity ramp over the painted area, as an SVG `<mask>` holding a
- * white-to-transparent gradient in object-bounding-box units, so one
- * def serves every shape it is applied to.
+ * an opacity ramp over the painted area, drawn as an SVG `<mask>` that
+ * holds a white-to-transparent gradient.
  *
  * The named fadings are pgf's own: `west` is transparent at the west
  * edge and opaque from a quarter of the way in, `east`/`north`/`south`
@@ -10,8 +9,6 @@
  * at the rim, `fade in` the reverse; `circle with fuzzy edge` is opaque
  * to 90% of the radius, then fades.
  */
-import { angleToGradientCoords } from './Gradient'
-
 export type FadingName =
   | 'west'
   | 'east'
@@ -62,34 +59,4 @@ export function normalizeFading(spec: FadingSpec): NormalizedFading {
     return named
   }
   return { type: spec.type, angle: spec.type === 'linear' ? (spec.angle ?? 0) : 0, stops: spec.stops }
-}
-
-/** A stable id for a fading, so equal specs share one def. */
-export function generateFadingId(f: NormalizedFading): string {
-  const stops = f.stops.map((s) => `${s.offset}_${s.opacity}`).join('-')
-  return `jikz-fading-${f.type}-${f.angle}-${stops}`.replace(/[^a-zA-Z0-9_-]/g, '')
-}
-
-/**
- * The `<mask>` markup for a fading: a unit rect filled with a white
- * gradient whose stop opacities are the ramp, in object-bounding-box
- * units. Luminance masking makes white-opaque visible.
- */
-export function fadingMaskMarkup(id: string, f: NormalizedFading): string {
-  const gradId = `${id}-g`
-  const stops = f.stops
-    .map((s) => `<stop offset="${(s.offset * 100).toFixed(1)}%" stop-color="#ffffff" stop-opacity="${s.opacity}"/>`)
-    .join('')
-  const gradient =
-    f.type === 'linear'
-      ? (() => {
-          const c = angleToGradientCoords(f.angle)
-          return `<linearGradient id="${gradId}" x1="${c.x1}" y1="${c.y1}" x2="${c.x2}" y2="${c.y2}">${stops}</linearGradient>`
-        })()
-      : `<radialGradient id="${gradId}" cx="50%" cy="50%" r="50%">${stops}</radialGradient>`
-  return (
-    gradient +
-    `<mask id="${id}" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1">` +
-    `<rect x="0" y="0" width="1" height="1" fill="url(#${gradId})"/></mask>`
-  )
 }

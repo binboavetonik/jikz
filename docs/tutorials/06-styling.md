@@ -85,7 +85,7 @@ gradient: {
 dropShadow: { blur: 4, offsetX: 3, offsetY: 3, color: '#000' }
 
 // TikZ [double]
-doubleLine: { spacing: 5 }
+doubleLine: true              // or { gap: 4, innerColor: '#fef3c7' }
 ```
 
 All of it flows through the **string pipeline** — gradients and

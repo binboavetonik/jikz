@@ -5,8 +5,8 @@ import { formulaSize, labelLines, measureFont } from '../text/labelLines'
 import type { Transform } from '../core/Transform'
 import { PANZOOM_VIEWPORT_CLASS } from './PanZoom'
 import { Path } from '../path/Path'
-import { MarkedPath } from '../path/MarkedPath'
-import { TextPath } from '../path/TextPath'
+import type { MarkedPath } from '../path/MarkedPath'
+import type { TextPath } from '../path/TextPath'
 import { Line } from '../geometry/Line'
 import { Circle } from '../geometry/Circle'
 import { Arc } from '../geometry/Arc'
@@ -14,8 +14,7 @@ import { Rectangle } from '../geometry/Rectangle'
 import { Ellipse } from '../geometry/Ellipse'
 import type { Shape } from '../geometry/Shape'
 import { Polygon } from '../geometry/Polygon'
-import { Rotated } from '../geometry/Rotated'
-import { Plot } from '../geometry/Plot'
+import type { Plot } from '../geometry/Plot'
 import { plotMarkPath, plotMarkFilled } from '../geometry/PlotMark'
 import { Node } from '../node/Node'
 import { Edge, arrowTips } from '../node/Edge'
@@ -25,18 +24,10 @@ import {
   RenderOptions,
   TextOptions,
   GroupOptions,
-  isPoint,
-  pointMarkerRadius,
-  isPath,
-  isLine,
-  isCircle,
-  isArc,
-  isRectangle,
-  isEllipse,
-  isPolygon,
-  isNode,
-  isEdge,
+  type Bounds,
   isPaintable,
+  pointMarkerRadius,
+  tagOf,
 } from './Renderer'
 import {
   RenderStyle,
@@ -48,27 +39,11 @@ import {
   ClipSpec,
   DoubleLineSpec,
 } from './StyleMapper'
-import {
-  FillPatternSpec,
-  generatePatternId,
-  normalizePatternSpec,
-} from './FillPattern'
-import {
-  GradientSpec,
-  generateGradientId,
-  normalizeGradientSpec,
-  angleToGradientCoords,
-  createStopElements,
-  isLinearGradient,
-} from './Gradient'
-import {
-  DropShadowSpec,
-  generateShadowId,
-  normalizeShadowSpec,
-  parseColorForFilter,
-} from './Shadow'
+import { normalizePatternSpec, type FillPatternSpec } from './FillPattern'
+import { addStops, angleToGradientCoords, isLinearGradient, normalizeGradientSpec, type GradientSpec } from './Gradient'
+import { normalizeShadowSpec, parseColorForFilter, type DropShadowSpec } from './Shadow'
 import type { LayerName } from './Layer'
-import { createSVGBuilder, SVGBuilder, SVGElement } from './SVGBuilder'
+import { createSVGBuilder, escape, SVGBuilder, SVGElement, type SVGChild } from './SVGBuilder'
 import { DefsManager } from './DefsManager'
 import { LayerStack } from './LayerStack'
 import {
@@ -81,7 +56,7 @@ import {
 } from './ArrowTip'
 import { tipMark } from '../path/MarkedPath'
 import { roundCorners, trimEnd } from '../path/PathOperations'
-import { normalizeFading, generateFadingId, fadingMaskMarkup, type FadingSpec } from './Fading'
+import { normalizeFading, type FadingSpec } from './Fading'
 import { pathFromSVG } from '../path/svgPath'
 import {
   MathRenderer,
@@ -178,33 +153,73 @@ export interface SVGRendererOptions {
    * shadows a registered or built-in one.
    */
   arrowTips?: Readonly<Record<string, ArrowTipDefinition>>
+  /**
+   * Starts the id of every definition this renderer makes — see
+   * {@link PictureViewBox.idPrefix}.
+   */
+  idPrefix?: string
 }
+
+/** What a double line is made of; nothing for a single one, or where there is none. */
+function doubleOf({ doubleLine, stroke, strokeWidth: width = 1 }: RenderStyle) {
+  if (!doubleLine || stroke === 'none' || width <= 0) return undefined
+  const { gap = 1.5, innerColor = 'white' }: DoubleLineSpec = doubleLine === true ? {} : doubleLine
+  return { width, gap, innerColor }
+}
+
+/** The attributes that go for a double line as a whole. */
+const OVERALL = ['opacity', 'filter', 'clip-path', 'mask'] as const
+
+const urlOf = (id: string) => `url(#${id})`
+
+type Method =
+  | 'renderPoint'
+  | 'renderPath'
+  | 'renderLine'
+  | 'renderArc'
+  | 'renderEllipse'
+  | 'renderCircle'
+  | 'renderRect'
+  | 'renderPolygon'
+  | 'renderPlot'
+  | 'renderMarkedPath'
+  | 'renderTextPath'
+  | 'renderNode'
+  | 'renderEdge'
+
+/**
+ * How the library's own kinds are drawn, by their tag, each with a
+ * property that tells it from something else of that name. A shape that
+ * is turned has its base's name and not its properties.
+ */
+const METHODS = new Map<string | undefined, readonly [method: Method, property: string]>([
+  ['point', ['renderPoint', 'x']],
+  ['path', ['renderPath', 'segments']],
+  ['line', ['renderLine', 'start']],
+  ['arc', ['renderArc', 'startAngle']],
+  ['ellipse', ['renderEllipse', 'a']],
+  ['circle', ['renderCircle', 'radius']],
+  ['rectangle', ['renderRect', 'x']],
+  ['polygon', ['renderPolygon', 'vertices']],
+  ['plot', ['renderPlot', 'points']],
+  ['markedPath', ['renderMarkedPath', 'marks']],
+  ['textPath', ['renderTextPath', 'text']],
+  ['node', ['renderNode', 'shape']],
+  ['edge', ['renderEdge', 'ends']],
+])
 
 /**
  * SVG renderer that emits through an {@link SVGBuilder}.
  *
  * The renderer produces a structured SVG tree. Call `toSVG()` on the
  * builder to serialize (works in any JS environment), or `mount()` to
- * attach a live DOM tree (browser only). SVG.js is no longer required.
+ * attach a live DOM tree (browser only).
  */
-/**
- * A short, stable name for a piece of path data — FNV-1a over the
- * string, base 36. Used for the ids of defs whose only identity is
- * their content, so the same content has the same id in every picture
- * of a document and different content never shares one.
- */
-function contentId(content: string): string {
-  let h = 0x811c9dc5
-  for (let i = 0; i < content.length; i++) {
-    h ^= content.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  return (h >>> 0).toString(36)
-}
-
 export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   private draw: SVGBuilder
   private sceneRoot: SVGBuilder
+  /** The groups around the scene, which outlive a {@link clear}. */
+  private readonly frames: SVGChild[]
   private currentGroup: SVGBuilder | null = null
   /** Open scope groups, innermost last — see beginGroup/endGroup. */
   private readonly groupStack: (SVGBuilder | null)[] = []
@@ -233,7 +248,8 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     this.sceneRoot = options?.viewportGroup
       ? canvas.group().attr({ class: PANZOOM_VIEWPORT_CLASS })
       : canvas
-    this.defsManager = new DefsManager(this.draw)
+    this.frames = this.sceneRoot === this.draw ? [] : this.draw.node.children.slice(-1)
+    this.defsManager = new DefsManager(this.draw, options?.idPrefix)
     this.layerStack = new LayerStack(this.sceneRoot)
     this.mathRenderer = options?.mathRenderer
     this.arrowTips = options?.arrowTips
@@ -266,8 +282,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   private withTips(
     d: string,
     tips: ReturnType<typeof arrowTips>,
-    style: RenderStyle,
-    weight?: number
+    style: RenderStyle
   ): { d: string; attrs: SVGAttributes } {
     const attrs: SVGAttributes = {}
     const width = style.strokeWidth ?? 1
@@ -276,9 +291,11 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     }
     let path = pathFromSVG(d)
     if (path.segments.some((s) => s.type === 'Z')) return { d, attrs }
-    const pen = { color: style.stroke ?? '#000000', width, weight }
+    const double = doubleOf(style)
+    // PGF sizes a tip by 0.6 of a double line's full width less 0.4 of its gap.
+    const pen = { color: style.stroke ?? '#000000', width, weight: double && 1.2 * width + 0.2 * double.gap }
     const faint = style.strokeOpacity ?? 1
-    const together = faint !== 1 && weight === undefined && (style.fill ?? 'none') === 'none'
+    const together = faint !== 1 && !double && (style.fill ?? 'none') === 'none'
     if (together) Object.assign(attrs, { opacity: faint * (style.opacity ?? 1), 'stroke-opacity': 1 })
     for (const end of ['end', 'start'] as const) {
       if (tips[end].length === 0) continue
@@ -310,213 +327,173 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   ): string {
     const num = (n: number) => Math.round(n * 1e4) / 1e4
     const [x0, y0, x1, y1] = row.box
-    const size = [num(x1 - x0), num(y1 - y0)] as const
+    const [markerWidth, markerHeight] = [num(x1 - x0), num(y1 - y0)]
     const attrs = {
-      viewBox: [num(x0), num(y0), ...size].join(' '),
+      markerWidth,
+      markerHeight,
+      viewBox: [num(x0), num(y0), markerWidth, markerHeight].join(' '),
       refX: num(end === 'end' ? -cut : cut),
       refY: 0,
       markerUnits: 'userSpaceOnUse',
       orient: 'auto',
     }
-    const parts = row.parts.map(({ d, paint }) => ({ d, ...paint, ...(opacity === 1 ? {} : { opacity }) }))
-    const id = `arrow-${names}-${contentId(JSON.stringify([attrs, parts]))}`
-    return this.defsManager.ensure(id, (defs) => {
-      defs.marker(...size, (add) => parts.forEach((part) => add.el('path', part))).attr({ id, ...attrs })
-    })
+    return urlOf(
+      this.defsManager.define(`arrow-${names}`, 'marker', attrs, (marker) => {
+        for (const { d, paint } of row.parts) marker.path(d).attr({ ...paint, opacity: opacity === 1 ? undefined : opacity })
+      })
+    )
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // Fill Patterns
+  // Patterns, gradients, shadows, fadings and clips
   // ─────────────────────────────────────────────────────────────────────────────
 
-  private ensurePattern(spec: FillPatternSpec): string {
-    const id = generatePatternId(spec)
-
-    return this.defsManager.ensure(id, (defs) => {
-      const def = spec.pattern
-      const color = spec.color ?? '#000000'
-      const lw = spec.lineWidth ?? def.defaultLineWidth
-      const scale = spec.scale ?? 1
-      const w = def.width * scale
-      const h = def.height * scale
-
-      const attrs: Record<string, unknown> = {
-        id,
-        patternUnits: 'userSpaceOnUse',
-        width: w,
-        height: h,
-      }
-      if (spec.rotation || scale !== 1) {
-        const parts: string[] = []
-        if (spec.rotation) parts.push(`rotate(${spec.rotation})`)
-        if (scale !== 1) parts.push(`scale(${scale})`)
-        attrs.patternTransform = parts.join(' ')
-      }
-
-      const pattern = defs.el('pattern', attrs)
-      if (spec.backgroundColor) {
-        pattern.el('rect', {
-          width: def.width,
-          height: def.height,
-          fill: spec.backgroundColor,
-        })
-      }
-      // Pattern content is produced as a pre-built XML fragment; embed it
-      // verbatim. The string goes out through toSVG() and is parsed by
-      // mount() if this tree is later rendered to DOM.
-      pattern.raw(def.createContent(color, lw))
+  private pattern({ pattern: tile, color = '#000000', lineWidth, rotation, scale = 1, backgroundColor }: FillPatternSpec): string {
+    const { width, height } = tile
+    const transform = [rotation && `rotate(${rotation})`, scale !== 1 && `scale(${scale})`].filter(Boolean).join(' ')
+    const attrs = { patternUnits: 'userSpaceOnUse', width, height, patternTransform: transform || undefined }
+    return this.defsManager.define(`jikz-pattern-${tile.patternName}`, 'pattern', attrs, (def) => {
+      if (backgroundColor) def.el('rect', { width, height, fill: backgroundColor })
+      def.raw(tile.createContent(escape(color), lineWidth ?? tile.defaultLineWidth))
     })
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Gradients
-  // ─────────────────────────────────────────────────────────────────────────────
+  private gradient(spec: GradientSpec): string {
+    const g = normalizeGradientSpec(spec)
+    const percent = (n?: number) => n && `${n * 100}%`
+    return isLinearGradient(g)
+      ? this.defsManager.define('jikz-gradient', 'linearGradient', angleToGradientCoords(g.angle ?? 90), (def) => addStops(def, g.stops))
+      : this.defsManager.define(
+          'jikz-gradient',
+          'radialGradient',
+          { cx: percent(g.cx), cy: percent(g.cy), r: percent(g.r), fx: percent(g.fx), fy: percent(g.fy) },
+          (def) => addStops(def, g.stops)
+        )
+  }
 
-  private ensureGradient(spec: GradientSpec): string {
-    const normalized = normalizeGradientSpec(spec)
-    const id = generateGradientId(normalized)
-
-    return this.defsManager.ensure(id, (defs) => {
-      if (isLinearGradient(normalized)) {
-        const coords = angleToGradientCoords(normalized.angle ?? 90)
-        defs
-          .el('linearGradient', {
-            id,
-            x1: coords.x1,
-            y1: coords.y1,
-            x2: coords.x2,
-            y2: coords.y2,
-          })
-          .raw(createStopElements(normalized.stops))
-      } else {
-        const attrs: Record<string, unknown> = {
-          id,
-          cx: `${(normalized.cx ?? 0.5) * 100}%`,
-          cy: `${(normalized.cy ?? 0.5) * 100}%`,
-          r: `${(normalized.r ?? 0.5) * 100}%`,
-        }
-        if (normalized.fx !== undefined) {
-          attrs.fx = `${normalized.fx * 100}%`
-        }
-        if (normalized.fy !== undefined) {
-          attrs.fy = `${normalized.fy * 100}%`
-        }
-        defs.el('radialGradient', attrs).raw(createStopElements(normalized.stops))
-      }
+  /**
+   * A shadow for a thing in this box. Half its size more on every side is
+   * room enough, and the same filter does for all — but not for what is
+   * thin, and for a flat line, whose box has no height, it would be no
+   * room at all and nothing drawn.
+   */
+  private shadow(spec: DropShadowSpec | true, [x0, y0, x1, y1]: Bounds, strokeWidth: number): string {
+    const { offsetX: dx = 0, offsetY: dy = 0, blur = 0, color = '' } = normalizeShadowSpec(spec)
+    const { floodColor, floodOpacity } = parseColorForFilter(color)
+    const reach = 3 * blur + Math.max(Math.abs(dx), Math.abs(dy)) + 2 * strokeWidth
+    const region =
+      Math.min(x1 - x0, y1 - y0) >= 2 * reach
+        ? { x: '-50%', y: '-50%', width: '200%', height: '200%' }
+        : {
+            filterUnits: 'userSpaceOnUse',
+            x: x0 - reach,
+            y: y0 - reach,
+            width: x1 - x0 + 2 * reach,
+            height: y1 - y0 + 2 * reach,
+          }
+    return this.defsManager.define('jikz-shadow', 'filter', region, (filter) => {
+      filter.el('feGaussianBlur', { in: 'SourceAlpha', stdDeviation: blur, result: 'blur' })
+      filter.el('feOffset', { in: 'blur', dx, dy, result: 'offsetBlur' })
+      filter.el('feFlood', { 'flood-color': floodColor, 'flood-opacity': floodOpacity, result: 'color' })
+      filter.el('feComposite', { in: 'color', in2: 'offsetBlur', operator: 'in', result: 'shadow' })
+      const merge = filter.el('feMerge')
+      merge.el('feMergeNode', { in: 'shadow' })
+      merge.el('feMergeNode', { in: 'SourceGraphic' })
     })
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Drop Shadows
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  private ensureDropShadow(spec: DropShadowSpec): string {
-    const normalized = normalizeShadowSpec(spec)
-    const id = generateShadowId(normalized)
-
-    return this.defsManager.ensure(id, (defs) => {
-      const { floodColor, floodOpacity } = parseColorForFilter(
-        normalized.color ?? 'rgba(0,0,0,0.3)'
-      )
-
-      const filter = defs.el('filter', {
-        id,
-        x: '-50%',
-        y: '-50%',
-        width: '200%',
-        height: '200%',
+  /**
+   * A fading over this box, with the last of its stops for what sticks
+   * out: half the line, and the sides of an arrow tip. Without a box,
+   * for a scope, it goes over whatever is in there.
+   */
+  private fading(spec: FadingSpec, box?: Bounds, strokeWidth = 0): string {
+    const { type, angle, stops } = normalizeFading(spec)
+    let [x0, y0, x1, y1] = box ?? [0, 0, 1, 1]
+    // A flat line fades over its width.
+    const half = strokeWidth / 2 || 0.5
+    if (x0 === x1) [x0, x1] = [x0 - half, x1 + half]
+    if (y0 === y1) [y0, y1] = [y0 - half, y1 + half]
+    const spill = box ? 4 * strokeWidth + 4 : 0
+    const [width, height] = [x1 - x0, y1 - y0]
+    const share = (percent: string) => parseFloat(percent) / 100
+    const c = angleToGradientCoords(angle)
+    const ramp = this.defsManager.define(
+      'jikz-ramp',
+      `${type}Gradient`,
+      {
+        gradientUnits: 'userSpaceOnUse',
+        gradientTransform: `matrix(${width} 0 0 ${height} ${x0} ${y0})`,
+        ...(type === 'linear'
+          ? { x1: share(c.x1), y1: share(c.y1), x2: share(c.x2), y2: share(c.y2) }
+          : { cx: 0.5, cy: 0.5, r: 0.5 }),
+      },
+      (def) => addStops(def, stops.map((stop) => ({ ...stop, color: '#ffffff' })))
+    )
+    const units = box ? 'userSpaceOnUse' : 'objectBoundingBox'
+    const area = { x: x0 - spill, y: y0 - spill, width: width + 2 * spill, height: height + 2 * spill }
+    return urlOf(
+      this.defsManager.define('jikz-fading', 'mask', { maskUnits: units, maskContentUnits: units, ...area }, (mask) => {
+        mask.el('rect', { ...area, fill: urlOf(ramp) })
       })
-
-      filter.el('feGaussianBlur', {
-        in: 'SourceAlpha',
-        stdDeviation: normalized.blur ?? 3,
-        result: 'blur',
-      })
-      filter.el('feOffset', {
-        in: 'blur',
-        dx: normalized.offsetX ?? 2,
-        dy: normalized.offsetY ?? 2,
-        result: 'offsetBlur',
-      })
-      filter.el('feFlood', {
-        'flood-color': floodColor,
-        'flood-opacity': floodOpacity,
-        result: 'color',
-      })
-      filter.el('feComposite', {
-        in: 'color',
-        in2: 'offsetBlur',
-        operator: 'in',
-        result: 'shadow',
-      })
-      const feMerge = filter.el('feMerge', {})
-      feMerge.el('feMergeNode', { in: 'shadow' })
-      feMerge.el('feMergeNode', { in: 'SourceGraphic' })
-    })
+    )
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Clip Paths
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  private ensureFading(spec: FadingSpec): string {
-    const f = normalizeFading(spec)
-    const id = generateFadingId(f)
-    return this.defsManager.ensure(id, (defs) => {
-      defs.raw(fadingMaskMarkup(id, f))
-    })
-  }
-
-  private ensureClipPath(spec: ClipSpec): string {
-    // The id is the clip's own geometry, hashed — not a counter. Ids
-    // are document-wide, and `url(#…)` resolves to the FIRST element
-    // that has one: with `jikz-clip-0` in every picture, the second
-    // picture on a page was clipped by the first one's shape. Named by
-    // content, equal clips share a definition and different ones can
-    // never meet.
-    const d = spec.toSVGPath()
-    const id = `jikz-clip-${contentId(d)}`
-    this.defsManager.ensure(id, (defs) => {
-      defs.el('clipPath', { id }).el('path', { d })
-    })
-    return `url(#${id})`
+  private clip(spec: ClipSpec): string {
+    return urlOf(this.defsManager.define('jikz-clip', 'clipPath', {}, (def) => def.path(spec.toSVGPath())))
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
   // Style Resolution
   // ─────────────────────────────────────────────────────────────────────────────
 
-  private resolveStyleAttributes(style: RenderStyle): SVGAttributes {
+  /** A style as attributes, for a thing in the box that `bounds` gives. */
+  private styleAttributes(style: RenderStyle, bounds: () => Bounds): SVGAttributes {
     const attrs = styleToSVGAttributes(style)
+    const { fillPattern, gradient, dropShadow, clip, fading, strokeWidth = 1 } = style
 
-    // Fill pattern (takes precedence over gradient for fill)
-    if (style.fillPattern) {
-      const spec = normalizePatternSpec(style.fillPattern)
-      attrs.fill = this.ensurePattern(spec)
-    }
+    // A pattern comes before a gradient.
+    if (fillPattern) attrs.fill = urlOf(this.pattern(normalizePatternSpec(fillPattern)))
+    else if (gradient) attrs.fill = urlOf(this.gradient(gradient))
 
-    // Gradient (only if no fill pattern)
-    if (style.gradient && !style.fillPattern) {
-      attrs.fill = this.ensureGradient(style.gradient)
-    }
-
-    // Drop shadow
-    if (style.dropShadow) {
-      const spec = typeof style.dropShadow === 'boolean' ? {} : style.dropShadow
-      attrs.filter = this.ensureDropShadow(spec)
-    }
-
-    // Clip path
-    if (style.clip) {
-      attrs['clip-path'] = this.ensureClipPath(style.clip)
-    }
-
-    // Fading (TikZ path fading) — an object-bounding-box mask
-    if (style.fading) {
-      attrs.mask = this.ensureFading(style.fading)
-    }
+    if (dropShadow) attrs.filter = urlOf(this.shadow(dropShadow, bounds(), strokeWidth))
+    if (clip) attrs['clip-path'] = this.clip(clip)
+    if (fading) attrs.mask = this.fading(fading, bounds(), strokeWidth)
 
     return attrs
+  }
+
+  /**
+   * Paint one outline, `d` as path data, in `target`: `make` adds its
+   * element, twice for a double line. `tips` are its arrows.
+   */
+  private paint(
+    target: SVGBuilder,
+    style: RenderStyle,
+    d: string,
+    make: (into: SVGBuilder) => SVGElement = (into) => into.path(d),
+    tips: SVGAttributes = {}
+  ): SVGElement {
+    const bounds = () => pathFromSVG(d).bounds
+    const double = doubleOf(style)
+    if (!double) return make(target).attr({ ...this.styleAttributes(style, bounds), ...tips })
+
+    const { width, gap, innerColor } = double
+    const full = 2 * width + gap
+    // Round caps would close its ends, and the gaps of a dashed one.
+    const strokeLinecap = style.strokeLinecap === 'square' ? 'square' : 'butt'
+    const attrs = this.styleAttributes({ ...style, strokeLinecap }, () => {
+      const [x0, y0, x1, y1] = bounds()
+      return [x0 - full / 2, y0 - full / 2, x1 + full / 2, y1 + full / 2]
+    })
+    const g = target.group()
+    for (const name of OVERALL) {
+      g.attr({ [name]: attrs[name] })
+      delete attrs[name]
+    }
+    make(g).attr({ ...attrs, 'stroke-width': full })
+    make(g).attr({ ...attrs, fill: 'none', stroke: innerColor, 'stroke-width': gap, ...tips })
+    return g
   }
 
   /**
@@ -601,36 +578,21 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   }
 
   renderLine(line: Line, options?: RenderOptions): SVGElement {
-    // Double lines and arrows go through the shared path pipeline
     const style = this.getStyle(options)
     const tips = arrowTips(style)
-    if (style.doubleLine || tips.start.length > 0 || tips.end.length > 0) {
-      return this.renderPathData(
-        `M ${line.start.x} ${line.start.y} L ${line.end.x} ${line.end.y}`,
-        options
-      )
-    }
+    const { start, end } = line
+    const d = `M ${start.x} ${start.y} L ${end.x} ${end.y}`
+    if (tips.start.length > 0 || tips.end.length > 0) return this.renderPathData(d, options)
 
-    const attrs = this.resolveStyleAttributes(style)
-    const el = this.getTarget()
-      .line(line.start.x, line.start.y, line.end.x, line.end.y)
-      .attr(attrs)
-
+    const el = this.paint(this.getTarget(), style, d, (into) => into.line(start.x, start.y, end.x, end.y))
     return this.applyOptions(el, options)
   }
 
   renderCircle(circle: Circle, options?: RenderOptions): SVGElement {
-    const style = this.getStyle(options)
-    const attrs = this.resolveStyleAttributes(style)
-
-    const el = this.getTarget()
-      .circle(circle.radius * 2)
-      .attr({
-        ...attrs,
-        cx: circle.center.x,
-        cy: circle.center.y,
-      })
-
+    const { radius, center } = circle
+    const el = this.paint(this.getTarget(), this.getStyle(options), circle.toSVGPath(), (into) =>
+      into.circle(radius * 2).attr({ cx: center.x, cy: center.y })
+    )
     return this.applyOptions(el, options)
   }
 
@@ -639,23 +601,13 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   }
 
   renderEllipse(ellipse: Ellipse, options?: RenderOptions): SVGElement {
-    const style = this.getStyle(options)
-    const attrs = this.resolveStyleAttributes(style)
-
     // Native <ellipse> only when axis-aligned; SVG has no rotated
     // ellipse element, so rotated ones go through the path pipeline.
-    if (ellipse.rotation % 360 !== 0) {
-      return this.renderPathData(ellipse.toSVGPath(), options)
-    }
-
-    const el = this.getTarget()
-      .ellipse(ellipse.a * 2, ellipse.b * 2)
-      .attr({
-        ...attrs,
-        cx: ellipse.center.x,
-        cy: ellipse.center.y,
-      })
-
+    const { a, b, center, rotation } = ellipse
+    if (rotation % 360 !== 0) return this.renderPathData(ellipse.toSVGPath(), options)
+    const el = this.paint(this.getTarget(), this.getStyle(options), ellipse.toSVGPath(), (into) =>
+      into.ellipse(a * 2, b * 2).attr({ cx: center.x, cy: center.y })
+    )
     return this.applyOptions(el, options)
   }
 
@@ -701,31 +653,16 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
 
   renderRect(rect: Rectangle, options?: RenderOptions): SVGElement {
     const style = this.getStyle(options)
-    const attrs = this.resolveStyleAttributes(style)
-
-    const el = this.getTarget()
-      .rect(rect.width, rect.height)
-      .attr({
-        ...attrs,
-        x: rect.x,
-        y: rect.y,
-        ...(style.roundedCorners !== undefined
-          ? { rx: style.roundedCorners, ry: style.roundedCorners }
-          : {}),
-      })
-
+    const { x, y, width, height } = rect
+    const r = style.roundedCorners
+    const el = this.paint(this.getTarget(), style, rect.toSVGPath(), (into) =>
+      into.rect(width, height).attr({ x, y, rx: r, ry: r })
+    )
     return this.applyOptions(el, options)
   }
 
   renderPolygon(polygon: Polygon, options?: RenderOptions): SVGElement {
-    const style = this.getStyle(options)
-    const attrs = this.resolveStyleAttributes(style)
-
-    const el = this.getTarget()
-      .path(this.pathData(polygon.toSVGPath(), style))
-      .attr(attrs)
-
-    return this.applyOptions(el, options)
+    return this.renderPathData(polygon.toSVGPath(), options)
   }
 
   renderPath(path: Path, options?: RenderOptions): SVGElement {
@@ -780,13 +717,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     const style = this.getStyle(options)
     const o = tp.options
 
-    // Content-named, like clip paths: a counter collides across the
-    // pictures of one page, and the text would ride another's path.
-    const guide = tp.toSVGPath()
-    const id = `jikz-textpath-${contentId(guide)}`
-    this.defsManager.ensure(id, (defs) => {
-      defs.el('path', { id, d: guide })
-    })
+    const id = this.defsManager.define('jikz-textpath', 'path', { d: tp.toSVGPath() })
 
     const anchor = o.anchor
     const startOffset =
@@ -813,56 +744,11 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     return this.applyOptions(textEl, options)
   }
 
-  /**
-   * Shared pipeline for anything emitted as path data: double-line
-   * expansion, style resolution, target/layer routing. Used by
-   * renderPath, renderShape, rotated-ellipse, and double renderLine.
-   */
+  /** Anything that is drawn as a path, with its corners rounded and its arrow tips on. */
   private renderPathData(rawPathData: string, options?: RenderOptions): SVGElement {
     const style = this.getStyle(options)
-    const attrs = this.resolveStyleAttributes(style)
-    const double: DoubleLineSpec | undefined = style.doubleLine === true ? {} : style.doubleLine || undefined
-    const spacing = double?.spacing ?? 3
-    const strokeWidth = style.strokeWidth ?? 1
-    const { d: pathData, attrs: tipped } = this.withTips(
-      this.pathData(rawPathData, style),
-      arrowTips(style),
-      style,
-      // PGF sizes a tip by 0.6 of a double line's full width less 0.4 of its gap.
-      double && strokeWidth + 0.2 * spacing
-    )
-
-    // Handle double line
-    if (double) {
-      const innerColor = double.innerColor ?? 'white'
-
-      const g = this.getTarget().group()
-
-      // Outer (thicker) path
-      g.path(pathData)
-        .attr({
-          ...attrs,
-          'stroke-width': strokeWidth + spacing,
-        })
-
-      // Inner path (creates the gap)
-      g.path(pathData)
-        .attr({
-          stroke: innerColor,
-          'stroke-width': spacing - strokeWidth,
-          'stroke-linecap': attrs['stroke-linecap'] ?? 'round',
-          fill: 'none',
-          ...tipped,
-        })
-
-      return this.applyOptions(g, options)
-    }
-
-    const el = this.getTarget()
-      .path(pathData)
-      .attr({ ...attrs, ...tipped })
-
-    return this.applyOptions(el, options)
+    const { d, attrs } = this.withTips(this.pathData(rawPathData, style), arrowTips(style), style)
+    return this.applyOptions(this.paint(this.getTarget(), style, d, undefined, attrs), options)
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -871,12 +757,8 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
 
   renderNode(node: Node, options?: RenderOptions): SVGElement {
     const style = this.getStyle(options)
-    const attrs = this.resolveStyleAttributes(style)
-
     const g = this.getTarget().group()
-
-    // Render shape
-    g.path(this.pathData(node.toSVGPath(), style)).attr(attrs)
+    this.paint(g, style, this.pathData(node.toSVGPath(), style))
 
     // Render text if present. On rotated nodes the text goes into a
     // subgroup carrying the rotation transform (the shape outline is
@@ -933,12 +815,9 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
 
   renderEdge(edge: Edge, options?: RenderOptions): SVGElement {
     const style = this.getStyle(options)
-    const attrs = this.resolveStyleAttributes(style)
-
     const g = this.getTarget().group()
-
-    const { d, attrs: tipped } = this.withTips(edge.toSVGPath(), edge.tipsIn(style), style)
-    g.path(d).attr({ ...attrs, ...tipped })
+    const { d, attrs } = this.withTips(edge.toSVGPath(), edge.tipsIn(style), style)
+    this.paint(g, style, d, undefined, attrs)
 
     // Labels ride the edge. Each answers to its own `style`, then to
     // the edge's `textStyle` — and not to `style.fill`, which on an
@@ -1148,7 +1027,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     fo.raw(
       `<div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;` +
       `justify-content:center;align-items:center;width:100%;height:100%;` +
-      `white-space:nowrap;font-size:${fontSize}px;color:${ink}">${markup}</div>`
+      `white-space:nowrap;font-size:${fontSize}px;color:${escape(ink)}">${markup}</div>`
     )
     return fo
   }
@@ -1317,8 +1196,8 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     if (options.opacity !== undefined) g.attr({ opacity: options.opacity })
     if (options.className) g.addClass(options.className)
     if (options.id) g.id(options.id)
-    if (options.clip) g.attr({ 'clip-path': this.ensureClipPath(options.clip) })
-    if (options.fading) g.attr({ mask: this.ensureFading(options.fading) })
+    if (options.clip) g.attr({ 'clip-path': this.clip(options.clip) })
+    if (options.fading) g.attr({ mask: this.fading(options.fading) })
 
     this.groupStack.push(this.currentGroup)
     this.currentGroup = g
@@ -1342,63 +1221,22 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   // ─────────────────────────────────────────────────────────────────────────────
 
   render(obj: Renderable, options?: RenderOptions): SVGElement {
-    // Rotated reports its BASE shape's `type` so shape-set lookups stay
-    // transparent — which would route a rotated rectangle to the
-    // axis-aligned <rect> path. Claim it first: its toSVGPath() already
-    // carries the rotation.
-    if (obj instanceof Rotated) {
-      return this.renderShape(obj, options)
-    }
-    if (isPoint(obj)) {
-      return this.renderPoint(obj, options)
-    }
-    if (isPath(obj)) {
-      return this.renderPath(obj, options)
-    }
-    if (isLine(obj)) {
-      return this.renderLine(obj, options)
-    }
-    if (isArc(obj)) {
-      return this.renderArc(obj, options)
-    }
-    if (isEllipse(obj)) {
-      return this.renderEllipse(obj, options)
-    }
-    if (isCircle(obj)) {
-      return this.renderCircle(obj, options)
-    }
-    if (isRectangle(obj)) {
-      return this.renderRect(obj, options)
-    }
-    if (isPolygon(obj)) {
-      return this.renderPolygon(obj, options)
-    }
-    if (obj instanceof Plot) {
-      return this.renderPlot(obj, options)
-    }
-    if (obj instanceof MarkedPath) {
-      return this.renderMarkedPath(obj, options)
-    }
-    if (obj instanceof TextPath) {
-      return this.renderTextPath(obj, options)
-    }
-    if (isNode(obj)) {
-      return this.renderNode(obj, options)
-    }
-    if (isEdge(obj)) {
-      return this.renderEdge(obj, options)
-    }
+    // What paints itself says so, whatever it calls itself.
     if (isPaintable(obj)) {
       const style = this.getStyle(options)
       const g = this.getTarget().group()
-      obj.paint({
-        target: g,
-        style,
-        attrs: this.resolveStyleAttributes(style),
-        options,
-        renderer: this,
-      })
+      const around = this.currentGroup
+      this.currentGroup = g
+      try {
+        obj.paint({ target: g, style, attrs: this.styleAttributes(style, () => obj.bounds), options, renderer: this })
+      } finally {
+        this.currentGroup = around
+      }
       return this.applyOptions(g, options)
+    }
+    const [method, property] = METHODS.get(tagOf(obj)) ?? []
+    if (method && property! in obj) {
+      return (this[method] as (obj: Renderable, options?: RenderOptions) => SVGElement)(obj, options)
     }
     if (isShapeLike(obj)) {
       return this.renderShape(obj, options)
@@ -1419,9 +1257,12 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   }
 
   clear(): void {
-    this.draw.clear()
-    this.defsManager.clear()
     this.layerStack.clear()
+    this.sceneRoot.clear()
+    this.draw.clear()
+    this.draw.node.children.push(...this.frames)
+    this.defsManager.clear()
+    this.groupStack.length = 0
     this.currentGroup = null
   }
 

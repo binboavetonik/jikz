@@ -286,7 +286,7 @@ describe('arrows in a style — TikZ [->]', () => {
 
   it('a double line has tips as wide as it is, on the upper stroke', () => {
     const svg = picture()
-      .draw(open, { style: { arrowEnd: 'stealth', doubleLine: { spacing: 5 } } })
+      .draw(open, { style: { arrowEnd: 'stealth', doubleLine: { gap: 4 } } })
       .toSVG({ width: 60, height: 20 })
     expect(svg.match(/marker-end/g)).toHaveLength(1)
     const { marker } = readTip(svg)

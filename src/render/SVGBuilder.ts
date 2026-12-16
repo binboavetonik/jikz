@@ -71,7 +71,7 @@ export class SVGElement {
 
   /**
    * Append a SMIL `<animate>`/`<animateTransform>` child. Plain data —
-   * serializes via toString() and mounts via createDOM like any child.
+   * serializes via toSVG() and mounts via createDOM like any child.
    */
   animate(spec: SVGAnimation): this {
     const attrs: Attrs = { attributeName: spec.attributeName, dur: spec.dur }
@@ -169,7 +169,7 @@ export class SVGElement {
 
 /**
  * The string-first SVG assembler at the bottom of the stack: a
- * DOM-free element tree that serializes to markup via `toString()`
+ * DOM-free element tree that serializes to markup via `toSVG()`
  * (Node/SSR) or attaches live via `mount()` (browser). `picture()`
  * and `SVGRenderer` both compile through this class.
  */
@@ -332,34 +332,17 @@ export class SVGBuilder extends SVGElement {
 
   /**
    * Serialize the tree to an SVG string. When this builder is the SVG
-   * root, pass `viewBox` to emit `xmlns`, `width`, `height`, and `viewBox`
-   * attributes; they'll be merged with any attributes already set.
+   * root, pass `viewBox` to emit `width`, `height`, and `viewBox`
+   * attributes; any that are set already stay.
    */
   toSVG(viewBox?: ViewBoxSpec): string {
-    const root: SVGNode = {
-      ...this.node,
-      attrs: {
-        xmlns: 'http://www.w3.org/2000/svg',
-        ...(viewBox
-          ? {
-              width: viewBox.width,
-              height: viewBox.height,
-              viewBox: `${viewBox.x ?? 0} ${viewBox.y ?? 0} ${viewBox.width} ${viewBox.height}`,
-            }
-          : {}),
-        ...this.node.attrs,
-      },
-    }
-    return serialize(root)
+    return serialize(this.root(viewBox))
   }
 
   /**
    * Mount this tree into a DOM container, creating real SVG elements
-   * with `document.createElementNS`. Browser-only.
-   *
-   * When `viewBox` is provided, the root element's xmlns, width, height,
-   * and viewBox attributes are set before mounting — matching the shape
-   * of `toSVG(viewBox)`.
+   * with `document.createElementNS`. Browser-only. The elements and
+   * attributes are those of `toSVG(viewBox)`.
    */
   mount(
     container: Element,
@@ -370,17 +353,22 @@ export class SVGBuilder extends SVGElement {
         'SVGBuilder.mount requires a DOM (document) — use toSVG() in Node.'
       )
     }
-    if (viewBox) {
-      this.attr({
-        xmlns: 'http://www.w3.org/2000/svg',
-        width: viewBox.width,
-        height: viewBox.height,
-        viewBox: `${viewBox.x ?? 0} ${viewBox.y ?? 0} ${viewBox.width} ${viewBox.height}`,
-      })
-    }
-    const root = createDOM(this.node) as globalThis.SVGElement
+    const root = createDOM(this.root(viewBox)) as globalThis.SVGElement
     container.appendChild(root)
     return root
+  }
+
+  /** This element as the root of a document. What has been set on it by hand wins. */
+  private root(viewBox?: ViewBoxSpec): SVGNode {
+    const { x = 0, y = 0, width, height } = viewBox ?? {}
+    return {
+      ...this.node,
+      attrs: {
+        xmlns: SVG_NS,
+        ...(viewBox && { width, height, viewBox: `${x} ${y} ${width} ${height}` }),
+        ...this.node.attrs,
+      },
+    }
   }
 
   private pushChild(child: SVGNode): SVGNode {
@@ -411,52 +399,69 @@ export function createSVGBuilder(): SVGBuilder {
  */
 const ATTR_DECIMALS = 6
 
-/** Matches a decimal run longer than {@link ATTR_DECIMALS} anywhere in a value. */
-const LONG_DECIMAL = /-?\d+\.\d{7,}/g
+/** Matches a decimal longer than {@link ATTR_DECIMALS} anywhere in a value, `1.2e-16` too. */
+const LONG_DECIMAL = /-?\d+(\.\d{7,}(e[-+]?\d+)?|(\.\d+)?e-\d+)/g
+
+/** Attributes whose text is made of coordinates, or animates them; any other is left as it is written. */
+const COORDINATES = /^(d|points|viewBox|stroke-dasharray|(gradientT|patternT|t)ransform|values|from|to|by)$/
+
+/** What the XML names of elements and attributes look like, so that nobody's data ends up as markup. */
+const XML_NAME = /^[A-Za-z_][\w:.-]*$/
+
+/** What XML cannot have in it, not even escaped: control characters and halves of a pair. */
+const NOT_XML = /[\0-\x08\v\f\x0e-\x1f￾￿\p{Cs}]/gu
 
 function roundAttrNumber(n: number): string {
-  if (!Number.isFinite(n)) return String(n)
   // Number() drops the padding `toFixed` adds, so 60.000000 emits as `60`
   // and the rounding costs no bytes on values that did not need it.
   return String(Number(n.toFixed(ATTR_DECIMALS)))
 }
 
+/** Throws on a name that is not one. */
+function checkName(name: string): void {
+  if (!XML_NAME.test(name)) throw new JikzError('invalid-argument', `${JSON.stringify(name)} is not a name for an SVG element or attribute.`)
+}
+
 /**
- * Serialize one attribute value, rounding any numbers it carries.
- *
- * Handles numbers and strings alike because most coordinates reach the
- * output inside a string: path `d` data accounts for the large majority
- * of them, with `transform` and `viewBox` behind it.
+ * The attributes an element is written with, as text. Coordinates are
+ * rounded, also inside path data and transforms; ids, labels and
+ * `data-*` values are the caller's and stay exact. A coordinate that is
+ * not a number would make the element vanish without a word, so it
+ * throws.
  */
-export function attrValue(v: unknown): string {
-  if (typeof v === 'number') return roundAttrNumber(v)
-  const s = String(v)
-  // Fast path: no decimal point means nothing to round.
-  return s.includes('.') ? s.replace(LONG_DECIMAL, (m) => roundAttrNumber(Number(m))) : s
-}
-
-function serialize(el: SVGNode): string {
-  const attrPairs = Object.entries(el.attrs)
+function attributes(el: SVGNode): [name: string, value: string][] {
+  checkName(el.tag)
+  return Object.entries(el.attrs)
     .filter(([, v]) => v !== undefined && v !== null)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([k, v]) => `${k}="${escape(attrValue(v))}"`)
-  const open = [el.tag, ...attrPairs].join(' ')
-
-  // Text content and children (e.g. <animate>) coexist: text first.
-  if (el.text !== undefined && el.children.length === 0) {
-    return `<${open}>${escape(el.text)}</${el.tag}>`
-  }
-  if (el.text === undefined && el.children.length === 0) {
-    return `<${open}/>`
-  }
-  const inner =
-    (el.text !== undefined ? escape(el.text) : '') +
-    el.children.map((c) => ('raw' in c ? c.raw : serialize(c))).join('')
-  return `<${open}>${inner}</${el.tag}>`
+    .map(([name, v]) => {
+      checkName(name)
+      const numeric = typeof v === 'number' ? !/^(data|aria)-/.test(name) : COORDINATES.test(name)
+      const text = String(v).replace(NOT_XML, '')
+      if (!numeric) return [name, text]
+      if (/NaN|Infinity/.test(text)) {
+        throw new JikzError('invalid-argument', `<${el.tag}> would have ${name}="${text}": a coordinate or a size is not a number.`)
+      }
+      return [name, typeof v === 'number' ? roundAttrNumber(v) : text.replace(LONG_DECIMAL, (m) => roundAttrNumber(Number(m)))]
+    })
 }
 
-function escape(s: string): string {
+/** An element and what is in it as SVG text, its attributes in alphabetical order. */
+export function serialize(el: SVGNode): string {
+  const attrs = attributes(el)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([name, value]) => ` ${name}="${escape(value)}"`)
+    .join('')
+  // Text content and children (e.g. <animate>) coexist: text first.
+  const inner =
+    escape(el.text ?? '') + el.children.map((c) => ('raw' in c ? c.raw : serialize(c))).join('')
+  const open = el.tag + attrs
+  return inner || el.text !== undefined ? `<${open}>${inner}</${el.tag}>` : `<${open}/>`
+}
+
+/** Text made safe to stand in markup, between tags or in an attribute. */
+export function escape(s: string): string {
   return s
+    .replace(NOT_XML, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -472,39 +477,22 @@ const XHTML_NS = 'http://www.w3.org/1999/xhtml'
 
 function createDOM(node: SVGNode): globalThis.Element {
   const el = document.createElementNS(SVG_NS, node.tag)
-  for (const [k, v] of Object.entries(node.attrs)) {
-    if (v !== undefined && v !== null) el.setAttribute(k, attrValue(v))
-  }
+  for (const [name, value] of attributes(node)) el.setAttribute(name, value)
   // Text first (a text node — assigning textContent would wipe children),
   // then children such as <animate>.
   if (node.text !== undefined) {
-    el.appendChild(document.createTextNode(node.text))
+    el.appendChild(document.createTextNode(node.text.replace(NOT_XML, '')))
   }
   for (const child of node.children) {
     if ('raw' in child) {
-      // Parse the raw XML string and append its top-level elements.
-      // Using innerHTML on a temporary SVG root handles the parse.
-      const tmp = document.createElementNS(SVG_NS, 'g')
+      // Parse the markup in an element of the namespace it is written
+      // for — foreignObject holds XHTML — and move what comes out.
+      const tmp =
+        node.tag === 'foreignObject'
+          ? document.createElementNS(XHTML_NS, 'div')
+          : document.createElementNS(SVG_NS, 'g')
       tmp.innerHTML = child.raw
       while (tmp.firstChild) el.appendChild(tmp.firstChild)
-    } else if (child.tag === 'foreignObject') {
-      // foreignObject content lives in the XHTML namespace. Default to
-      // SVG namespace for children; callers using .raw() in XHTML
-      // should emit the xmlns explicitly.
-      const fo = document.createElementNS(SVG_NS, 'foreignObject')
-      for (const [k, v] of Object.entries(child.attrs)) {
-        if (v !== undefined && v !== null) fo.setAttribute(k, attrValue(v))
-      }
-      for (const sub of child.children) {
-        if ('raw' in sub) {
-          const tmp = document.createElementNS(XHTML_NS, 'div')
-          tmp.innerHTML = sub.raw
-          while (tmp.firstChild) fo.appendChild(tmp.firstChild)
-        } else {
-          fo.appendChild(createDOM(sub))
-        }
-      }
-      el.appendChild(fo)
     } else {
       el.appendChild(createDOM(child))
     }

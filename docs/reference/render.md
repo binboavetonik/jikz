@@ -26,11 +26,11 @@ Every `style` option across the library resolves to this shape
 | `fillRule` | `'nonzero' \| 'evenodd'` | TikZ `even odd rule` |
 | `fillPattern` | `PatternKind \| FillPatternSpec` | a `fillPatterns.*` tile, or `{ pattern, color, scale, … }` |
 | `gradient` | `GradientSpec` | linear/radial, multi-stop — compiles to `<defs>` |
-| `dropShadow` | `DropShadowSpec \| boolean` | SVG filter primitive |
+| `dropShadow` | `DropShadowSpec \| boolean` | SVG filter; flat lines have one too |
 | `clip` | any shape, path or node (`toSVGPath()`) | TikZ `\clip` |
 | `roundedCorners` | `number` | TikZ `rounded corners=<inset>`, on any path |
-| `fading` | `FadingSpec` | TikZ `path fading`: a named ramp or `{ type, stops }`, as an SVG mask |
-| `doubleLine` | `DoubleLineSpec \| boolean` | TikZ `double` |
+| `fading` | `FadingSpec` | TikZ `path fading`: a named ramp or `{ type, stops }`, as an SVG mask over the item's box. What sticks out of the box, half the line and the sides of a tip, has the last stop |
+| `doubleLine` | `DoubleLineSpec \| boolean` | TikZ `double`: see [Double lines](#double-lines) |
 | `arrowStart`, `arrowEnd` | `ArrowSpec` | TikZ `[->]`: see [Arrow tips](#arrow-tips) |
 | `opacity` | `number` | whole-element |
 
@@ -115,6 +115,41 @@ tips, decorations and styles keep a global registry as a convenience;
 since 0.9 a picture can carry its own `styles` and `arrowTips`, which
 resolve first, so nothing forces two libraries to share one table.
 
+## Double lines
+
+`doubleLine: true` draws two lines where there would be one, on
+anything with a line: paths, shapes, nodes and edges. Each is as wide as
+`strokeWidth`.
+
+```ts
+pic.draw(e, { style: { doubleLine: true } })                                  // TikZ [double]
+pic.node('n', { text: 'n', style: { doubleLine: { gap: 4 } } })               // double distance
+pic.edge('a', 'b', { style: { doubleLine: { gap: 3, innerColor: '#fde68a' } } }) // double=<colour>
+```
+
+`gap` is the room between the two, 1.5px unless you say otherwise
+(TikZ's 0.6pt). `innerColor` fills it, white by default, and covers what
+is behind. The ends of an open line are open; `strokeLinecap: 'square'`
+closes them. Arrow tips grow with the pair.
+
+As in TikZ, a node's border line does not count in where edges stop.
+With a wide double border, `outerSep` keeps them off it.
+
+## Shadings
+
+`pic.shade(shape, options)` is TikZ's `\shade`.
+
+| TikZ | jikz |
+|---|---|
+| `left color`, `right color` | `leftColor`, `rightColor` |
+| `top color`, `bottom color`, `middle color` | `topColor`, `bottomColor`, `middleColor` |
+| `inner color`, `outer color` | `innerColor`, `outerColor` |
+| `ball color` | `ballColor`: a hex colour, `rgb()` or a CSS name |
+| `shading=axis`, `radial`, `ball` | `shading: 'axis'`, … |
+
+A colour you leave out is TikZ's: gray at the top, the left or the
+middle, white at the other end, and a blue ball.
+
 ## Fill patterns
 
 `fillPattern: fillPatterns.dots` — the twelve TikZ tiles live in the
@@ -123,9 +158,10 @@ resolve first, so nothing forces two libraries to share one table.
 `'dots'`, `'crosshatch dots'`, `'fivepointed stars'`, `'sixpointed
 stars'`, `'bricks'`, `'checkerboard'`). Tune one with a
 `FillPatternSpec` (`{ pattern, color, backgroundColor, scale, lineWidth,
-rotation }`), or define your own tile with `definePattern(name, { width,
+rotation }`), where `scale` enlarges the tile with its lines and dots, or define your own tile with `definePattern(name, { width,
 height, defaultLineWidth, createContent })` — a value you hand to a
-style; nothing is registered.
+style; nothing is registered. `createContent(color, lineWidth)` returns
+SVG markup, which is used as it is; the colour comes escaped.
 
 ## Arrow tips
 
@@ -202,9 +238,26 @@ Layers compile to ordered `<g>` groups. See
 ## SVGBuilder
 
 The bottom of the stack: a DOM-free SVG element tree.
-`builder.toString()` → markup (Node/SSR); `builder.mount(el)` → live
-DOM. `toSVG()`/`mount()` on pictures are thin wrappers over this.
-SVG.js-compatible conveniences (`marker`, `defs`, …) included.
+`builder.toSVG(viewBox)` → markup (Node/SSR); `builder.mount(el, viewBox)`
+→ live DOM, with the same elements and attributes. `toSVG()`/`mount()` on
+pictures are thin wrappers over this. An attribute you have set on the
+root yourself, say `width: '100%'`, stays.
+
+On the way out, coordinates are rounded to six decimals; ids, labels and
+`data-*` values are not touched. Text and attribute values are escaped,
+and control characters, which XML does not allow, are dropped. Two
+things throw a `JikzError` (`code: 'invalid-argument'`): a name of an
+element or attribute that is not one, and a coordinate that is `NaN` or
+infinite, which a browser would answer with an empty drawing.
+
+### Definitions
+
+Markers, gradients, patterns, shadows, fadings and clips are elements
+with an id, named by everything that is in them:
+`jikz-gradient-15zmh16r07x`. So pictures on one page share what is equal
+and nothing else. The names change when the content does; match on the
+part before the hash. `idPrefix` starts them with something of your own:
+see [Several drawings on one page](../concepts/node-ssr-browser.md#several-drawings-on-one-page).
 
 ## Animation (SMIL)
 

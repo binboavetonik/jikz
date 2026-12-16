@@ -219,7 +219,7 @@ describe('snapshot: double lines', () => {
         path()
           .moveTo(point(10, 70))
           .curveTo(point(70, 30), point(130, 110), point(190, 70)),
-        { style: { stroke: '#7c3aed', strokeWidth: 1, doubleLine: { spacing: 4 } } }
+        { style: { stroke: '#7c3aed', strokeWidth: 1, doubleLine: { gap: 3 } } }
       )
     })
     expect(svg).toMatchSnapshot()

@@ -17,6 +17,7 @@ export interface PatternDefinition {
   width: number
   height: number
   defaultLineWidth: number
+  /** The tile as SVG markup, which is used as it is. The colour comes escaped. */
   createContent(color: string, lineWidth: number): string
 }
 
@@ -34,6 +35,7 @@ export interface FillPatternSpec {
   pattern: PatternKind
   color?: string
   backgroundColor?: string
+  /** Scales the tile and what is on it, lines included. */
   scale?: number
   lineWidth?: number
   rotation?: number
@@ -67,30 +69,4 @@ export function normalizePatternSpec(
   input: PatternKind | FillPatternSpec
 ): FillPatternSpec {
   return 'pattern' in input ? input : { pattern: input }
-}
-
-/**
- * Generate a deterministic pattern ID from a spec.
- * Same spec always produces the same ID, enabling dedup in `<defs>`.
- */
-export function generatePatternId(spec: FillPatternSpec): string {
-  const parts = ['jikz-pattern', spec.pattern.patternName.replace(/\s+/g, '-')]
-
-  if (spec.color) {
-    parts.push(`c${spec.color.replace('#', '')}`)
-  }
-  if (spec.backgroundColor) {
-    parts.push(`bg${spec.backgroundColor.replace('#', '')}`)
-  }
-  if (spec.scale !== undefined && spec.scale !== 1) {
-    parts.push(`s${spec.scale}`)
-  }
-  if (spec.lineWidth !== undefined) {
-    parts.push(`lw${spec.lineWidth}`)
-  }
-  if (spec.rotation !== undefined && spec.rotation !== 0) {
-    parts.push(`r${spec.rotation}`)
-  }
-
-  return parts.join('-')
 }

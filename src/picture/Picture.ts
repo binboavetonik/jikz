@@ -11,7 +11,7 @@ import type { RenderStyle, StyleSpec } from '../render/StyleMapper'
 import type { ArrowTipDefinition } from '../render/ArrowTip'
 import { SVGRenderer } from '../render/SVGRenderer'
 import type { MathRenderer } from '../render/MathRenderer'
-import type { ViewBoxSpec } from '../render/SVGBuilder'
+import type { SVGBuilder, ViewBoxSpec } from '../render/SVGBuilder'
 import type {
   PanZoomController,
   PanZoomOptions,
@@ -65,12 +65,31 @@ export type {
 } from './Container'
 
 /**
- * Viewport for `toSVG`/`mount`. Pass `{ width, height }` for a fixed
- * `0 0 w h` viewBox, or `{ fit: true }` for TikZ's auto-sizing: the
- * viewBox is computed from the content bounds, so pictures never need
- * a hand-computed size or a centering {@link Transform}.
+ * What `toSVG` and `mount` need to know: the size, and what goes on the
+ * `<svg>` element. Pass `{ width, height }` for a fixed `0 0 w h`
+ * viewBox, or `{ fit: true }` for TikZ's auto-sizing: the viewBox is
+ * computed from the content bounds, so pictures never need a
+ * hand-computed size or a centering {@link Transform}.
  */
 export interface PictureViewBox {
+  /**
+   * What the drawing shows, in a few words, for those who cannot see
+   * it: it becomes one picture of this name to a screen reader
+   * (`role="img"`), and its own texts are not read out. Browsers show it
+   * as a tooltip.
+   */
+  title?: string
+  /** A longer description, to go with `title`. */
+  desc?: string
+  /**
+   * Starts the ids of the picture's own definitions: its arrow tips,
+   * gradients, clips. They are named by their content, so pictures on
+   * one page share what is equal and nothing else. That is in the way
+   * if the one that comes first is hidden (`display: none`), as its
+   * definitions are then too: give each its own prefix. The ids you set
+   * on items stay as they are.
+   */
+  idPrefix?: string
   /**
    * Math renderer for this render only, overriding the picture's own
    * and the module default. Rarely needed — set it on the picture.
@@ -465,13 +484,26 @@ export class Picture<S extends ShapeSet = {}>
    * `{ fit: true }` to auto-size from content (TikZ's behavior).
    */
   toSVG(viewBox?: PictureViewBox): string {
+    return this.compile(viewBox).toSVG(this.resolveViewBox(viewBox))
+  }
+
+  /** The finished drawing, with what `options` say of it. */
+  private compile(options: PictureViewBox = {}, viewportGroup = false): SVGBuilder {
+    const { title, desc, idPrefix, mathRenderer = this.mathRenderer } = options
     const renderer = new SVGRenderer(undefined, undefined, {
       transform: this.canvasTransform,
-      mathRenderer: viewBox?.mathRenderer ?? this.mathRenderer,
+      viewportGroup,
+      mathRenderer,
       arrowTips: this.options.arrowTips,
+      idPrefix,
     })
     this.renderWith(renderer)
-    return renderer.toSVG(this.resolveViewBox(viewBox) as { width: number; height: number })
+    const root = renderer.builder
+    const say = (tag: string, text?: string) => text && root.node.children.unshift({ tag, attrs: {}, children: [], text })
+    say('desc', desc)
+    // First of all, where readers look for it.
+    if (say('title', title)) root.attr({ role: 'img' })
+    return root
   }
 
   /**
@@ -487,15 +519,9 @@ export class Picture<S extends ShapeSet = {}>
     viewBox?: MountOptions
   ): ReturnType<SVGRenderer['builder']['mount']> | PanZoomController {
     const panZoom = viewBox?.panZoom
-    const renderer = new SVGRenderer(undefined, undefined, {
-      transform: this.canvasTransform,
-      viewportGroup: !!panZoom,
-      mathRenderer: viewBox?.mathRenderer ?? this.mathRenderer,
-      arrowTips: this.options.arrowTips,
-    })
-    this.renderWith(renderer)
+    const root = this.compile(viewBox, !!panZoom)
     const spec = this.resolveViewBox(viewBox)
-    const svg = renderer.builder.mount(container, spec)
+    const svg = root.mount(container, spec)
     if (!panZoom) return svg
     if (!spec) {
       throw new JikzError('invalid-argument', 

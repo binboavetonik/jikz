@@ -166,7 +166,8 @@ the near corner of the text.
 | `shorten >=2pt` on a `\draw` | `pic.pen({ shortenEnd: pt(2) })` |
 | `dashed` / `dotted` / `dashdotted` | `dash: 'dashed'` — full vocabulary incl. `densely dashed`, `loosely dotted`, … |
 | `fill opacity=0.3` | `fillOpacity: 0.3` |
-| `double` | `doubleLine: { spacing: 5 }` |
+| `double` | `doubleLine: true` |
+| `double=yellow, double distance=2pt` | `doubleLine: { innerColor: 'yellow', gap: 5 }` |
 | unknown key → TeX error | a `JikzError` with `code: 'unknown-name'` naming what is known |
 | `pattern=north east lines` | `fillPattern: fillPatterns['north east lines']` — all 12 TikZ tiles in `fillPatterns` |
 | `shade` / gradients | `gradient: { type: 'linear', angle: 45, stops: [...] }` |
