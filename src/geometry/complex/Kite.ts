@@ -1,140 +1,51 @@
-import { Point, point } from '../../core/Point'
-import type { PointLike } from '../../core/types'
-import type { ShapeOptions } from '../Shape'
-import { DEFAULT_SHAPE_OPTIONS } from '../Shape'
-import { AnchoredPolygon } from '../AnchoredPolygon'
+import { point } from '../../core/Point'
+import { polygonPath } from '../../path/Path'
+import { OutlineShape, turned, type BorderRotateOptions, type Drawing } from '../OutlineShape'
+import type { Size } from '../Shape'
+import { middle } from '../figures'
 
-/**
- * Options specific to kite shape
- */
-export interface KiteOptions extends ShapeOptions {
-  /**
-   * Position of the vertex along the vertical axis (0-1, default: 0.35)
-   * 0 = at top, 1 = at bottom
-   */
+/** Options of the kite. */
+export interface KiteOptions extends BorderRotateOptions {
+  /** How far down its widest part is: 0 at the top, 1 at the bottom. Default 0.35. */
   vertexPosition?: number
 }
 
+export const fitKite = turned(
+  (content: Size, _options: KiteOptions): Size => ({ width: 2 * content.width, height: 2 * content.height })
+)
+
 /**
- * A kite shape (quadrilateral with two pairs of adjacent equal sides)
- *
- * Visual:
- * ```
- *       *
- *      /|\
- *     / | \
- *    *  |  *
- *     \ | /
- *      \|/
- *       *
- * ```
- *
- * Anchors: compass anchors resolve to the exact vertices (TikZ-style:
- * `east` is the right vertex, not the edge midpoint), plus named
- * vertex anchors (`'upper vertex'`/`'top'`, …) via {@link customAnchor}.
+ * Four sides, the upper two alike and the lower two alike. Anchors:
+ * `'upper vertex'`, `'left vertex'`, `'right vertex'`, `'lower vertex'`
+ * and the middles of the sides, `'upper left side'`, ….
  */
-export class Kite extends AnchoredPolygon {
+export class Kite extends OutlineShape<KiteOptions> {
   readonly type = 'kite' as const
-  readonly center: Point
-  readonly width: number
-  readonly height: number
-  readonly innerSep: number
-  readonly outerSep: number
-  readonly vertexPosition: number
 
-  constructor(options: KiteOptions = {}) {
-    super()
-    const opts = { ...DEFAULT_SHAPE_OPTIONS, ...options }
-    this.center = point(opts.center.x, opts.center.y)
-    this.innerSep = opts.innerSep
-    this.outerSep = opts.outerSep
-    this.vertexPosition = Math.max(0, Math.min(1, options.vertexPosition ?? 0.35))
-
-    this.width = Math.max(opts.width, opts.minWidth)
-    this.height = Math.max(opts.height, opts.minHeight)
-  }
-
-  /**
-   * Get the four vertices of the kite
-   */
-  get vertices(): Point[] {
-    const hw = this.width / 2
-    const hh = this.height / 2
-    const vertY = -hh + this.height * this.vertexPosition
-
-    return [
-      point(this.center.x, this.center.y - hh),          // top
-      point(this.center.x + hw, this.center.y + vertY),  // right
-      point(this.center.x, this.center.y + hh),          // bottom
-      point(this.center.x - hw, this.center.y + vertY),  // left
-    ]
-  }
-
-  protected customAnchor(normalized: string): Point | null {
-    const sep = this.outerSep
-    const verts = this.vertices
-
-    switch (normalized) {
-      // Compass anchors land on the exact vertices (TikZ-style)
-      case 'north':
-      case 'n':
-        return verts[0]!.add(0, -sep)
-      case 'south':
-      case 's':
-        return verts[2]!.add(0, sep)
-      case 'east':
-      case 'e':
-        return verts[1]!.add(sep, 0)
-      case 'west':
-      case 'w':
-        return verts[3]!.add(-sep, 0)
-      // Named vertex anchors
-      case 'upper vertex':
-      case 'top':
-        return verts[0]!
-      case 'lower vertex':
-      case 'bottom':
-        return verts[2]!
-      case 'left vertex':
-      case 'left':
-        return verts[3]!
-      case 'right vertex':
-      case 'right':
-        return verts[1]!
+  protected draw(width: number, height: number): Drawing {
+    const at = Math.min(1, Math.max(0, this.options.vertexPosition ?? 0.35))
+    const top = point(0, -height / 2)
+    const right = point(width / 2, (at - 0.5) * height)
+    const bottom = point(0, height / 2)
+    const left = point(-width / 2, (at - 0.5) * height)
+    return {
+      outline: polygonPath([top, right, bottom, left]),
+      // The middle of the largest box inside: half as wide, half as high.
+      text: point(0, (at / 2 - 0.25) * height),
+      anchors: {
+        'upper vertex': top,
+        'right vertex': right,
+        'lower vertex': bottom,
+        'left vertex': left,
+        'upper left side': middle(top, left),
+        'upper right side': middle(top, right),
+        'lower left side': middle(bottom, left),
+        'lower right side': middle(bottom, right),
+      },
     }
-    return null
-  }
-
-  moveTo(center: PointLike): Kite {
-    return new Kite({
-      center,
-      width: this.width,
-      height: this.height,
-      innerSep: this.innerSep,
-      outerSep: this.outerSep,
-      vertexPosition: this.vertexPosition,
-    })
-  }
-
-  resize(width: number, height: number): Kite {
-    return new Kite({
-      center: this.center,
-      width,
-      height,
-      innerSep: this.innerSep,
-      outerSep: this.outerSep,
-      vertexPosition: this.vertexPosition,
-    })
-  }
-
-  toString(): string {
-    return `Kite(${this.center}, ${this.width}x${this.height})`
   }
 }
 
-/**
- * Create a kite shape
- */
 export function kite(options?: KiteOptions): Kite {
   return new Kite(options)
 }

@@ -1,13 +1,13 @@
 /**
  * Tests for the AnchoredPolygon DIY base class: a user-defined shape
- * should get anchors, boundary points, hit-testing, bounds, and SVG
- * outline for free by declaring only `vertices` + copy operations.
+ * should get anchors, boundary points, hit-testing, bounds, copies and
+ * SVG for free by declaring only `vertices`.
  */
 import { describe, it, expect } from 'vitest'
 import { Point, point } from '../../src/core/Point'
 import type { PointLike } from '../../src/core/types'
 import { AnchoredPolygon } from '../../src/geometry/AnchoredPolygon'
-import { DEFAULT_SHAPE_OPTIONS, type ShapeOptions } from '../../src/geometry/Shape'
+import type { ShapeOptions } from '../../src/geometry/Shape'
 
 /**
  * Example custom shape: a "house" pentagon (square + roof apex).
@@ -17,24 +17,11 @@ interface HouseShapeOptions extends ShapeOptions {
   roofRatio?: number
 }
 
-class House extends AnchoredPolygon {
+class House extends AnchoredPolygon<HouseShapeOptions> {
   readonly type = 'house'
-  readonly center: Point
-  readonly width: number
-  readonly height: number
-  readonly innerSep: number
-  readonly outerSep: number
-  readonly roofRatio: number
 
-  constructor(options: HouseShapeOptions = {}) {
-    super()
-    const opts = { ...DEFAULT_SHAPE_OPTIONS, ...options }
-    this.center = point(opts.center.x, opts.center.y)
-    this.width = Math.max(opts.width, opts.minWidth)
-    this.height = Math.max(opts.height, opts.minHeight)
-    this.innerSep = opts.innerSep
-    this.outerSep = opts.outerSep
-    this.roofRatio = options.roofRatio ?? 0.5
+  get roofRatio(): number {
+    return this.options.roofRatio ?? 0.5
   }
 
   get vertices(): Point[] {
@@ -50,33 +37,14 @@ class House extends AnchoredPolygon {
     ]
   }
 
-  protected customAnchor(normalized: string): Point | null {
-    if (normalized === 'roof') return this.vertices[2]!
+  protected override customAnchor(name: string): Point | null {
+    if (name === 'roof') return this.vertices[2]!
     return null
-  }
-
-  moveTo(center: PointLike): House {
-    return new House({ ...this.options(), center })
-  }
-
-  resize(width: number, height: number): House {
-    return new House({ ...this.options(), width, height })
-  }
-
-  private options(): HouseShapeOptions {
-    return {
-      center: this.center,
-      width: this.width,
-      height: this.height,
-      innerSep: this.innerSep,
-      outerSep: this.outerSep,
-      roofRatio: this.roofRatio,
-    }
   }
 }
 
 function house(): House {
-  return new House({ center: { x: 100, y: 100 }, width: 80, height: 60, outerSep: 0 })
+  return new House({ center: { x: 100, y: 100 }, width: 80, height: 60 })
 }
 
 describe('AnchoredPolygon (DIY custom shape)', () => {
@@ -119,17 +87,51 @@ describe('AnchoredPolygon (DIY custom shape)', () => {
   })
 
   it('moveTo/resize preserve shape-specific options', () => {
-    const h = house().moveTo({ x: 0, y: 0 })
-    expect(h.center.x).toBe(0)
-    expect(h.roofRatio).toBe(0.5)
+    const h = new House({ width: 80, height: 60, roofRatio: 0.25 }).moveTo({ x: 10, y: 0 }) as House
+    expect(h).toBeInstanceOf(House)
+    expect(h.center.x).toBe(10)
+    expect(h.roofRatio).toBe(0.25)
+    expect(h.anchor('roof')).toEqual(point(10, -30))
     const r = house().resize(40, 40)
     expect(r.width).toBe(40)
     expect(r.bounds).toEqual([80, 80, 120, 120])
   })
 
-  it('outerSep offsets compass anchors outward', () => {
-    const h = new House({ center: { x: 100, y: 100 }, width: 80, height: 60, outerSep: 4 })
-    expect(h.anchor('south').y).toBeCloseTo(134) // 130 + 4
-    expect(h.anchor('east').x).toBeCloseTo(144) // 140 + 4
+  it('anchorBeyond keeps every side at the distance asked for', () => {
+    const h = house()
+    expect(h.anchorBeyond('south', 4)).toEqual(point(100, 134))
+    // The roof slopes 3:4, so its sides meet 4·5/4 further up.
+    expect(h.anchorBeyond('roof', 4).y).toBeCloseTo(70 - 5)
+  })
+
+  it('a shape without a size is 20 px wide and high', () => {
+    expect(new House().bounds).toEqual([-10, -10, 10, 10])
+  })
+
+  it('a subclass may keep its own fields and copies', () => {
+    class Slab extends AnchoredPolygon {
+      readonly type = 'slab'
+      override readonly center: Point
+      override readonly width: number
+      override readonly height = 10
+      constructor(at: PointLike, readonly long: number) {
+        super()
+        this.center = point(at.x, at.y)
+        this.width = long
+      }
+      get vertices(): Point[] {
+        const { x, y } = this.center
+        return [point(x - this.long / 2, y), point(x, y - 5), point(x + this.long / 2, y), point(x, y + 5)]
+      }
+      override moveTo(at: PointLike): Slab {
+        return new Slab(at, this.long)
+      }
+      override resize(width: number): Slab {
+        return new Slab(this.center, width)
+      }
+    }
+    const s = new Slab({ x: 50, y: 50 }, 40)
+    expect(s.anchor('east')).toEqual(point(70, 50))
+    expect(s.moveTo({ x: 0, y: 0 }).resize(60).bounds).toEqual([-30, -5, 30, 5])
   })
 })

@@ -1,58 +1,46 @@
-import { AnchoredPolygon, allShapes, defineShape, picture, point, type Point, type PointLike, type ShapeOptions } from 'jikz'
+import { AnchoredPolygon, allShapes, defineShape, picture, point, type Point, type ShapeOptions, type Size } from 'jikz'
 
-// A custom shape, the full TikZ-library workflow: declare vertices,
-// get anchors/bounds/contains/SVG for free via AnchoredPolygon.
-// defineShape turns the constructor into a shape kind; handing it to a
-// picture makes 'house' usable by name — including boundary-resolving
-// edges ('G' -- 'H' clips at the roofline).
+// A custom shape, the full TikZ-library workflow: declare the corners,
+// and AnchoredPolygon derives anchors, bounds, hit-testing and SVG.
+// defineShape turns it into a shape kind; handing that to a picture
+// makes 'house' usable by name — including edges that stop at its border
+// ('G' -- 'H' ends at the wall).
 
 class House extends AnchoredPolygon {
   readonly type = 'house'
-  readonly center: Point
-  readonly width: number
-  readonly height: number
-  readonly innerSep = 4
-  readonly outerSep = 2
-
-  constructor(o: ShapeOptions = {}) {
-    super()
-    const c = o.center ?? { x: 0, y: 0 }
-    this.center = point(c.x, c.y)
-    this.width = o.width ?? 60
-    this.height = o.height ?? 50
-  }
 
   get vertices(): Point[] {
+    const { x, y } = this.center
     const hw = this.width / 2, hh = this.height / 2
-    const c = this.center
     return [
-      point(c.x - hw, c.y + hh),  // bottom left
-      point(c.x - hw, c.y),       // wall left
-      point(c.x, c.y - hh),       // roof apex
-      point(c.x + hw, c.y),       // wall right
-      point(c.x + hw, c.y + hh),  // bottom right
+      point(x - hw, y + hh),  // bottom left
+      point(x - hw, y),       // wall left
+      point(x, y - hh),       // roof apex
+      point(x + hw, y),       // wall right
+      point(x + hw, y + hh),  // bottom right
     ]
   }
 
   /** TikZ-style named anchor: 'H.apex' hits the roof point. */
-  protected override customAnchor(normalized: string): Point | null {
-    return normalized === 'apex' ? this.vertices[2]! : null
+  protected override customAnchor(name: string): Point | null {
+    return name === 'apex' ? this.vertices[2]! : null
   }
-
-  moveTo(center: PointLike) { return new House({ center, width: this.width, height: this.height }) }
-  resize(width: number, height: number) { return new House({ center: this.center, width, height }) }
 }
 
 // The shape as a value. No registration, no module augmentation: the
 // picture that receives it knows the name, and misspellings are
 // compile errors because the name comes from the object below.
-const house = defineShape('house', (o: ShapeOptions) => new House(o))
+const house = defineShape('house', (o: ShapeOptions) => new House(o), {
+  // Without a size, as large as it takes for the text to fit: half of it
+  // stands under the roof, where there is half the width.
+  fit: ({ width, height }: Size) => ({ width: 2 * width, height: 2 * height }),
+})
 
 export default function render(container: HTMLElement) {
   const pic = picture({ shapes: { ...allShapes, house } })
   const st = { stroke: '#b45309', fill: '#fef3c7', strokeWidth: 2 }
 
-  pic.node('H', { shape: 'house', at: point(100, 110), width: 70, height: 60, text: 'home', style: st })
+  pic.node('H', { shape: 'house', at: point(100, 110), text: 'home', style: st })
   pic.node('G', { shape: 'circle', at: point(280, 130), width: 50, height: 50, text: 'G', style: { stroke: '#334155', fill: '#f1f5f9', strokeWidth: 2 } })
 
   // edges resolve custom-shape boundaries AND the custom 'apex' anchor

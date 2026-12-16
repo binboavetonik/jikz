@@ -99,17 +99,11 @@ All return `{ points: Point[] }` — empty when disjoint. Demoed by
 
 ## Complex shapes (node shapes)
 
-The 33 entries of `allShapes` — `cylinder`, `diamond`, `star`,
-`cloud`, `callout`, `chamfered rectangle`, `forbidden sign`,
-`magnifying glass`, `tape`, arrow shapes, split shapes, … — live in
-`src/geometry/complex/`. They're primarily **node shapes**
-(`picture({ shapes: allShapes }).node('x', { shape: 'cylinder' })`), each with full anchor
-support. The complete visual gallery is
-[`examples/shape-gallery.ts`](../../examples/shape-gallery.ts).
-
-Custom shapes: `defineShape(name, factory)` — declare vertices, get
-anchors/bounds/contains/SVG for free. See the README's *Extending
-jikz* section.
+The 33 entries of `allShapes` — `cylinder`, `diamond`, `star`, `cloud`,
+callouts, arrows, … — are node shapes
+(`picture({ shapes: allShapes }).node('x', { shape: 'cylinder' })`). Their
+options, sizes and anchors are in [shapes](./shapes.md), as is how to
+make your own.
 
 ## Rotated
 

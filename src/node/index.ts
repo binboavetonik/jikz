@@ -20,8 +20,7 @@ export type {
 } from '../core/Anchor'
 
 // Shapes
-export type { Shape, ShapeOptions } from '../geometry/Shape'
-export { DEFAULT_SHAPE_OPTIONS } from '../geometry/Shape'
+export type { Shape, ShapeOptions, Size } from '../geometry/Shape'
 export type { ShapeSpec, ShapeOptionsFor } from './Node'
 export type { ShapeKind, ShapeSet, ShapeOptionsOf } from '../geometry/ShapeKind'
 export { defineShape, isShapeKind } from '../geometry/ShapeKind'
@@ -46,19 +45,19 @@ export { Cylinder, cylinder } from '../geometry/complex'
 export type { CylinderOptions } from '../geometry/complex'
 // Arrow shapes
 export { SingleArrow, singleArrow } from '../geometry/complex'
-export type { SingleArrowOptions, ArrowDirection } from '../geometry/complex'
+export type { SingleArrowOptions } from '../geometry/complex'
 export { DoubleArrow, doubleArrow } from '../geometry/complex'
-export type { DoubleArrowOptions, DoubleArrowDirection } from '../geometry/complex'
+export type { DoubleArrowOptions } from '../geometry/complex'
 // Callout
 export { Callout, callout } from '../geometry/complex'
-export type { CalloutOptions, CalloutPointerPosition } from '../geometry/complex'
+export type { CalloutOptions, PointerOptions } from '../geometry/complex'
 // Symbol shapes
 export { Cloud, cloud } from '../geometry/complex'
 export type { CloudOptions } from '../geometry/complex'
 export { Signal, signal } from '../geometry/complex'
 export type { SignalOptions, SignalDirection } from '../geometry/complex'
 export { Tape, tape } from '../geometry/complex'
-export type { TapeOptions } from '../geometry/complex'
+export type { TapeOptions, TapeBend } from '../geometry/complex'
 export { Starburst, starburst } from '../geometry/complex'
 export type { StarburstOptions } from '../geometry/complex'
 // Additional geometric shapes
@@ -88,17 +87,17 @@ export { MagneticTape, magneticTape } from '../geometry/complex'
 export type { MagneticTapeOptions } from '../geometry/complex'
 // Additional callout shapes
 export { EllipseCallout, ellipseCallout } from '../geometry/complex'
-export type { EllipseCalloutOptions, EllipseCalloutPointerPosition } from '../geometry/complex'
+export type { EllipseCalloutOptions } from '../geometry/complex'
 export { CloudCallout, cloudCallout } from '../geometry/complex'
 export type { CloudCalloutOptions } from '../geometry/complex'
 // Arrow box
 export { ArrowBox, arrowBox } from '../geometry/complex'
-export type { ArrowBoxOptions, ArrowBoxArrow } from '../geometry/complex'
+export type { ArrowBoxOptions, ArrowBoxSide } from '../geometry/complex'
 // Multipart shapes
 export { CircleSplit, circleSplit } from '../geometry/complex'
 export type { CircleSplitOptions } from '../geometry/complex'
 export { RectangleSplit, rectangleSplit } from '../geometry/complex'
-export type { RectangleSplitOptions, SplitDirection } from '../geometry/complex'
+export type { RectangleSplitOptions } from '../geometry/complex'
 
 // Node
 export {

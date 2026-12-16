@@ -65,6 +65,7 @@ generated API (`npm run docs:api` → `docs/api/`):
 - [core](reference/core.md) — Point, Transform, anchors
 - [geometry](reference/geometry.md) — shapes, conics, intersections, plotting
 - [node](reference/node.md) — NodeOptions, labels, anchors
+- [shapes](reference/shapes.md) — every shape: size, options, anchors
 - [path](reference/path.md) — builder, operations, decorations
 - [render](reference/render.md) — complete style-key table, presets, layers
 - [layout](reference/layout.md) — chain, matrix, tree, layered, graph

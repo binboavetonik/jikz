@@ -1,8 +1,17 @@
 /** Where a path drawn between node centres meets the nodes' borders. */
-import type { Anchorable } from '../core/Anchor'
+import type { Anchorable, AnchorSpec } from '../core/Anchor'
 import type { Point } from '../core/Point'
+import type { Shape } from '../geometry/Shape'
 import { Path } from '../path/Path'
 import { Track } from '../path/Track'
+
+/** An anchor `sep` px off the border — TikZ's `outer sep`. */
+export function anchorBeyond(shape: Shape, spec: AnchorSpec, sep: number): Point {
+  if (sep === 0) return shape.anchor(spec)
+  return (
+    shape.anchorBeyond?.(spec, sep) ?? shape.resize(shape.width + 2 * sep, shape.height + 2 * sep).anchor(spec)
+  )
+}
 
 /** Steps in which a curve is searched for the place it crosses a border. */
 const STEPS = 24

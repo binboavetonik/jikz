@@ -11,10 +11,19 @@ type Kind = keyof typeof allShapes
 
 const make = (shape: Kind, x: number, y: number, width = 80, height = 40) =>
   node({ at: point(x, y), shape: allShapes[shape], width, height, minWidth: 0, minHeight: 0 })
-const kinds = ['rectangle', 'circle', 'ellipse', 'diamond', 'star', 'regular polygon'] as const
+const kinds = Object.keys(allShapes) as Kind[]
 
-/** `p` is on the border of `n`, as seen from its centre. */
-const onBorder = (n: Node, p: Point) => n.anchor(n.center.angleTo(p)).distanceTo(p)
+/**
+ * How far `p` is from the border of `n`, as seen from its centre. Where
+ * part of a shape hides the rest — an arrow box's heads — the border
+ * jumps from one direction to the next, and `p` may be anywhere between.
+ */
+const onBorder = (n: Node, p: Point) => {
+  const angle = n.center.angleTo(p)
+  const far = [-1e-3, 0, 1e-3].map((d) => n.anchor(angle + d).distanceTo(n.center))
+  const here = p.distanceTo(n.center)
+  return Math.max(0, here - Math.max(...far), Math.min(...far) - here)
+}
 
 describe.each(kinds)('edges of a %s', (kind) => {
   const A = make(kind, 0, 0)

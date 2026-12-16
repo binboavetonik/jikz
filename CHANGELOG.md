@@ -53,6 +53,31 @@
 | `pen.node(name, { pos, offset })` | `{ pos, anchor }`: `anchor: 'south'` stands it above the line |
 | `ellipse.anchor(30)`, `boundaryPoint(30)` took the ellipse's parameter | the direction from the centre; `pointAt(30)` takes the parameter |
 | `path.bounds` covered a curve's control points | what the curve itself covers |
+| a shape without a size was as large as the text's box, so text stuck out of circles, ellipses, diamonds, … | it is as large as the text needs to fit inside: an ellipse √2 times the text's box each way, `circle` its diagonal. Give `width` and `height` for another size |
+| `width: 12` came out 20 wide unless `minWidth` was lowered | it is 12 wide: the least size of 20 is for a size that is not given |
+| `node.width` and `height` of a rotated node were those of the box round it | the node's own, as `resize()` takes them; `node.extent` is that box |
+| shapes took `innerSep`, `outerSep`, `minWidth` and `minHeight`; `DEFAULT_SHAPE_OPTIONS` | those are the node's. A shape takes `center`, `width`, `height` and options of its own |
+| `shape: 'callout'`, `callout()`'s `type` | `'rectangle callout'` |
+| a callout's `width` and `height` included the pointer | they are the bubble's, and the pointer sticks out |
+| `pointerPosition`, `pointerOffset`, `pointerDistance` on callouts; the cloud callout's pointed to the upper left | `pointer` (what it points at), or `pointerAngle` and `pointerLength`, 20 and for the cloud 30; the cloud's points to the lower left |
+| `direction` on `isosceles triangle` and the arrows, `rotation` on `semicircle`, `star` and `regular polygon` | `borderRotate`, degrees clockwise: `direction: 'east'` on a triangle is 90, `direction: 'south'` on an arrow 90, `direction: 'vertical'` on a double arrow 90 |
+| `trapezium`: `topIndent`, `bottomIndent` | `leftAngle`, `rightAngle`, 60 each |
+| `star`: `innerRatio` 0.4; `starburst`: `innerRadiusRatio` 0.5 | `pointRatio` 1.5, points to notches: `innerRatio: 0.4` is `pointRatio: 2.5`, `innerRadiusRatio: 0.5` is 2 |
+| corners, points and puffs were numbered clockwise, a hexagon stood on a corner | counter-clockwise from the top, and a hexagon lies on a side: `borderRotate: 30` stands it up |
+| a star's anchor `tip 1`, a starburst's `point 1`, a double arrow's `tip1` and `tip2` (left and right), a dart's `tail indent`, a sector's `apex` and `arc mid`, a kite's `top`, … | `outer point 1` for both, `tip 2` and `tip 1`, `tail center`, `sector center`, `arc center`, `upper vertex`, …: see the [shape reference](docs/reference/shapes.md) |
+| `signal` pointed both ways: `from: 'west'` was a point too | `from` is the side with a notch, default none; `to: ['east', 'west']` points both ways |
+| `tape` bent one side in: `bendPosition` | it waves: `bendTop`, `bendBottom`, `bendHeight` |
+| `rounded rectangle` had a `cornerRadius` of 8 | its ends are round unless given one; for a rectangle with rounded corners use the style `roundedCorners` |
+| `forbidden sign`'s bar ran to the upper right; `slashAngle` counter-clockwise | to the lower right; clockwise, like every angle |
+| `arrow box`: `arrows: [{ position: 'east', length: 15 }]` | `arrows: { east: 15 }`; without `arrows` it has one on every side, where it had none |
+| `magnetic tape`: `tailStartAngle`, `tailLength` | `tail`, its thickness, and `tailExtend` |
+| `lineWidth` on `forbidden sign`, `cross out`, `strike out` | gone, as it did not change the line: `style: { strokeWidth }` does. They contain what is inside their circle or box, where the last two had only their lines |
+| `labels` on `circle split` and `rectangle split`, the anchors `part 1`, `text 1` | gone, as nothing drew them. Anchors are `text` and `lower`, and `one`, `two`, … |
+| `rectangle split` `direction: 'horizontal'` drew horizontal lines | `horizontal: true` sets the parts side by side |
+| a shape's `vertices`, `tip1`, `pointerTip`, `puffCenters`, … | `anchor('tip 1')` and so on |
+| `rayEdgeIntersection`, `pointInPolygon`, `polygonBounds` | gone; extend `OutlineShape` or `AnchoredPolygon` |
+| a subclass of `AnchoredPolygon` had a constructor, `moveTo` and `resize` | it needs none: `class House extends AnchoredPolygon<HouseOptions> { get vertices() … }`, with its options in `this.options` |
+| `diamond.anchor('north east')` was on the ray at 45° | the middle of the side, as in TikZ |
 
 ### Changed
 
@@ -119,6 +144,23 @@
   cut at the border instead of running from a point that faced the
   other node. A named anchor at one end is what the other end aims at.
 - **Loops are TikZ's** in angles and size, with the label outside.
+- **Text fits inside its shape.** A node without a size grows until its
+  text and `innerSep` are inside the border, whatever the shape, as in
+  TikZ; text is centred where the shape has room for it, in a triangle
+  below the middle. Rectangles stay as they were.
+- **A size that is given is kept**, down to the last px: `width: 6` made
+  a dot of 20.
+- **The shapes are TikZ's**: their anchors, the numbering of corners and
+  points, orientation and options; `borderRotate` is `shape border
+  rotate`. The [shape reference](docs/reference/shapes.md) lists them,
+  and where jikz differs on purpose.
+- **Callouts point at things.** Their size is that of the bubble, which
+  the pointer no longer eats into: next to a long pointer the bubble
+  could shrink to a sliver.
+- **`outerSep` keeps the same distance from every side.** It scaled the
+  shape, which moved the sides of a triangle or a star by less, and
+  corners by more.
+- Clouds have puffs of one size.
 - **Math is what is marked as math.** `C:\temp` is text.
 - **All text is 14px** unless it says otherwise, in a font that is as
   wide as it is measured on Linux too.
@@ -146,6 +188,16 @@
 - `swap` on a label, TikZ's `swap`.
 - `math: true` on a label, a node and `pic.text()`: the whole text is a
   formula.
+- `pointer: 'A'`, or `'A.north'`, on a callout in a picture: it points
+  at that node, wherever the two are.
+- [Shape reference](docs/reference/shapes.md).
+- `OutlineShape`, a base class for shapes of any outline: draw it once,
+  and border points, anchors, hit-testing, bounds and SVG follow.
+- `fit` in `defineShape()`: how large a shape has to be to hold a text.
+- Labels and pins at a shape's own anchors: `at: 'corner 2'`.
+- `aspect` on a diamond, and an isosceles triangle's `apexAngle`, which
+  was ignored.
+- `node.extent`, the box a turned node takes up, and `node.textCenter`.
 - `minDistance` on edges and `pen.to()`, TikZ's `min distance`.
 - `edge.placeLabel(label)`: where a label goes and the box it takes up.
 - `path.tangentAt(t)` by distance, like `pointAt`, and
@@ -180,6 +232,16 @@
 - `styleToCSSString()` left out `dash`.
 - `arcThrough` read points on a line as an arc of enormous radius once
   their coordinates were in the thousands; it returns `null`.
+- **Edges missed the border of seven shapes**: the cloud, the
+  semicircle, the circular sector, the magnifying glass, the magnetic
+  tape and the two round callouts answered for a circle or a box.
+  Anchors, hit-testing and what is drawn now come from one outline.
+- A magnetic tape was not closed, and left part of itself unfilled; a
+  cloud was not the size it was given.
+- `center`, `width` and `height` in `shapeOptions` overrode the node's.
+- A circuit symbol, gate or other domain shape ignored `minWidth`.
+- Ports with a capital letter in their name could not be addressed.
+- The text anchors of a node with `rotateText: false` turned with it.
 - **`fit: true` cut off edges and their labels**: it counted an edge's
   two ends, not the curve, the corners or the text.
 - **`every: { text: { fontSize } }` did not size nodes**, so larger text

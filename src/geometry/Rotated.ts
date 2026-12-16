@@ -1,6 +1,6 @@
 import { Point, point } from '../core/Point'
 import type { PointLike } from '../core/types'
-import type { AnchorSpec } from '../core/Anchor'
+import { anchorAngle, type AnchorSpec } from '../core/Anchor'
 import { rotatePathData } from '../path/rotatePath'
 import type { Shape } from './Shape'
 
@@ -69,14 +69,17 @@ export class Rotated implements Shape {
     ]
   }
 
+  /** Of the wrapped shape, as {@link resize} takes them; {@link bounds} is the box on the page. */
   get width(): number {
-    const [minX, , maxX] = this.bounds
-    return maxX - minX
+    return this.base.width
   }
 
   get height(): number {
-    const [, minY, , maxY] = this.bounds
-    return maxY - minY
+    return this.base.height
+  }
+
+  get textCenter(): Point {
+    return this.rotatePt(this.base.textCenter ?? this.center)
   }
 
   /**
@@ -93,14 +96,19 @@ export class Rotated implements Shape {
    *     the east hits the rotated shape's visual east border.
    */
   anchor(spec: AnchorSpec): Point {
-    if (typeof spec === 'number') {
-      return this.boundaryPoint(spec)
-    }
-    const numeric = spec.trim().match(/^(-?\d+(?:\.\d+)?)\s*(?:deg)?$/i)
-    if (numeric) {
-      return this.boundaryPoint(parseFloat(numeric[1]!))
-    }
-    return this.rotatePt(this.base.anchor(spec))
+    return this.rotatePt(this.base.anchor(this.own(spec)))
+  }
+
+  anchorBeyond(spec: AnchorSpec, sep: number): Point {
+    const { base } = this
+    const off = base.anchorBeyond?.(this.own(spec), sep)
+    return this.rotatePt(off ?? base.resize(base.width + 2 * sep, base.height + 2 * sep).anchor(this.own(spec)))
+  }
+
+  /** The anchor of the wrapped shape that `spec` names here. */
+  private own(spec: AnchorSpec): AnchorSpec {
+    const angle = anchorAngle(spec)
+    return angle === null ? spec : angle - this.angle
   }
 
   /**
@@ -127,11 +135,7 @@ export class Rotated implements Shape {
     return new Rotated(this.base.moveTo(center), this.angle)
   }
 
-  /**
-   * Resize the wrapped shape and keep the rotation. `width`/`height`
-   * refer to the *unrotated* shape's bounding box (matching how `Node`
-   * sizes shapes before rotation is applied).
-   */
+  /** Resize the wrapped shape and keep the rotation. */
   resize(width: number, height: number): Rotated {
     return new Rotated(this.base.resize(width, height), this.angle)
   }

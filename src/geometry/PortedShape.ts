@@ -5,7 +5,9 @@
 import { Point, point } from '../core/Point'
 import type { PointLike } from '../core/types'
 import { anchorOnRect, AnchorError, type AnchorSpec } from '../core/Anchor'
-import type { Shape, ShapeOptions } from './Shape'
+import { rectPath } from '../path/Path'
+import { beyondOutline } from './beyond'
+import type { Shape, ShapeOptions, Size } from './Shape'
 
 /**
  * A shape with named ports.
@@ -60,8 +62,9 @@ export abstract class PortedShape implements Shape {
 
   anchor(spec: AnchorSpec): Point {
     if (typeof spec === 'string') {
-      const port = this.portTable()[spec.toLowerCase().trim()]
-      if (port) return port
+      const name = spec.toLowerCase().trim()
+      const port = Object.entries(this.portTable()).find(([known]) => known.toLowerCase() === name)
+      if (port) return port[1]
     }
     try {
       return anchorOnRect(this.center, this.width, this.height, spec)
@@ -71,6 +74,12 @@ export abstract class PortedShape implements Shape {
       if (e instanceof AnchorError) throw new AnchorError(spec, this.portNames)
       throw e
     }
+  }
+
+  /** An anchor `sep` px off the box: what is drawn is open, and edges stop at the box. */
+  anchorBeyond(spec: AnchorSpec, sep: number): Point {
+    const [x, y] = this.bounds
+    return beyondOutline(this, rectPath(x, y, this.width, this.height), spec, sep)
   }
 
   get bounds(): [number, number, number, number] {
@@ -113,24 +122,9 @@ export abstract class PortedShape implements Shape {
 }
 
 /**
- * Resolve intrinsic dimensions from {@link ShapeOptions}.
- *
- * Domain shapes have an intrinsic default size (a readable resistor is
- * 60×20, not 20×20; a logic gate 70×50). Node coerces unset dimensions up to
- * minWidth/minHeight before calling shape factories, so a shape can
- * only distinguish "caller set a size" from "defaulted" by comparing
- * against the minimums: width/height override the intrinsic default
- * only when they EXCEED the corresponding minimum.
+ * The size of a domain shape: what was asked for, else its own (a
+ * readable resistor is 60×20, a logic gate 70×50).
  */
-export function intrinsicSize(
-  o: ShapeOptions,
-  defaultWidth: number,
-  defaultHeight: number
-): { width: number; height: number } {
-  const minW = o.minWidth ?? 0
-  const minH = o.minHeight ?? 0
-  return {
-    width: o.width !== undefined && o.width > minW ? o.width : defaultWidth,
-    height: o.height !== undefined && o.height > minH ? o.height : defaultHeight,
-  }
+export function intrinsicSize(o: ShapeOptions, defaultWidth: number, defaultHeight: number): Size {
+  return { width: o.width ?? defaultWidth, height: o.height ?? defaultHeight }
 }

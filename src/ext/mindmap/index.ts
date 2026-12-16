@@ -25,6 +25,7 @@ import { Point, point, polar } from '../../core/Point'
 import type { PointLike } from '../../core/types'
 import { cm } from '../../core/units'
 import { Circle } from '../../geometry/Circle'
+import { fitCircle } from '../../geometry/figures'
 import type { ShapeOptions } from '../../geometry/Shape'
 import { defineShape, type ShapeSet } from '../../geometry/ShapeKind'
 import type { ItemContainer, PictureItem } from '../../picture/Container'
@@ -44,7 +45,9 @@ export const CONCEPT_LEVELS = [
 
 /** The `concept` shape: a circle (fill and draw take the concept colour). */
 export const conceptShapes = {
-  concept: defineShape('concept', (o: ShapeOptions) => new Circle(o.center ?? ORIGIN, Math.max(o.width ?? 0, o.height ?? 0) / 2)),
+  concept: defineShape('concept', (o: ShapeOptions) => new Circle(o.center ?? ORIGIN, Math.max(o.width ?? 0, o.height ?? 0) / 2), {
+    fit: fitCircle(),
+  }),
 } as const satisfies ShapeSet
 
 export interface ConceptSpec {

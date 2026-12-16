@@ -72,19 +72,14 @@ describe('petriShapes', () => {
     expect(pic.getNode('t')!.shape.type).toBe('rectangle')
   })
 
-  it('floors a small place and transition at the library minimums', () => {
+  it('come to no less than the library minimums, unless asked to', () => {
     const pic = picture({ shapes: petriShapes })
-    pic.node('p', { at: ORIGIN, shape: 'place', width: 2, height: 2, minWidth: 0, minHeight: 0 })
-    pic.node('t', {
-      at: point(100, 0),
-      shape: 'transition',
-      width: 2,
-      height: 2,
-      minWidth: 0,
-      minHeight: 0,
-    })
-    expect(pic.getNode('p')!.shape.width).toBeCloseTo(PLACE_MIN_SIZE, 6)
-    expect(pic.getNode('t')!.shape.width).toBeCloseTo(TRANSITION_MIN_SIZE, 6)
+      .node('p', petri.place({ at: ORIGIN, text: 'i' }))
+      .node('t', petri.transition({ at: point(100, 0) }))
+      .node('small', petri.place({ at: point(200, 0), width: 8 }))
+    expect(pic.getNode('p')!.width).toBeCloseTo(PLACE_MIN_SIZE, 6)
+    expect(pic.getNode('t')!.width).toBeCloseTo(TRANSITION_MIN_SIZE, 6)
+    expect(pic.getNode('small')!.width).toBe(8)
   })
 
   it('sizes the same whether named or built', () => {
@@ -102,16 +97,13 @@ describe('petriShapes', () => {
     expect(pic.getNode('t')!.shape.height).toBe(40)
   })
 
-  it('needs the builder for that, since jikz floors a node at 20', () => {
-    // jikz's default minimum outranks TikZ's 4mm, so the string route
-    // widens a thin bar unless minWidth is lowered by hand.
-    const named = picture({ shapes: petriShapes })
-    named.node('t', { at: ORIGIN, shape: 'transition', width: 12, height: 40 })
-    expect(named.getNode('t')!.shape.width).toBe(20)
-
-    const lowered = picture({ shapes: petriShapes })
-    lowered.node('t', { at: ORIGIN, shape: 'transition', width: 12, height: 40, minWidth: 0 })
-    expect(lowered.getNode('t')!.shape.width).toBe(12)
+  it('by name as well, though there one without a size is 20 wide', () => {
+    // jikz's default minimum outranks TikZ's 4mm on the string route.
+    const pic = picture({ shapes: petriShapes })
+      .node('bar', { at: ORIGIN, shape: 'transition', width: 12, height: 40 })
+      .node('free', { at: point(50, 0), shape: 'transition' })
+    expect(pic.getNode('bar')!.width).toBe(12)
+    expect(pic.getNode('free')!.width).toBe(20)
   })
 })
 

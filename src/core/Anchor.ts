@@ -76,19 +76,26 @@ export const ANCHOR_ANGLES: Record<CardinalAnchor, number> = {
   'north east': 315,
 }
 
-const ANCHOR_ALIASES: Record<string, CardinalAnchor> = {
-  n: 'north',
-  s: 'south',
-  e: 'east',
-  w: 'west',
-  ne: 'north east',
-  nw: 'north west',
-  se: 'south east',
-  sw: 'south west',
-  northeast: 'north east',
-  northwest: 'north west',
-  southeast: 'south east',
-  southwest: 'south west',
+const ANCHOR_ALIASES: ReadonlyMap<string, CardinalAnchor> = new Map([
+  ['c', 'center'],
+  ['n', 'north'],
+  ['s', 'south'],
+  ['e', 'east'],
+  ['w', 'west'],
+  ['ne', 'north east'],
+  ['nw', 'north west'],
+  ['se', 'south east'],
+  ['sw', 'south west'],
+  ['northeast', 'north east'],
+  ['northwest', 'north west'],
+  ['southeast', 'south east'],
+  ['southwest', 'south west'],
+])
+
+/** An anchor's name as tables list it: lower case, single spaces, aliases spelled out. */
+export function anchorName(spec: string): string {
+  const name = spec.toLowerCase().trim().replace(/\s+/g, ' ')
+  return ANCHOR_ALIASES.get(name) ?? name
 }
 
 /**
@@ -134,27 +141,22 @@ export function parseAnchorSpec(spec: AnchorSpec): number | null {
     return normalizeAngle(spec)
   }
 
-  const normalized = spec.toLowerCase().trim()
+  const name = anchorName(spec)
 
-  if (normalized === 'center' || normalized === 'c') {
-    return null
-  }
+  const angle: unknown = ANCHOR_ANGLES[name as CardinalAnchor]
+  if (typeof angle === 'number') return Number.isNaN(angle) ? null : angle
 
-  if (normalized in ANCHOR_ANGLES) {
-    const angle = ANCHOR_ANGLES[normalized as CardinalAnchor]
-    return Number.isNaN(angle) ? null : angle
-  }
-
-  if (normalized in ANCHOR_ALIASES) {
-    return ANCHOR_ANGLES[ANCHOR_ALIASES[normalized]!]
-  }
-
-  const numMatch = normalized.match(/^(-?\d+(?:\.\d+)?)\s*(?:deg)?$/)
-  if (numMatch) {
-    return normalizeAngle(parseFloat(numMatch[1]!))
-  }
+  const number = anchorAngle(name)
+  if (number !== null) return normalizeAngle(number)
 
   throw new AnchorError(spec)
+}
+
+/** The angle of a numeric anchor (`30`, `'30deg'`), null for a name. */
+export function anchorAngle(spec: AnchorSpec): number | null {
+  if (typeof spec === 'number') return spec
+  const number = /^\s*(-?\d+(?:\.\d+)?)\s*(?:deg)?\s*$/i.exec(spec)
+  return number && parseFloat(number[1]!)
 }
 
 const TEXT_ANCHOR_NAMES: ReadonlySet<string> = new Set([
@@ -229,26 +231,16 @@ export function oppositeAnchor(spec: AnchorSpec): AnchorSpec {
  *
  * Named corner anchors must resolve to the literal bounding-box corner,
  * NOT to the border point on the named angle's ray — a wide rectangle's
- * 315° ray hits the top edge, not the NE corner. All alias forms are
- * listed here so this fast-path is the single place that knows corner
- * syntax. ({@link parseAnchorSpec} deliberately maps the same names to
- * angles, which is correct for shapes whose diagonal anchors DO lie on
- * the center ray — circle, ellipse, diamond.)
+ * 315° ray hits the top edge, not the NE corner. ({@link parseAnchorSpec}
+ * deliberately maps the same names to angles, which is correct for
+ * shapes whose diagonal anchors DO lie on the center ray.)
  */
-const RECT_CORNER_SIGNS: Record<string, readonly [number, number]> = {
-  'north east': [1, -1],
-  northeast: [1, -1],
-  ne: [1, -1],
-  'north west': [-1, -1],
-  northwest: [-1, -1],
-  nw: [-1, -1],
-  'south east': [1, 1],
-  southeast: [1, 1],
-  se: [1, 1],
-  'south west': [-1, 1],
-  southwest: [-1, 1],
-  sw: [-1, 1],
-}
+const RECT_CORNER_SIGNS: ReadonlyMap<string, readonly [number, number]> = new Map([
+  ['north east', [1, -1]],
+  ['north west', [-1, -1]],
+  ['south east', [1, 1]],
+  ['south west', [-1, 1]],
+])
 
 /**
  * Calculate anchor point on an axis-aligned bounding box.
@@ -266,7 +258,7 @@ export function anchorOnRect(
   const halfH = height / 2
 
   if (typeof spec === 'string') {
-    const signs = RECT_CORNER_SIGNS[spec.toLowerCase().trim()]
+    const signs = RECT_CORNER_SIGNS.get(anchorName(spec))
     if (signs) {
       return point(center.x + signs[0] * halfW, center.y + signs[1] * halfH)
     }
@@ -363,7 +355,9 @@ export function anchorOnEllipse(
 }
 
 /**
- * Calculate anchor point on a diamond (axis-aligned rhombus with width/height).
+ * Anchor point on a diamond (axis-aligned rhombus with width/height).
+ * `'north east'` and the like are the middles of its sides, as in TikZ;
+ * a number is a direction from the centre.
  */
 export function anchorOnDiamond(
   center: PointLike,
@@ -372,19 +366,13 @@ export function anchorOnDiamond(
   spec: AnchorSpec
 ): Point {
   const angle = parseAnchorSpec(spec)
+  if (angle === null) return point(center.x, center.y)
 
-  if (angle === null) {
-    return point(center.x, center.y)
-  }
+  const signs = typeof spec === 'string' && RECT_CORNER_SIGNS.get(anchorName(spec))
+  if (signs) return point(center.x + (signs[0] * width) / 4, center.y + (signs[1] * height) / 4)
 
-  const halfW = width / 2
-  const halfH = height / 2
-
-  const rad = degToRad(angle)
-  const dx = Math.cos(rad)
-  const dy = Math.sin(rad)
-
-  const t = 1 / (Math.abs(dx) / halfW + Math.abs(dy) / halfH)
-
+  const dx = Math.cos(degToRad(angle))
+  const dy = Math.sin(degToRad(angle))
+  const t = 1 / (Math.abs(dx) / (width / 2) + Math.abs(dy) / (height / 2)) || 0
   return point(center.x + dx * t, center.y + dy * t)
 }

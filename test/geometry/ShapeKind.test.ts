@@ -11,29 +11,13 @@ import { defineShape, isShapeKind, type ShapeSet } from '../../src/geometry/Shap
 import { allShapes, basicShapes, complexShapes } from '../../src/geometry/shapes'
 import { AnchoredPolygon } from '../../src/geometry/AnchoredPolygon'
 import { Point } from '../../src/core/Point'
-import type { PointLike } from '../../src/core/types'
-import { DEFAULT_SHAPE_OPTIONS, type ShapeOptions } from '../../src/geometry/Shape'
+import type { ShapeOptions, Size } from '../../src/geometry/Shape'
 
 const SHAPES = allShapes
 
 /** Minimal user shape, the way an extension would define one. */
 class TriangleUpShape extends AnchoredPolygon {
   readonly type = 'triangle up'
-  readonly center: Point
-  readonly width: number
-  readonly height: number
-  readonly innerSep: number
-  readonly outerSep: number
-
-  constructor(options: ShapeOptions = {}) {
-    super()
-    const opts = { ...DEFAULT_SHAPE_OPTIONS, ...options }
-    this.center = point(opts.center.x, opts.center.y)
-    this.width = Math.max(opts.width, opts.minWidth)
-    this.height = Math.max(opts.height, opts.minHeight)
-    this.innerSep = opts.innerSep
-    this.outerSep = opts.outerSep
-  }
 
   get vertices(): Point[] {
     const hw = this.width / 2
@@ -43,14 +27,6 @@ class TriangleUpShape extends AnchoredPolygon {
       point(this.center.x + hw, this.center.y + hh),
       point(this.center.x - hw, this.center.y + hh),
     ]
-  }
-
-  moveTo(center: PointLike): TriangleUpShape {
-    return new TriangleUpShape({ center, width: this.width, height: this.height })
-  }
-
-  resize(width: number, height: number): TriangleUpShape {
-    return new TriangleUpShape({ center: this.center, width, height })
   }
 }
 
@@ -99,9 +75,22 @@ describe('shapes through Node', () => {
       height: 60,
       shapeOptions: { points: 8 },
     })
-    expect((n.shape as unknown as { points: number }).points).toBe(8)
-    // 8-point star → 16 vertices
-    expect((n.shape as unknown as { vertices: unknown[] }).vertices.length).toBe(16)
+    // 8 points and 8 notches
+    expect(n.toSVGPath().match(/[ML]/g)).toHaveLength(16)
+    expect(n.anchor('outer point 8')).toBeDefined()
+  })
+
+  it('fit says how large a kind has to be to hold its text', () => {
+    const asked: Size[] = []
+    const roomy = defineShape('roomy', (o: ShapeOptions) => new TriangleUpShape(o), {
+      fit: (content) => {
+        asked.push(content)
+        return { width: 2 * content.width, height: 2 * content.height }
+      },
+    })
+    const n = new Node({ shape: roomy, text: 'Hello', innerSep: 5 })
+    expect(asked[0]).toEqual({ width: n.textBlock.width + 10, height: n.textBlock.height + 10 })
+    expect([n.width, n.height]).toEqual([2 * asked[0]!.width, 2 * asked[0]!.height])
   })
 
   it('defaults to a rectangle when no shape is given', () => {
@@ -172,7 +161,7 @@ describe('compile-time contract', () => {
     expect(full.getNode('a')?.shape.type).toBe(full.getNode('c')?.shape.type)
   })
 
-  it('a helper generic in the set accepts any picture; a concrete set is a fixed contract', () => {
+  it('a helper generic in the set accepts any picture; one for a set accepts those that have its shapes', () => {
     function stamp<S extends ShapeSet>(pic: Picture<S>): Picture<S> {
       return pic.node('stamp', { at: point(0, 0), shape: basicShapes.rectangle })
     }
@@ -181,8 +170,12 @@ describe('compile-time contract', () => {
     }
     expect(stamp(picture({ shapes: allShapes })).getNode('stamp')).toBeDefined()
     expect(stamp(picture()).getNode('stamp')).toBeDefined()
+    function stampStar(pic: Picture<typeof allShapes>): void {
+      pic.node('star', { at: point(2, 2), shape: 'star' })
+    }
     stampBasic(picture({ shapes: basicShapes }))
-    // @ts-expect-error -- Picture<S> is invariant in S: a fixed set is not "any set"
-    stampBasic(picture({ shapes: allShapes }))
+    stampBasic(picture({ shapes: allShapes })) // has those shapes, and more
+    // @ts-expect-error -- has no star
+    expect(() => stampStar(picture({ shapes: basicShapes }))).toThrow(/unknown shape "star"/)
   })
 })

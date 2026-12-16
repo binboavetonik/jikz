@@ -109,17 +109,19 @@ export {
 export type { IntersectionResult, IntersectableShape } from './intersect'
 
 // Shape contract + factory options
-export type { Shape, ShapeOptions } from './Shape'
-export { DEFAULT_SHAPE_OPTIONS } from './Shape'
+export type { Shape, ShapeOptions, Size } from './Shape'
 
-// Vertex-driven base class for custom polygonal shapes
-export { AnchoredPolygon, rayEdgeIntersection, pointInPolygon, polygonBounds } from './AnchoredPolygon'
+// Base classes for custom shapes: from a drawing, or from corners
+export { OutlineShape, boxAnchors } from './OutlineShape'
+export type { Drawing, BorderRotateOptions } from './OutlineShape'
+export { AnchoredPolygon } from './AnchoredPolygon'
 
 // Shape kinds and sets (define your own with defineShape, hand them to picture({ shapes }))
 export { PortedShape, intrinsicSize } from './PortedShape'
 export { defineShape, isShapeKind } from './ShapeKind'
 export type { ShapeKind, ShapeSet, ShapeOptionsOf } from './ShapeKind'
 export { basicShapes, complexShapes, allShapes, defaultShape } from './shapes'
+export type { DiamondOptions } from './shapes'
 
 // Diamond (Polygon subclass)
 export { Diamond, diamond } from './Diamond'
@@ -205,15 +207,14 @@ export type {
   IsoscelesTriangleOptions,
   CylinderOptions,
   SingleArrowOptions,
-  ArrowDirection,
   DoubleArrowOptions,
-  DoubleArrowDirection,
   CalloutOptions,
-  CalloutPointerPosition,
+  PointerOptions,
   CloudOptions,
   SignalOptions,
   SignalDirection,
   TapeOptions,
+  TapeBend,
   StarburstOptions,
   SemicircleOptions,
   KiteOptions,
@@ -227,11 +228,9 @@ export type {
   MagnifyingGlassOptions,
   MagneticTapeOptions,
   EllipseCalloutOptions,
-  EllipseCalloutPointerPosition,
   CloudCalloutOptions,
   ArrowBoxOptions,
-  ArrowBoxArrow,
+  ArrowBoxSide,
   CircleSplitOptions,
   RectangleSplitOptions,
-  SplitDirection,
 } from './complex'

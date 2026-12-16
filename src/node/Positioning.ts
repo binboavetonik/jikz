@@ -146,10 +146,9 @@ export function nodeAt(
 ): Node {
   // First create a temporary node to get its size
   const tempNode = new Node({ ...nodeOptions, at: { x: 0, y: 0 } })
-  const size = { width: tempNode.width, height: tempNode.height }
 
   // Calculate position
-  const position = calculateRelativePosition(reference, direction, positionOptions, size)
+  const position = calculateRelativePosition(reference, direction, positionOptions, tempNode.extent)
 
   // Create the actual node
   return new Node({ ...nodeOptions, at: position })

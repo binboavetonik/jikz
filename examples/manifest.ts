@@ -251,7 +251,7 @@ const meta: DemoMeta[] = [
     id: "shape-gallery",
     category: "nodes-edges",
     title: "Shape gallery — every built-in shape",
-    description: "Every shape the library ships, iterated from jikz's own allShapes set. Labels are placed from each shape's measured bounds, so pointers and arrow heads can't collide with them.",
+    description: "Every shape the library ships, iterated from jikz's own allShapes set. None is given a size: each grows until its name fits inside.",
   },
   {
     id: "edge-routing",
@@ -671,7 +671,7 @@ const meta: DemoMeta[] = [
     id: "custom-shape-house",
     category: "custom-extension",
     title: "Custom shape — 'house' via defineShape",
-    description: "The full TikZ-library workflow: extend AnchoredPolygon, declare five vertices, and anchors/bounds/contains/SVG come free. A custom 'apex' anchor via customAnchor; edges clip at the roofline automatically. This is the same seam ext/circuits is built on.",
+    description: "The full TikZ-library workflow: extend AnchoredPolygon, declare five vertices, and anchors/bounds/contains/SVG come free. A custom 'apex' anchor via customAnchor; `fit` says how large a house has to be for its text; edges stop at the walls by themselves. This is the same seam ext/circuits is built on.",
   },
   {
     id: "custom-pattern",
@@ -689,7 +689,7 @@ const meta: DemoMeta[] = [
     id: "styled-badges",
     category: "custom-extension",
     title: "Styled nodes — the badge row",
-    description: "Rounded corners (the 'rounded rectangle' shape's cornerRadius — style borderRadius applies to bare rect() geometry), innerSep breathing room, outerSep label gaps, drop shadow, and TikZ's double border, as a row of UI-badge chips.",
+    description: "Round ends (the 'rounded rectangle' shape), rounded corners (the roundedCorners style, on any shape), innerSep breathing room, outerSep label gaps, drop shadow, and TikZ's double border, as a row of UI-badge chips.",
   },
   {
     id: "positioning-tour",

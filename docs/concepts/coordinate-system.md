@@ -102,6 +102,10 @@ already built in px goes in as `screen(obj)`. A shape that picks its
 own "up" — `regularPolygon`, `star` — picks the screen's, so it is
 drawn upside down; give it a rotation.
 
+A node keeps its size and stays upright in any frame, so the angles in
+its `shapeOptions` (`borderRotate`, `pointerAngle`) are the screen's. A
+callout's `pointer` is a place in the picture, in its coordinates.
+
 And nodes and edges built by hand or by a layout (`pic.add()`) are in
 px whatever the frame.
 

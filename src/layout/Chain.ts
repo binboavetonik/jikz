@@ -164,13 +164,11 @@ class ChainBuilderImpl implements ChainBuilder {
     } else {
       // Subsequent nodes - position relative to last node
       const tempNode = new Node({ ...mergedOptions, at: { x: 0, y: 0 } })
-      const size = { width: tempNode.width, height: tempNode.height }
-
       const position = calculateRelativePosition(
         this._lastNode,
         this._currentDirection,
         { distance: this._currentSpacing },
-        size
+        tempNode.extent
       )
 
       newNode = new Node({ ...mergedOptions, at: position })

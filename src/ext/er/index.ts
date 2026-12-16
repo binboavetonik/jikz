@@ -19,7 +19,9 @@ import { Rectangle } from '../../geometry/Rectangle'
 import { Diamond } from '../../geometry/Diamond'
 import { Ellipse } from '../../geometry/Ellipse'
 import type { ShapeOptions } from '../../geometry/Shape'
+import { atLeast } from '../../geometry/figures'
 import { defineShape, type ShapeSet } from '../../geometry/ShapeKind'
+import { basicShapes, type DiamondOptions } from '../../geometry/shapes/basic'
 import type { NodeOptions } from '../../node/Node'
 import type { PlacementOptions, AliasOptions } from '../../picture/Container'
 import type { RenderOptions } from '../../render/Renderer'
@@ -39,29 +41,23 @@ export const RELATIONSHIP_INNER_SEP = 1
 
 /** The ER shapes: `entity`, `relationship`, `attribute`. */
 export const erShapes = {
-  entity: defineShape('entity', (o: ShapeOptions) => {
-    const c = o.center ?? ORIGIN
-    const w = Math.max(o.width ?? 0, ENTITY_MIN_WIDTH)
-    const h = Math.max(o.height ?? 0, ENTITY_MIN_HEIGHT)
-    return new Rectangle(c.x - w / 2, c.y - h / 2, w, h)
-  }),
+  entity: defineShape(
+    'entity',
+    ({ center: c = ORIGIN, width: w = ENTITY_MIN_WIDTH, height: h = ENTITY_MIN_HEIGHT }: ShapeOptions) =>
+      new Rectangle(c.x - w / 2, c.y - h / 2, w, h),
+    { fit: atLeast(ENTITY_MIN_WIDTH, ENTITY_MIN_HEIGHT) }
+  ),
   relationship: defineShape(
     'relationship',
-    (o: ShapeOptions) =>
-      new Diamond(
-        o.center ?? ORIGIN,
-        Math.max(o.width ?? 0, RELATIONSHIP_MIN_SIZE),
-        Math.max(o.height ?? 0, RELATIONSHIP_MIN_SIZE)
-      )
+    ({ center = ORIGIN, width = RELATIONSHIP_MIN_SIZE, height = RELATIONSHIP_MIN_SIZE }: DiamondOptions) =>
+      new Diamond(center, width, height),
+    { fit: atLeast(RELATIONSHIP_MIN_SIZE, RELATIONSHIP_MIN_SIZE, basicShapes.diamond.fit) }
   ),
   attribute: defineShape(
     'attribute',
-    (o: ShapeOptions) =>
-      new Ellipse(
-        o.center ?? ORIGIN,
-        Math.max(o.width ?? 0, ATTRIBUTE_MIN_SIZE) / 2,
-        Math.max(o.height ?? 0, ATTRIBUTE_MIN_SIZE) / 2
-      )
+    ({ center = ORIGIN, width = ATTRIBUTE_MIN_SIZE, height = ATTRIBUTE_MIN_SIZE }: ShapeOptions) =>
+      new Ellipse(center, width / 2, height / 2),
+    { fit: atLeast(ATTRIBUTE_MIN_SIZE, ATTRIBUTE_MIN_SIZE, basicShapes.ellipse.fit) }
   ),
 } as const satisfies ShapeSet
 

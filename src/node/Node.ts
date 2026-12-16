@@ -1,5 +1,6 @@
 import { JikzError } from '../core/errors'
 import { Point, point } from '../core/Point'
+import { degToRad } from '../utils/math'
 import { measureText, LINE_HEIGHT } from '../text/measureText'
 import { beside, DEFAULT_LABEL_DISTANCE, DEFAULT_LABEL_FONT_SIZE, heading } from '../text/placeText'
 // Deferred circular import: Positioning imports Node, Node imports the
@@ -8,12 +9,22 @@ import { beside, DEFAULT_LABEL_DISTANCE, DEFAULT_LABEL_FONT_SIZE, heading } from
 // cycle is safe under ESM live bindings.
 import { nodeRight, nodeLeft, nodeAbove, nodeBelow } from './Positioning'
 import type { PointLike } from '../core/types'
-import { parseAnchorSpec, isTextAnchor, type AnchorSpec, type Anchorable, type TextAnchor } from '../core/Anchor'
+import {
+  ANCHOR_ANGLES,
+  anchorAngle,
+  anchorName,
+  isTextAnchor,
+  parseAnchorSpec,
+  type Anchorable,
+  type AnchorSpec,
+  type TextAnchor,
+} from '../core/Anchor'
 import { mathText, toLabel, type Label, type Pin, type TextStyle } from '../text/Label'
 import { estimateLabelSize, labelLines, measureFont } from '../text/labelLines'
 import { runSource, runsBody, type MathRenderer } from '../render/MathRenderer'
-import type { Shape, ShapeOptions } from '../geometry/Shape'
+import type { Shape, ShapeOptions, Size } from '../geometry/Shape'
 import { Rotated } from '../geometry/Rotated'
+import { anchorBeyond } from './border'
 
 /**
  * Shape spec accepted by `node({ shape: … })`:
@@ -32,10 +43,11 @@ export type ShapeSpec = ShapeKind<ShapeOptions> | Shape
 /**
  * The `shapeOptions` type for a shape spec: the parameter type of the
  * kind itself, so `{ points: 8 }` checks against the factory that will
- * receive it. Pre-constructed {@link Shape} instances ignore the bag.
+ * receive it — without the centre and size, which the node itself sets.
+ * Pre-constructed {@link Shape} instances ignore the bag.
  */
 export type ShapeOptionsFor<S> = S extends ShapeKind<infer O>
-  ? O
+  ? Omit<O, keyof ShapeOptions>
   : Record<string, unknown>
 
 /**
@@ -88,11 +100,19 @@ export interface NodeOptions<S extends ShapeSpec = ShapeSpec> {
    * when `shape` is a pre-constructed {@link Shape} instance.
    */
   shapeOptions?: ShapeOptionsFor<S>
+  /**
+   * Outer size, px, kept exactly; a circle or another shape drawn in one
+   * takes the larger of the two. Without it the shape is as large as its
+   * text needs, with {@link innerSep} round it, to fit inside.
+   */
   width?: number
   height?: number
+  /** The least the size may come to, px. Default 20 for a size that is not given. */
   minWidth?: number
   minHeight?: number
+  /** Space between the text and the shape, px. Default 4. */
   innerSep?: number
+  /** Space between the border and the anchors, where edges end, px. Default 0. */
   outerSep?: number
   /**
    * Wrap the text to this width, px — TikZ `text width`. Lines break
@@ -155,13 +175,15 @@ export interface NodeOptions<S extends ShapeSpec = ShapeSpec> {
   labelDistance?: number
 }
 
+/** The least a node measures when it is given no size, px. */
+const MIN_SIZE = 20
+
+/** Those of a size that are set. */
+const given = ({ width, height }: ShapeOptions): Partial<Size> => ({ ...(width && { width }), ...(height && { height }) })
+
 const DEFAULT_NODE_OPTIONS = {
   at: { x: 0, y: 0 } as PointLike,
   shape: defaultShape as ShapeSpec,
-  width: 0,
-  height: 0,
-  minWidth: 20,
-  minHeight: 20,
   innerSep: 4,
   outerSep: 0,
   rotate: 0,
@@ -247,44 +269,44 @@ export class Node implements Anchorable {
       // pre-constructed shapes: the caller is in charge of dimensions.
       shape = opts.shape
     } else {
-      // Shape-kind path: derive width/height, auto-size from text if no
-      // explicit dimensions (and the kind opts into text auto-sizing —
-      // domain shapes with intrinsic sizes, like circuit symbols, set
-      // textAutoSize false), apply minimums, then call the kind.
       // `?? defaultShape`: spreading options with an explicit
       // `shape: undefined` must not lose the default.
       const kind = (opts.shape ?? defaultShape) as ShapeKind<ShapeOptions>
-      let width = opts.width
-      let height = opts.height
-
-      const textAutoSize = kind.textAutoSize
-      if ((width === 0 || height === 0) && this.text && textAutoSize) {
-        const measured = this.textBlock
-        if (width === 0) {
-          width = (options.textWidth ?? measured.width) + 2 * opts.innerSep
-        }
-        if (height === 0) {
-          height = measured.height + 2 * opts.innerSep
-        }
-      }
-
-      width = Math.max(width, opts.minWidth)
-      height = Math.max(height, opts.minHeight)
-
-      const shapeOpts = {
+      const { minWidth, minHeight } = options
+      const own: ShapeOptions = {
+        ...(options.shapeOptions as ShapeOptions | undefined),
         center: opts.at,
-        width,
-        height,
-        minWidth: opts.minWidth,
-        minHeight: opts.minHeight,
-        innerSep: opts.innerSep,
-        outerSep: opts.outerSep,
-        // Shape-specific options (e.g. star points, polygon sides) flow
-        // through to the registered factory.
-        ...options.shapeOptions,
+        width: options.width ? Math.max(options.width, minWidth ?? 0) : undefined,
+        height: options.height ? Math.max(options.height, minHeight ?? 0) : undefined,
       }
-
-      shape = kind(shapeOpts)
+      if (kind.textAutoSize) {
+        // As large as the text needs; then, where that is too small, as
+        // large as the least allowed makes it.
+        const pad = this.text ? 2 * opts.innerSep : 0
+        const content = {
+          width: ((this.text && options.textWidth) || this.textBlock.width) + pad,
+          height: this.textBlock.height + pad,
+        }
+        const size = (asked: ShapeOptions): Size => ({ ...content, ...kind.fit?.(content, asked), ...given(asked) })
+        let fitted = size(own)
+        // A circle 10 px wide is as high, whatever the least height.
+        const least = (other = MIN_SIZE) => (kind.fit ? Math.min(MIN_SIZE, other) : MIN_SIZE)
+        const [w, h] = [minWidth ?? least(own.height), minHeight ?? least(own.width)]
+        if ((!own.width && fitted.width < w) || (!own.height && fitted.height < h)) {
+          fitted = size({
+            ...own,
+            width: own.width ?? (fitted.width < w ? w : undefined),
+            height: own.height ?? (fitted.height < h ? h : undefined),
+          })
+        }
+        shape = kind({ ...own, width: Math.max(fitted.width, own.width ?? w), height: Math.max(fitted.height, own.height ?? h) })
+      } else {
+        // A domain shape picks its own size when it is given none.
+        shape = kind(own)
+        if (shape.width < (minWidth ?? 0) || shape.height < (minHeight ?? 0)) {
+          shape = shape.resize(Math.max(shape.width, minWidth ?? 0), Math.max(shape.height, minHeight ?? 0))
+        }
+      }
     }
 
     // Rotate geometrically (anchors/border/hit-testing follow). Guard
@@ -315,28 +337,24 @@ export class Node implements Anchorable {
     return this.shape.center
   }
 
+  /** Where the text is centred: in a triangle, say, below its {@link center}. */
+  get textCenter(): Point {
+    return this.shape.textCenter ?? this.center
+  }
+
   /**
    * Anchor point by name or angle.
    *
    * Text anchors ('base', 'mid', 'base east', …) are intercepted and
    * computed from the node's measured text — see {@link textAnchorPoint}.
-   * Everything else is pure delegation to the underlying shape's
-   * `anchor()`. `outerSep` is applied by asking an outerSep-expanded
-   * copy of the shape for the anchor — this preserves TikZ's semantics
-   * where `outer sep` offsets anchors without moving the drawn boundary.
+   * Everything else is the shape's own anchor, moved `outerSep` px off
+   * the border.
    */
   anchor(spec: AnchorSpec): Point {
     if (isTextAnchor(spec)) {
       return this.textAnchorPoint(spec)
     }
-    const base =
-      this.outerSep === 0
-        ? this.shape
-        : this.shape.resize(
-            this.shape.width + 2 * this.outerSep,
-            this.shape.height + 2 * this.outerSep
-          )
-    return base.anchor(spec)
+    return anchorBeyond(this.shape, spec, this.outerSep)
   }
 
   // Typographic ratios for text anchors (typical sans-serif metrics).
@@ -349,11 +367,11 @@ export class Node implements Anchorable {
    * Compute a text anchor ('base', 'base east', 'base west', 'mid',
    * 'mid east', 'mid west') — TikZ's typographic anchors.
    *
-   * The text block is vertically centered in the node, so for a block
-   * of `lines` lines with effective em `e`:
+   * The text block is centred on {@link textCenter}, so for a block of
+   * `lines` lines with effective em `e`:
    *   - baseline (of the last line) sits at
    *     top + (lines−1)·LINE_HEIGHT·e + half-leading + ascent, i.e.
-   *     ≈ center + 0.3·e for a single line
+   *     ≈ 0.3·e below its middle for a single line
    *   - 'mid' is half the x-height above the baseline (TikZ `mid`).
    *
    * 'base east'/'base west'/'mid east'/'mid west' take the east/west
@@ -362,11 +380,10 @@ export class Node implements Anchorable {
    * On rotated nodes the computed point is rotated with the node.
    */
   private textAnchorPoint(spec: TextAnchor): Point {
-    const c = this.center
+    if (!this.text) return this.center
 
-    if (!this.text) {
-      return c
-    }
+    // Worked out for upright text, then turned with it.
+    const c = this.textCenter
 
     const lines = this.lines.length
     const textH = this.textBlock.height
@@ -384,15 +401,11 @@ export class Node implements Anchorable {
 
     let x = c.x
     if (normalized.endsWith('east') || normalized.endsWith('west')) {
-      // Border x in the UNROTATED frame; rotation is applied below.
-      const unrotated =
-        this.shape instanceof Rotated ? this.shape.base : this.shape
       const side = normalized.endsWith('east') ? 'east' : 'west'
-      x = unrotated.anchor(side).x
+      const own = this.rotateText && this.shape instanceof Rotated ? this.shape.base : this.shape
+      x += own.anchor(side).x - (own.textCenter ?? own.center).x
     }
-
-    const p = point(x, y)
-    return this.rotate !== 0 ? p.rotateAround(c, this.rotate) : p
+    return point(x, y).rotateAround(c, this.rotateText ? this.rotate : 0)
   }
 
   // Named anchor shortcuts
@@ -446,16 +459,18 @@ export class Node implements Anchorable {
           `label — use a cardinal name, alias, or angle.`
       )
     }
-    const angle = parseAnchorSpec(spec)
+    const own = this.shape instanceof Rotated ? this.shape.base : this.shape
+    const angle =
+      typeof spec === 'number' || anchorAngle(spec) !== null || anchorName(spec) in ANCHOR_ANGLES
+        ? parseAnchorSpec(spec)
+        : own.center.angleTo(own.anchor(spec))
     if (angle === null) return undefined
     const gap = label.distance ?? this.labelDistance
     const dir = heading(angle)
     // A numeric anchor is a direction on the page, whatever the rotation.
     if (label.frame === 'screen') return { from: this.anchor(angle), dir, gap }
 
-    const own = this.shape instanceof Rotated ? this.shape.base : this.shape
-    const sep = 2 * this.outerSep
-    const from = (sep === 0 ? own : own.resize(own.width + sep, own.height + sep)).anchor(spec)
+    const from = anchorBeyond(own, spec, this.outerSep)
     if (this.rotate === 0) return { from, dir, gap }
     return { from: from.rotateAround(this.center, this.rotate), dir: dir.rotate(this.rotate), gap }
   }
@@ -464,6 +479,7 @@ export class Node implements Anchorable {
   // Geometry delegation
   // ─────────────────────────────────────────────────────────────────────────────
 
+  /** The size of its shape, before any rotation. */
   get width(): number {
     return this.shape.width
   }
@@ -472,6 +488,14 @@ export class Node implements Anchorable {
     return this.shape.height
   }
 
+  /** The size of the box it takes up on the page, upright round a rotated node. */
+  get extent(): Size {
+    const { width, height } = this
+    const [c, s] = [Math.abs(Math.cos(degToRad(this.rotate))), Math.abs(Math.sin(degToRad(this.rotate)))]
+    return { width: width * c + height * s, height: width * s + height * c }
+  }
+
+  /** The box round everything drawn: {@link extent} and what sticks out, such as a callout's pointer. */
   get bounds(): [number, number, number, number] {
     return this.shape.bounds
   }

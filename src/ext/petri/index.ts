@@ -32,6 +32,7 @@ import { Point, point, polar } from '../../core/Point'
 import type { PointLike } from '../../core/types'
 import { Circle } from '../../geometry/Circle'
 import { Rectangle } from '../../geometry/Rectangle'
+import { atLeast, fitCircle } from '../../geometry/figures'
 import { defineShape, type ShapeSet } from '../../geometry/ShapeKind'
 import type { ShapeOptions } from '../../geometry/Shape'
 import type { EdgeOptions } from '../../node/Edge'
@@ -170,15 +171,16 @@ export const petriShapes = {
     (o: ShapeOptions) =>
       new Circle(
         o.center ?? ORIGIN,
-        Math.max(o.width ?? 0, o.height ?? 0, PLACE_MIN_SIZE) / 2
-      )
+        (Math.max(o.width ?? 0, o.height ?? 0) || PLACE_MIN_SIZE) / 2
+      ),
+    { fit: fitCircle(PLACE_MIN_SIZE) }
   ),
-  transition: defineShape('transition', (o: ShapeOptions) => {
-    const c = o.center ?? ORIGIN
-    const w = Math.max(o.width ?? 0, TRANSITION_MIN_SIZE)
-    const h = Math.max(o.height ?? 0, TRANSITION_MIN_SIZE)
-    return new Rectangle(c.x - w / 2, c.y - h / 2, w, h)
-  }),
+  transition: defineShape(
+    'transition',
+    ({ center: c = ORIGIN, width: w = TRANSITION_MIN_SIZE, height: h = TRANSITION_MIN_SIZE }: ShapeOptions) =>
+      new Rectangle(c.x - w / 2, c.y - h / 2, w, h),
+    { fit: atLeast(TRANSITION_MIN_SIZE, TRANSITION_MIN_SIZE) }
+  ),
 } as const satisfies ShapeSet
 
 /** Shape names in {@link petriShapes}. */
@@ -192,12 +194,10 @@ type BaseOptions = Omit<NodeOptions, 'shape' | 'shapeOptions'>
  * and stands jikz's own default node minimum down so the shapes' TikZ
  * minimums are what actually apply.
  *
- * That last part matters for transitions. jikz floors a node at 20
- * before the shape ever sees it, which is well above TikZ's 4mm — so a
- * transition drawn as the usual thin bar comes back 20 wide through
- * the string route (`{ shape: 'transition' }`) unless you lower
- * `minWidth` yourself. A place is unaffected either way: TikZ's 5ex is
- * the larger of the two.
+ * That last part matters for transitions: one made by name
+ * (`{ shape: 'transition' }`) without a size is 20 wide, jikz's least
+ * for any node, which is well above TikZ's 4mm. A place is unaffected:
+ * TikZ's 5ex is the larger of the two.
  */
 export const petri = {
   /** `place` — a circle at `minimum size=5ex`. */

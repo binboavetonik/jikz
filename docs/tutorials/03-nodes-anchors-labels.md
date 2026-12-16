@@ -24,9 +24,9 @@ Three things happen at once: the shape is registered under the name
 \node[draw, rectangle, minimum width=140, minimum height=90] (A) at (150,85) {A};
 ```
 
-Omit `width`/`height` and the node **measures its own text** and sizes
-to fit (with `minWidth`/`innerSep` as floors) — TikZ's default
-behavior. See
+Omit `width`/`height` and the node **measures its own text** and grows
+until the text fits inside the shape, `innerSep` round it — TikZ's
+default behavior. A size you do give is kept exactly. See
 [`examples/node-auto-size.ts`](../../examples/node-auto-size.ts).
 
 ## Anchors
@@ -46,9 +46,10 @@ n.bounds                // [x0, y0, x1, y1] including pointers/heads
 n.center                // the `at` point
 ```
 
-The full shape gallery (40+ shapes, pointers, callouts, cylinders…)
-lives in [`examples/shape-gallery.ts`](../../examples/shape-gallery.ts);
-anchors work identically on all of them.
+All 33 shapes have these, and many have names of their own — a star's
+`'outer point 1'`, a callout's `'pointer'`. They are listed in
+[the shape reference](../reference/shapes.md) and drawn in
+[`examples/shape-gallery.ts`](../../examples/shape-gallery.ts).
 
 ## Labels — TikZ's `label=`
 

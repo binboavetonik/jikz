@@ -10,10 +10,10 @@ text-bearing shape. Full API details: <a href="../api/index.html" target="_blank
 |---|---|---|
 | `at` | `PointLike` | placement (the node's `center` unless `anchor` redirects it) |
 | `shape` | `ShapeSpec` | a shape kind (`allShapes.star`, your own `defineShape(...)`) or a `Shape` instance. Through `pic.node`, also any name in the picture's shape set |
-| `shapeOptions` | `ShapeOptions` | forwarded to the shape (e.g. circuit `variant`) |
-| `width` / `height` | `number` | explicit size; omit both to auto-fit the text |
-| `minWidth` / `minHeight` | `number` | floor for auto-sizing (TikZ `minimum width`) |
-| `innerSep` / `outerSep` | `number` | text-to-border padding / border-to-outside gap (TikZ `inner/outer sep`) |
+| `shapeOptions` | the shape's | its own options: `points`, `sides`, a circuit's `variant` — see [shapes](./shapes.md) |
+| `width` / `height` | `number` | the exact outer size; left out, the shape grows until its text fits inside |
+| `minWidth` / `minHeight` | `number` | the least size (TikZ `minimum width`). Default 20 where no size is given |
+| `innerSep` / `outerSep` | `number` | space from the text to the border, 4 / from the border to the anchors, 0 (TikZ `inner/outer sep`) |
 | `text` | `string` | node content; `$...$` goes through KaTeX |
 | `math` | `boolean` | the whole `text` is a formula, `$`s or not |
 | `labels` | `Label[]` | TikZ `label=<angle>:<text>` — see below |
@@ -40,8 +40,8 @@ labels: [
 ]
 ```
 
-- `at`: named anchor, alias (`'ne'`), or numeric angle (screen
-  convention, 270 = north).
+- `at`: named anchor, alias (`'ne'`), one of the shape's own
+  (`'corner 2'`), or numeric angle (screen convention, 270 = north).
 - `distance`: **border-to-border gap** — outer sep included, font size
   accounted for; diagonally, to the near corner of the text. Default:
   the node's `labelDistance`.
@@ -56,7 +56,9 @@ labels: [
 `node.anchor(spec)` resolves `'north'` … `'south west'`, aliases
 (`'ne'`), and numeric angles (`45`, `270`: the border in that direction
 from the centre) to boundary points. Also:
-`bounds` (including pointers/heads on callouts), `center`,
+the shape's own names (`'apex'`, `'tip'`, see [shapes](./shapes.md)),
+`width` and `height` before any `rotate`, `extent` after it, `bounds`
+(including the pointers of callouts), `center`, `textCenter`,
 `contains(p)`.
 
 ## Positioning

@@ -297,30 +297,31 @@ registries — add your own without touching library source:
 ```ts
 import { AnchoredPolygon, defineShape, definePattern, registerArrowTip, registerDecoration, picture, point } from '@ozan.e/jikz'
 
-// 1. Custom shape: declare vertices, get anchors/bounds/contains/SVG for free
+// 1. Custom shape: declare the corners, get anchors/bounds/contains/SVG for free
 class House extends AnchoredPolygon {
   readonly type = 'house'
-  // ...center/width/height/innerSep/outerSep fields + constructor...
   get vertices() {
+    const { x, y } = this.center
     const hw = this.width / 2, hh = this.height / 2
     return [
-      point(this.center.x - hw, this.center.y + hh),
-      point(this.center.x - hw, this.center.y),
-      point(this.center.x, this.center.y - hh),   // roof apex
-      point(this.center.x + hw, this.center.y),
-      point(this.center.x + hw, this.center.y + hh),
+      point(x - hw, y + hh),
+      point(x - hw, y),
+      point(x, y - hh),   // roof apex
+      point(x + hw, y),
+      point(x + hw, y + hh),
     ]
   }
-  moveTo(center) { return new House({ center, width: this.width, height: this.height }) }
-  resize(width, height) { return new House({ center: this.center, width, height }) }
 }
 
-// A shape kind: the factory plus how it sizes. No registration and no
-// module augmentation — the name lives in whatever set you build.
-const house = defineShape('house', (o) => new House(o))
+// A shape kind: the factory, and how large it has to be for a box of
+// text to fit. No registration and no module augmentation — the name
+// lives in whatever set you build.
+const house = defineShape('house', (o) => new House(o), {
+  fit: ({ width, height }) => ({ width: 2 * width, height: 2 * height }),
+})
 
 picture({ shapes: { house } })
-  .node('H', { shape: 'house', at: point(80, 60), width: 60, height: 50 })
+  .node('H', { shape: 'house', at: point(80, 60), text: 'home' })
 // …or skip names entirely: .node('H', { shape: house, at: … })
 
 // 2. Custom arrow tip: artwork of any size, pointing right along y = 0

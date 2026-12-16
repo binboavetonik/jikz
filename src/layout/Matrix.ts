@@ -198,7 +198,7 @@ class MatrixBuilderImpl implements MatrixBuilder {
       for (let r = 0; r < rowCount; r++) {
         const node = tempNodes[r]?.[c]
         if (node) {
-          maxWidth = Math.max(maxWidth, node.width)
+          maxWidth = Math.max(maxWidth, node.extent.width)
         }
       }
       columnWidths[c] = maxWidth
@@ -211,7 +211,7 @@ class MatrixBuilderImpl implements MatrixBuilder {
       for (let c = 0; c < columnCount; c++) {
         const node = tempNodes[r]?.[c]
         if (node) {
-          maxHeight = Math.max(maxHeight, node.height)
+          maxHeight = Math.max(maxHeight, node.extent.height)
         }
       }
       rowHeights[r] = maxHeight

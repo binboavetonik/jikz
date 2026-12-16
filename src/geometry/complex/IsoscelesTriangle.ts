@@ -1,159 +1,61 @@
-import { Point, point } from '../../core/Point'
-import type { PointLike } from '../../core/types'
-import type { ShapeOptions } from '../Shape'
-import { DEFAULT_SHAPE_OPTIONS } from '../Shape'
-import { AnchoredPolygon } from '../AnchoredPolygon'
+import { point } from '../../core/Point'
+import { polygonPath } from '../../path/Path'
+import { degToRad } from '../../utils/math'
+import { OutlineShape, turned, type BorderRotateOptions, type Drawing } from '../OutlineShape'
+import type { Size } from '../Shape'
+import { middle } from '../figures'
 
-/**
- * Options specific to isosceles triangle shape
- */
-export interface IsoscelesTriangleOptions extends ShapeOptions {
+/** Options of the isosceles triangle. */
+export interface IsoscelesTriangleOptions extends BorderRotateOptions {
   /**
-   * Apex angle in degrees (default: 60)
-   * The angle at the top vertex
+   * Angle at the apex, degrees, for a triangle that takes its size from
+   * its text or is given only one side. With both `width` and `height`
+   * the angle is what they make it. Default 60.
    */
   apexAngle?: number
-
-  /**
-   * Direction the apex points: 'up', 'down', 'left', 'right' (default: 'up')
-   */
-  direction?: 'up' | 'down' | 'left' | 'right'
 }
+
+/** Where the middle of the text is, as a share of the height from the base. */
+const TEXT_HEIGHT = 0.3
+
+/** Keeps the apex angle, and the box of the text between the sides. */
+export const fitTriangle = turned((content: Size, options: IsoscelesTriangleOptions): Size => {
+  const slope = 2 * Math.tan(degToRad((options.apexAngle ?? 60) / 2))
+  if (options.width) return { width: options.width, height: options.width / slope }
+  const height =
+    options.height ||
+    Math.max((content.width / slope + content.height / 2) / (1 - TEXT_HEIGHT), content.height / (2 * TEXT_HEIGHT))
+  return { width: height * slope, height }
+})
 
 /**
- * An isosceles triangle shape.
- *
- * Anchors: compass anchors on the apex side resolve to the apex (and
- * on the base side to the base midpoint) according to `direction`;
- * diagonals ray-cast the outline. Custom anchors: `'apex'`,
- * `'left corner'`, `'right corner'` via {@link customAnchor}.
+ * A triangle with two equal sides, its apex up: turn it with
+ * `borderRotate`. Anchors: `'apex'`, `'left corner'`, `'right corner'`,
+ * `'left side'`, `'right side'` and `'lower side'`, named for the
+ * triangle standing on its base.
  */
-export class IsoscelesTriangle extends AnchoredPolygon {
+export class IsoscelesTriangle extends OutlineShape<IsoscelesTriangleOptions> {
   readonly type = 'isosceles triangle' as const
-  readonly center: Point
-  readonly width: number
-  readonly height: number
-  readonly innerSep: number
-  readonly outerSep: number
-  readonly apexAngle: number
-  readonly direction: 'up' | 'down' | 'left' | 'right'
 
-  constructor(options: IsoscelesTriangleOptions = {}) {
-    super()
-    const opts = { ...DEFAULT_SHAPE_OPTIONS, ...options }
-    this.center = point(opts.center.x, opts.center.y)
-    this.width = Math.max(opts.width, opts.minWidth)
-    this.height = Math.max(opts.height, opts.minHeight)
-    this.innerSep = opts.innerSep
-    this.outerSep = opts.outerSep
-    this.apexAngle = options.apexAngle ?? 60
-    this.direction = options.direction ?? 'up'
-  }
-
-  /**
-   * Get the three vertices of the triangle
-   * Returns [apex, baseLeft, baseRight] relative to direction
-   */
-  get vertices(): [Point, Point, Point] {
-    const halfW = this.width / 2
-    const halfH = this.height / 2
-
-    switch (this.direction) {
-      case 'up':
-        return [
-          point(this.center.x, this.center.y - halfH),                    // apex (top)
-          point(this.center.x - halfW, this.center.y + halfH),           // base left
-          point(this.center.x + halfW, this.center.y + halfH),           // base right
-        ]
-      case 'down':
-        return [
-          point(this.center.x, this.center.y + halfH),                    // apex (bottom)
-          point(this.center.x + halfW, this.center.y - halfH),           // base right
-          point(this.center.x - halfW, this.center.y - halfH),           // base left
-        ]
-      case 'left':
-        return [
-          point(this.center.x - halfW, this.center.y),                    // apex (left)
-          point(this.center.x + halfW, this.center.y - halfH),           // base top
-          point(this.center.x + halfW, this.center.y + halfH),           // base bottom
-        ]
-      case 'right':
-        return [
-          point(this.center.x + halfW, this.center.y),                    // apex (right)
-          point(this.center.x - halfW, this.center.y + halfH),           // base bottom
-          point(this.center.x - halfW, this.center.y - halfH),           // base top
-        ]
+  protected draw(width: number, height: number): Drawing {
+    const apex = point(0, -height / 2)
+    const left = point(-width / 2, height / 2)
+    const right = point(width / 2, height / 2)
+    return {
+      outline: polygonPath([apex, right, left]),
+      text: point(0, height * (0.5 - TEXT_HEIGHT)),
+      anchors: {
+        apex,
+        'left corner': left,
+        'right corner': right,
+        'left side': middle(apex, left),
+        'right side': middle(apex, right),
+        'lower side': middle(left, right),
+      },
     }
-  }
-
-  get apex(): Point {
-    return this.vertices[0]
-  }
-
-  protected customAnchor(normalized: string): Point | null {
-    const [apex, bl, br] = this.vertices
-    const sep = this.outerSep
-
-    switch (normalized) {
-      case 'apex':
-        return apex
-      case 'north':
-      case 'n':
-        if (this.direction === 'up') return point(apex.x, apex.y - sep)
-        if (this.direction === 'down') return point((bl.x + br.x) / 2, bl.y - sep)
-        return null // left/right: base ray-casts the outline
-      case 'south':
-      case 's':
-        if (this.direction === 'down') return point(apex.x, apex.y + sep)
-        if (this.direction === 'up') return point((bl.x + br.x) / 2, bl.y + sep)
-        return null
-      case 'east':
-      case 'e':
-        if (this.direction === 'right') return point(apex.x + sep, apex.y)
-        if (this.direction === 'left') return point(bl.x + sep, (bl.y + br.y) / 2)
-        return null
-      case 'west':
-      case 'w':
-        if (this.direction === 'left') return point(apex.x - sep, apex.y)
-        if (this.direction === 'right') return point(bl.x - sep, (bl.y + br.y) / 2)
-        return null
-      case 'left corner':
-        return bl
-      case 'right corner':
-        return br
-    }
-    return null
-  }
-
-  moveTo(center: PointLike): IsoscelesTriangle {
-    return new IsoscelesTriangle({
-      center,
-      width: this.width,
-      height: this.height,
-      innerSep: this.innerSep,
-      outerSep: this.outerSep,
-      apexAngle: this.apexAngle,
-      direction: this.direction,
-    })
-  }
-
-  resize(width: number, height: number): IsoscelesTriangle {
-    return new IsoscelesTriangle({
-      center: this.center,
-      width,
-      height,
-      innerSep: this.innerSep,
-      outerSep: this.outerSep,
-      apexAngle: this.apexAngle,
-      direction: this.direction,
-    })
-  }
-
-  toString(): string {
-    return `IsoscelesTriangle(${this.center}, ${this.width}x${this.height}, ${this.direction})`
   }
 }
 
-export function isoscelesTriangle(options: IsoscelesTriangleOptions = {}): IsoscelesTriangle {
+export function isoscelesTriangle(options?: IsoscelesTriangleOptions): IsoscelesTriangle {
   return new IsoscelesTriangle(options)
 }

@@ -18,14 +18,14 @@ export function isVerticalGrowth(grow: LayoutGrowth): boolean {
  * growth, `height` for vertical growth.
  */
 export function primaryExtent(node: Node, grow: LayoutGrowth): number {
-  return isVerticalGrowth(grow) ? node.height : node.width
+  return isVerticalGrowth(grow) ? node.extent.height : node.extent.width
 }
 
 /**
  * Extent of a node along the axis perpendicular to growth.
  */
 export function perpendicularExtent(node: Node, grow: LayoutGrowth): number {
-  return isVerticalGrowth(grow) ? node.width : node.height
+  return isVerticalGrowth(grow) ? node.extent.width : node.extent.height
 }
 
 /** Primary-axis sign: +1 for down/right, -1 for up/left. */

@@ -13,6 +13,7 @@
  * implementations of the same math (closed-form L1 scaling vs.
  * ray–polygon intersection).
  */
+import { point } from '../../src/core/Point'
 import { describe, it, expect } from 'vitest'
 import {
   anchorOnRect,
@@ -173,17 +174,19 @@ describe('Ellipse.anchor delegates to anchorOnEllipse', () => {
   })
 })
 
-describe('Diamond (Polygon ray-intersection) cross-validates anchorOnDiamond', () => {
+describe('Diamond', () => {
   const center = { x: 100, y: 100 }
   const d = diamond(center, 80, 40)
 
-  it('two independent implementations agree across the spec matrix', () => {
-    for (const spec of SPECS) {
-      expectSamePoint(
-        d.anchor(spec),
-        anchorOnDiamond(center, 80, 40, spec),
-        `anchor(${JSON.stringify(spec)})`
-      )
+  it('anchorOnDiamond agrees with the crossing of its polygon', () => {
+    for (let angle = 0; angle < 360; angle += 15) {
+      expectSamePoint(anchorOnDiamond(center, 80, 40, angle), d.boundaryPoint(angle), `anchor(${angle})`)
     }
+  })
+
+  it('names the middles of its sides, whatever its proportions', () => {
+    expect(d.anchor('north east')).toEqual(point(120, 90))
+    expect(d.anchor('sw')).toEqual(point(80, 110))
+    expect(d.anchor('north')).toEqual(point(100, 80))
   })
 })

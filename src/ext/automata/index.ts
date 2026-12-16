@@ -25,6 +25,7 @@ import type { AnchorSpec } from '../../core/Anchor'
 import { Circle } from '../../geometry/Circle'
 import { CircleSplit } from '../../geometry/complex/CircleSplit'
 import type { Shape, ShapeOptions } from '../../geometry/Shape'
+import { fitCircle } from '../../geometry/figures'
 import { defineShape, type ShapeSet } from '../../geometry/ShapeKind'
 import type { NodeOptions } from '../../node/Node'
 import type { PlacementOptions, AliasOptions } from '../../picture/Container'
@@ -103,19 +104,29 @@ export class DoubleCircle implements Shape {
   }
 }
 
-const stateRadius = (o: ShapeOptions) => Math.max(o.width ?? 0, o.height ?? 0, STATE_MIN_SIZE) / 2
+const stateRadius = (o: ShapeOptions) => (Math.max(o.width ?? 0, o.height ?? 0) || STATE_MIN_SIZE) / 2
 
 /** The automata shapes — `state`, `accepting state`, `state with output`. */
 export const automataShapes = {
-  state: defineShape('state', (o: ShapeOptions) => new Circle(o.center ?? ORIGIN, stateRadius(o))),
+  state: defineShape('state', (o: ShapeOptions) => new Circle(o.center ?? ORIGIN, stateRadius(o)), {
+    fit: fitCircle(STATE_MIN_SIZE),
+  }),
   'accepting state': defineShape(
     'accepting state',
-    (o: ShapeOptions & { gap?: number }) => new DoubleCircle(o.center ?? ORIGIN, stateRadius(o), o.gap)
+    (o: ShapeOptions & { gap?: number }) => new DoubleCircle(o.center ?? ORIGIN, stateRadius(o), o.gap),
+    {
+      // The text stays inside the inner circle.
+      fit: (content, o) => {
+        const ring = o.width || o.height ? 0 : 2 * (o.gap ?? ACCEPTING_GAP)
+        const { width, height } = fitCircle(STATE_MIN_SIZE - ring)(content, o)
+        return { width: width + ring, height: height + ring }
+      },
+    }
   ),
   'state with output': defineShape(
     'state with output',
-    (o: ShapeOptions & { labels?: string[] }) =>
-      new CircleSplit({ ...o, width: Math.max(o.width ?? 0, STATE_MIN_SIZE), height: Math.max(o.height ?? 0, STATE_MIN_SIZE), parts: 2 })
+    (o: ShapeOptions) => new CircleSplit({ ...o, width: 2 * stateRadius(o) }),
+    { fit: fitCircle(STATE_MIN_SIZE) }
   ),
 } as const satisfies ShapeSet
 

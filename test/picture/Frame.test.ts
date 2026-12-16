@@ -33,7 +33,7 @@ describe('math frame', () => {
       .coordinate('P', point(-1, 0))
     expect(p.resolve('A')).toEqual(point(1, 2))
     expect(p.resolve('P')).toEqual(point(-1, 0))
-    expect(p.resolve('A.90').y).toBeCloseTo(3) // the top: 10px up, in units of 10
+    expect(p.resolve('A.90').y).toBeCloseTo(2.5) // the top: 5px up, in units of 10
     // … so it goes back in without moving.
     p.coordinate('B', p.resolve('A'))
     expect(p.point('B')).toEqual(p.point('A'))

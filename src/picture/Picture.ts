@@ -700,8 +700,7 @@ function toTextOptions(
   return out
 }
 
-// Renders a scope over any shape set; Scope<S> is invariant in S, and
-// rendering never resolves a shape name.
+// Renders a scope over any shape set: rendering never resolves a shape name.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function renderScope(renderer: PictureRenderer, scope: Scope<any>, parent: Cascade): void {
   const grouped = scope.needsGroup

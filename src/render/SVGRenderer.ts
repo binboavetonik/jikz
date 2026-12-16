@@ -892,7 +892,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
       const textTarget =
         node.rotate !== 0 && node.rotateText
           ? g.group().attr({
-              transform: `rotate(${node.rotate} ${node.center.x} ${node.center.y})`,
+              transform: `rotate(${node.rotate} ${node.textCenter.x} ${node.textCenter.y})`,
             })
           : g
 
@@ -906,19 +906,19 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
         if (isMixedLabel(node.text)) {
           const lines = labelLines(node.text, measureFont(node.textStyle), node.textWidth)
           const font = { fontSize, fontFamily, fontWeight, fontStyle }
-          this.renderRuns(lines, node.center, textTarget, font, ink, node.align)
+          this.renderRuns(lines, node.textCenter, textTarget, font, ink, node.align)
         } else {
-          this.renderLaTeX(node.text, node.center, textTarget, { fontSize }, ink)
+          this.renderLaTeX(node.text, node.textCenter, textTarget, { fontSize }, ink)
         }
       } else {
         const content = node.lines.join('\n')
-        const el = textTarget.text(content).center(node.center.x, node.center.y).font(textStyleAttrs)
+        const el = textTarget.text(content).center(node.textCenter.x, node.textCenter.y).font(textStyleAttrs)
         // TikZ `align=left/right`: anchor the lines on the block's edge.
         if (node.align !== 'center' && node.lines.length > 1) {
           const half = node.textBlock.width / 2
           el.attr({
             'text-anchor': node.align === 'left' ? 'start' : 'end',
-            x: node.align === 'left' ? node.center.x - half : node.center.x + half,
+            x: node.align === 'left' ? node.textCenter.x - half : node.textCenter.x + half,
           })
         }
         el.lines(content, textStyleAttrs['font-size'] * LINE_HEIGHT)

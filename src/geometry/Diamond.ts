@@ -1,19 +1,9 @@
-import { point } from '../core/Point'
+import { anchorOnDiamond, type AnchorSpec } from '../core/Anchor'
+import { point, type Point } from '../core/Point'
 import type { PointLike } from '../core/types'
 import { Polygon } from './Polygon'
 
-/**
- * An axis-aligned diamond (rhombus with horizontal/vertical diagonals).
- *
- * Lives on top of {@link Polygon} — the anchor/bounds/contains/toSVGPath
- * logic is inherited. The only additions are a stable `type` tag of
- * `'diamond'` and factory convenience.
- *
- * Vertices are placed at (top, right, bottom, left) of the bounding box,
- * which places the math-convention "north" anchor (angle 90° → +y) at the
- * south vertex in SVG's y-down screen space — the same as every other
- * geometry primitive in this library.
- */
+/** An axis-aligned diamond: a {@link Polygon} with a corner in the middle of each side of its box. */
 export class Diamond extends Polygon {
   override readonly type: string = 'diamond'
 
@@ -26,6 +16,26 @@ export class Diamond extends Polygon {
       point(center.x, center.y + halfH),
       point(center.x - halfW, center.y),
     ])
+  }
+
+  /** `'north east'` and the like are the middles of the sides, as in TikZ. */
+  override anchor(spec: AnchorSpec): Point {
+    return anchorOnDiamond(this.center, this.width, this.height, spec)
+  }
+
+  /** An anchor of the diamond whose sides are `sep` px further out. */
+  anchorBeyond(spec: AnchorSpec, sep: number): Point {
+    const { width: w, height: h } = this
+    const side = 2 * sep * Math.hypot(w, h)
+    return this.resize(w + side / (h || 1), h + side / (w || 1)).anchor(spec)
+  }
+
+  override moveTo(center: PointLike): Diamond {
+    return new Diamond(center, this.width, this.height)
+  }
+
+  override resize(width: number, height: number): Diamond {
+    return new Diamond(this.center, width, height)
   }
 }
 

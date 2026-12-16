@@ -16,7 +16,7 @@
  * declaration merging, and no way for two libraries to disagree about
  * what a name means.
  */
-import type { Shape, ShapeOptions } from './Shape'
+import type { Shape, ShapeOptions, Size } from './Shape'
 
 /**
  * A callable shape factory carrying its own metadata. Build one with
@@ -32,6 +32,19 @@ export interface ShapeKind<O extends ShapeOptions = ShapeOptions> {
    * this false and apply their own defaults.
    */
   readonly textAutoSize: boolean
+  /**
+   * The size this shape needs to hold a box of the given one — the text
+   * with `innerSep` round it. `options` are those the factory will get,
+   * with `width` or `height` in them only when the node was given one.
+   * Without it the shape is made the size of the box.
+   */
+  readonly fit?: (content: Size, options: O) => Size
+  /**
+   * Whether its options have a `pointer`, a place on the page. A picture
+   * takes a node's name for that as well, and reads a point in its own
+   * coordinates.
+   */
+  readonly takesPointer?: boolean
 }
 
 /** A named collection of shape kinds — what `picture({ shapes })` takes. */
@@ -71,16 +84,25 @@ type OptionsOf<F extends ShapeFactory> =
  * @param kindName name for error messages
  * @param create the factory
  * @param options `textAutoSize: false` for shapes with an intrinsic
- *   size, which must never stretch to fit text
+ *   size, which must never stretch to fit text; `fit` for shapes that
+ *   have to be larger than their text to hold it — a triangle, say:
+ *   `fit: (box) => ({ width: 2 * box.width, height: 2 * box.height })`;
+ *   `takesPointer` for callouts
  */
 export function defineShape<F extends ShapeFactory>(
   kindName: string,
   create: F,
-  options: { textAutoSize?: boolean } = {}
+  options: {
+    textAutoSize?: boolean
+    fit?: (content: Size, options: OptionsOf<F>) => Size
+    takesPointer?: boolean
+  } = {}
 ): ShapeKind<OptionsOf<F>> {
   return Object.assign(create as (o: OptionsOf<F>) => Shape, {
     kindName,
     textAutoSize: options.textAutoSize ?? true,
+    fit: options.fit,
+    takesPointer: options.takesPointer,
   }) as ShapeKind<OptionsOf<F>>
 }
 

@@ -829,8 +829,8 @@ class TreeBuilderImpl implements TreeBuilder {
     let maxY = -Infinity
 
     for (const node of nodes) {
-      const halfW = node.width / 2
-      const halfH = node.height / 2
+      const halfW = node.extent.width / 2
+      const halfH = node.extent.height / 2
       minX = Math.min(minX, node.center.x - halfW)
       minY = Math.min(minY, node.center.y - halfH)
       maxX = Math.max(maxX, node.center.x + halfW)

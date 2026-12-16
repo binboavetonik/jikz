@@ -91,7 +91,9 @@ Named endpoints work too: `pen.moveTo('P').vhTo('Q')` is
 | `\node[right=of A] (B) {B};` | `pic.node('B', { rightOf: 'A', distance: 40, text: 'B' })` — also `leftOf`, `above`, `below`, `aboveLeft`, … |
 | `minimum width=1cm` | `minWidth: 10` (px) |
 | `inner sep=4pt` / `outer sep=2pt` | `innerSep: 4` / `outerSep: 4` |
-| no size given → fits text | omit `width`/`height` — the node measures its text |
+| no size given → fits text | omit `width`/`height` — the node measures its text and grows until it fits inside the shape |
+| `star, star points=7, star point ratio=2` | `shape: 'star', shapeOptions: { points: 7, pointRatio: 2 }` — [every shape's options](../reference/shapes.md) |
+| `shape border rotate=90` | `shapeOptions: { borderRotate: -90 }`, clockwise being positive; jikz's triangle, dart and cylinder stand that way already |
 | `\usetikzlibrary{shapes.geometric}` shapes | `picture({ shapes: allShapes })` — the set you hand a picture is its shape library; `basicShapes` is the core four |
 | `rotate=45` | `rotate: 45` |
 | `text width=3cm, align=left` | `textWidth: cm(3), align: 'left'` |

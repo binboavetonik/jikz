@@ -19,8 +19,10 @@ describe('automata', () => {
     const svg = pic.toSVG({ width: 300, height: 100 })
     // the accepting ring: two circle subpaths in one path, gap px apart
     const r = pic.getNode('q1')!.width / 2 // text-sized, above the 2.5em floor
-    expect(svg).toContain(`M ${150 - r} 50 A ${r} ${r} 0 1 0`)
-    expect(svg).toContain(`M ${150 - r + ACCEPTING_GAP} 50 A ${r - ACCEPTING_GAP} ${r - ACCEPTING_GAP}`)
+    const ring = (radius: number) => [150 - radius, radius].map((v) => Number(v.toFixed(6)))
+    const [[x, y], [x2, y2]] = [ring(r), ring(r - ACCEPTING_GAP)]
+    expect(svg).toContain(`M ${x} 50 A ${y} ${y} 0 1 0`)
+    expect(svg).toContain(`M ${x2} 50 A ${y2} ${y2}`)
     expect(svg).toContain('>out<')
   })
 

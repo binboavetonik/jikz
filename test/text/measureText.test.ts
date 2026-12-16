@@ -194,10 +194,9 @@ describe('Node text auto-sizing (Stage 6)', () => {
     expect(n.height).toBe(20)
   })
 
-  it('circle nodes fit the measured text box', () => {
+  it('circle nodes go round the corners of the measured text box', () => {
     const n = node({ text: 'Hello', shape: SHAPES['circle'], innerSep: 4 })
-    // circle radius = max(w, h) / 2 — diameter spans the text box
-    const expected = Math.max(expectWidth('Hello', HELVETICA, 14) + 8, 14 * 1.25 + 8)
+    const expected = Math.hypot(expectWidth('Hello', HELVETICA, 14) + 8, 14 * 1.25 + 8)
     expect(n.width).toBeCloseTo(expected)
   })
 })

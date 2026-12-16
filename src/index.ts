@@ -140,11 +140,10 @@ export {
   plotMarkPath,
   plotMarkFilled,
   PLOT_MARK_NAMES,
-  // Vertex-driven base for custom shapes
+  // Base classes for custom shapes
+  OutlineShape,
+  boxAnchors,
   AnchoredPolygon,
-  rayEdgeIntersection,
-  pointInPolygon,
-  polygonBounds,
   // Shape kinds and sets
   PortedShape,
   intrinsicSize,
@@ -170,6 +169,10 @@ export type {
   ShapeKind,
   ShapeSet,
   ShapeOptionsOf,
+  Drawing,
+  BorderRotateOptions,
+  DiamondOptions,
+  Size,
 } from './geometry'
 
 // Node system
@@ -255,7 +258,6 @@ export {
   circleSplit,
   RectangleSplit,
   rectangleSplit,
-  DEFAULT_SHAPE_OPTIONS,
   // Node
   Node,
   node,
@@ -317,15 +319,14 @@ export type {
   IsoscelesTriangleOptions,
   CylinderOptions,
   SingleArrowOptions,
-  ArrowDirection,
   DoubleArrowOptions,
-  DoubleArrowDirection,
   CalloutOptions,
-  CalloutPointerPosition,
+  PointerOptions,
   CloudOptions,
   SignalOptions,
   SignalDirection,
   TapeOptions,
+  TapeBend,
   StarburstOptions,
   // Additional geometric shape options
   SemicircleOptions,
@@ -343,15 +344,13 @@ export type {
   MagneticTapeOptions,
   // Additional callout shape options
   EllipseCalloutOptions,
-  EllipseCalloutPointerPosition,
   CloudCalloutOptions,
   // Arrow box options
   ArrowBoxOptions,
-  ArrowBoxArrow,
+  ArrowBoxSide,
   // Multipart shape options
   CircleSplitOptions,
   RectangleSplitOptions,
-  SplitDirection,
   NodeOptions,
   Label,
   TextStyle,

@@ -43,10 +43,13 @@ describe('node({ rotate }) — geometric rotation', () => {
     expectPt(n.anchor('270deg'), 100, 60, "anchor('270deg')")
   })
 
-  it('bounds/width/height describe the rotated AABB', () => {
+  it('bounds and extent describe the rotated box, width and height the shape', () => {
     expect(n.bounds).toEqual([80, 60, 120, 140])
-    expect(n.width).toBeCloseTo(40, 6)
-    expect(n.height).toBeCloseTo(80, 6)
+    expect(n.extent.width).toBeCloseTo(40, 6)
+    expect(n.extent.height).toBeCloseTo(80, 6)
+    expect([n.width, n.height]).toEqual([80, 40])
+    const again = n.resize(n.width, n.height)
+    expect(again.bounds).toEqual(n.bounds)
   })
 
   it('hit-testing follows the rotated outline', () => {

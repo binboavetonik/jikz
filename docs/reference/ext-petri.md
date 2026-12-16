@@ -43,20 +43,10 @@ pic.node('p2', { at: point(60, 170), shape: 'place' })
 Both are TikZ's `minimum size` — a floor, not a fixed size. Either
 node still grows to fit its text, and both set `inner sep=0pt`.
 
-### Why the builder, for transitions
-
-jikz floors a node at 20 before the shape ever sees it, which is well
-above TikZ's 4mm. The builders stand that default down, so the
-library's own minimums are what apply. Through the string route a
-transition drawn as the usual thin bar comes back 20 wide unless you
-lower `minWidth` yourself:
-
-```ts
-pic.node('t', { shape: 'transition', width: 12, minWidth: 0 })   // 12 wide
-pic.node('t', { shape: 'transition', width: 12 })                // 20 wide
-```
-
-A place is unaffected either way: TikZ's 5ex is the larger of the two.
+A size you give is kept, so a transition drawn as the usual thin bar is
+`width: 4, height: 24`. Without one, a transition made by name is 20
+wide, jikz's least size for any node; the builders stand that down, so
+that TikZ's 4mm applies.
 
 ## Tokens
 

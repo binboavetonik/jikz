@@ -50,9 +50,11 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | TikZ | jikz | |
 |---|---|---|
 | `\node[shape, draw, fill] (A) at (p) {text}` | `pic.node('A', { at, shape, text, style })` — one option bag | ✅ |
-| `\usetikzlibrary{shapes.*}` (33 shapes) | `picture({ shapes: allShapes })` — every TikZ shape, plus multipart splits | ✅ |
+| `\usetikzlibrary{shapes.*}` | `picture({ shapes: allShapes })` — [33 shapes](../reference/shapes.md) with TikZ's anchors; not `diamond split`, `ellipse split`, `circle solidus` | ✅ |
+| `shape border rotate` | `shapeOptions: { borderRotate }` | ✅ |
+| `callout absolute pointer=(A.north)` | `shapeOptions: { pointer: 'A.north' }`, or `'A'` up to its border | ✅ |
 | `minimum width/height/size`, `inner sep`, `outer sep` | `minWidth`, `minHeight`, `innerSep`, `outerSep` | ✅ |
-| auto-size to text | omit `width`/`height` | ✅ |
+| auto-size to text | omit `width`/`height`: the text fits inside whatever the shape | ✅ |
 | `anchor=`, `at=` | `anchor`, `at` | ✅ |
 | `rotate=` | `rotate` | ✅ |
 | `transform shape` | a scope's `transform` moves nodes and leaves their size and angle, as TikZ; `canvas` turns and scales them with everything else; a node's own `rotate` always turns it; `rotateText: false` keeps its text level | 🟡 |
@@ -62,7 +64,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `font=`, `text=` | `textStyle: { fontSize, fontFamily, fontWeight, fill }` | ✅ |
 | `alias` | `alias: 'x'` or a list | ✅ |
 | `name prefix` | — | ❌ |
-| multipart nodes (`\nodepart`) | `rectangleSplit`, `circleSplit` shapes; one text | 🟡 |
+| multipart nodes (`\nodepart`) | the `rectangle split` and `circle split` shapes; one text | 🟡 |
 | `right=of A`, `node distance` (positioning) | `pic.node('B', { rightOf: 'A', distance: 40 })` and the seven other directions | ✅ |
 | `fit=(a)(b)` | `rectFit(points)` | 🟡 takes points, not nodes |
 

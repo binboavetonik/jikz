@@ -3,19 +3,8 @@ import type { PointLike } from '../core/types'
 import type { AnchorSpec, Anchorable } from '../core/Anchor'
 
 /**
- * Shape is the unified interface every geometric primitive implements.
- *
- * The library previously maintained two parallel hierarchies:
- *   - `geometry/Circle`, `geometry/Rectangle`, etc. (math-first)
- *   - node-layer `CircleShape`, `RectangleShape`, etc. (node-first)
- *
- * Both carried near-identical anchor/bounds/contains/toSVGPath logic.
- * Under the refactor, geometry primitives are the source of truth and
- * `Shape` is their contract. `Node` wraps any `Shape` and layers on
- * node-only concerns (text, innerSep, outerSep, name).
- *
- * Node-only fields (innerSep, outerSep) are intentionally NOT on this
- * interface — they belong on `Node`, not on every shape.
+ * What a {@link Node} needs of a shape, and what every geometric
+ * primitive provides. Text and the space round it are the node's own.
  */
 export interface Shape extends Anchorable {
   /**
@@ -26,20 +15,32 @@ export interface Shape extends Anchorable {
   readonly type: string
 
   /**
-   * Bounding-box dimensions.
+   * The size that was asked for, and what {@link resize} sets: the box
+   * around {@link center}, before {@link Rotated} turns it. Parts that
+   * stick out of a shape's body (a callout's pointer) are not counted.
    */
   readonly width: number
   readonly height: number
 
   /**
-   * Bounding box as [minX, minY, maxX, maxY].
+   * The box round all that is drawn, on the page, as [minX, minY, maxX, maxY].
    */
   readonly bounds: [number, number, number, number]
+
+  /** Where a node's text is centred, when that is not {@link center}. */
+  readonly textCenter?: Point
 
   /**
    * Anchor point by name or angle (degrees).
    */
   anchor(spec: AnchorSpec): Point
+
+  /**
+   * An anchor `sep` px off the border — TikZ's `outer sep`. Boxes and
+   * ellipses do without: the anchor of a copy that much larger on every
+   * side is the same.
+   */
+  anchorBeyond?(spec: AnchorSpec, sep: number): Point
 
   /**
    * Point on the shape boundary in the given direction from center, in degrees.
@@ -49,12 +50,12 @@ export interface Shape extends Anchorable {
   boundaryPoint(angle: number): Point
 
   /**
-   * Whether a point lies inside the shape (boundary inclusive).
+   * Whether a point lies inside the border, or on it.
    */
   contains(p: PointLike): boolean
 
   /**
-   * SVG path data describing the shape's outline, suitable for a `d` attribute.
+   * What is drawn, as SVG path data for a `d` attribute.
    */
   toSVGPath(): string
 
@@ -64,35 +65,26 @@ export interface Shape extends Anchorable {
   moveTo(center: PointLike): Shape
 
   /**
-   * Return a copy scaled so that its bounding box matches the requested
-   * width × height (around the shape's current center).
+   * Return a copy of the given {@link width} and {@link height} about the
+   * same center. A shape of fixed proportions (a circle) may come out
+   * larger in one of them.
    */
   resize(width: number, height: number): Shape
 }
 
+/** A width and a height, px. */
+export interface Size {
+  readonly width: number
+  readonly height: number
+}
+
 /**
- * Options for shape factories (geometry primitives and complex shapes).
- *
- * `innerSep` / `outerSep` are node-spacing concerns; factories may honor
- * them for back-compat, but the {@link Shape} interface itself does not
- * carry them — they live on `Node`.
+ * What every shape factory takes. A {@link Node} passes `width` and
+ * `height` as it has worked them out; a size left out is the shape's own
+ * to choose. Spacing (`innerSep`, `outerSep`) is the node's business.
  */
 export interface ShapeOptions {
   center?: PointLike
   width?: number
   height?: number
-  minWidth?: number
-  minHeight?: number
-  innerSep?: number
-  outerSep?: number
-}
-
-export const DEFAULT_SHAPE_OPTIONS: Required<ShapeOptions> = {
-  center: { x: 0, y: 0 },
-  width: 0,
-  height: 0,
-  minWidth: 20,
-  minHeight: 20,
-  innerSep: 4,
-  outerSep: 0,
 }

@@ -1,186 +1,79 @@
-import { Point, point } from '../../core/Point'
-import type { PointLike } from '../../core/types'
-import type { ShapeOptions } from '../Shape'
-import { DEFAULT_SHAPE_OPTIONS } from '../Shape'
-import { AnchoredPolygon } from '../AnchoredPolygon'
-import { degToRad } from '../../utils/math'
+import { point } from '../../core/Point'
+import { polygonPath } from '../../path/Path'
+import { OutlineShape, type Drawing } from '../OutlineShape'
+import type { ShapeOptions, Size } from '../Shape'
+import { cot } from '../figures'
 
-/**
- * Signal pointer direction
- */
+/** A side of a signal. */
 export type SignalDirection = 'east' | 'west' | 'north' | 'south' | 'nowhere'
 
-/**
- * Options specific to signal shape
- */
+/** Options of the signal. */
 export interface SignalOptions extends ShapeOptions {
-  /**
-   * Where the signal comes from (default: 'west')
-   */
-  from?: SignalDirection
-
-  /**
-   * Where the signal points to (default: 'east')
-   */
-  to?: SignalDirection
-
-  /**
-   * Angle of the pointer in degrees (default: 90)
-   */
+  /** The side or sides that point outwards. Default `'east'`. */
+  to?: SignalDirection | readonly SignalDirection[]
+  /** The side or sides with a notch pointing inwards. Default `'nowhere'`. */
+  from?: SignalDirection | readonly SignalDirection[]
+  /** Angle of the points and notches, degrees. Default 90. */
   pointerAngle?: number
 }
 
 /**
- * A ribbon/chevron signal shape that can point in cardinal directions
- *
- * Visual (from: 'west', to: 'east'):
- * ```
- *   _________
- *  /         \>
- *  \_________/>
- * ```
+ * Which ends point out (1), in (−1) or not at all (0), in the direction
+ * the signal runs: up and down when a side it names is north or south.
  */
-export class Signal extends AnchoredPolygon {
-  readonly type = 'signal' as const
-  readonly center: Point
-  readonly width: number
-  readonly height: number
-  readonly innerSep: number
-  readonly outerSep: number
-  readonly from: SignalDirection
-  readonly to: SignalDirection
-  readonly pointerAngle: number
-
-  constructor(options: SignalOptions = {}) {
-    super()
-    const opts = { ...DEFAULT_SHAPE_OPTIONS, ...options }
-    this.center = point(opts.center.x, opts.center.y)
-    this.innerSep = opts.innerSep
-    this.outerSep = opts.outerSep
-    this.from = options.from ?? 'west'
-    this.to = options.to ?? 'east'
-    this.pointerAngle = options.pointerAngle ?? 90
-
-    this.width = Math.max(opts.width, opts.minWidth)
-    this.height = Math.max(opts.height, opts.minHeight)
-  }
-
-  /**
-   * Calculate the pointer depth based on angle and height
-   */
-  private get pointerDepth(): number {
-    const halfAngle = this.pointerAngle / 2
-    const halfHeight = this.isHorizontal ? this.height / 2 : this.width / 2
-    return halfHeight / Math.tan(degToRad(halfAngle))
-  }
-
-  private get isHorizontal(): boolean {
-    return (this.from === 'west' || this.from === 'east' || this.from === 'nowhere') &&
-           (this.to === 'west' || this.to === 'east' || this.to === 'nowhere')
-  }
-
-  /**
-   * Get the vertices of the signal shape
-   */
-  get vertices(): Point[] {
-    const hw = this.width / 2
-    const hh = this.height / 2
-    const depth = this.pointerDepth
-
-    const pts: Point[] = []
-
-    if (this.isHorizontal) {
-      // Horizontal signal
-      const leftX = -hw + (this.from === 'west' ? depth : 0)
-      const rightX = hw - (this.to === 'east' ? depth : 0)
-
-      // Start from top-left, go clockwise
-      if (this.from === 'west') {
-        pts.push(point(-hw, 0)) // left point (incoming)
-        pts.push(point(leftX, -hh)) // top after point
-      } else {
-        pts.push(point(-hw, -hh)) // top-left corner
-      }
-
-      if (this.to === 'east') {
-        pts.push(point(rightX, -hh)) // top before point
-        pts.push(point(hw, 0)) // right point (outgoing)
-        pts.push(point(rightX, hh)) // bottom after point
-      } else {
-        pts.push(point(hw, -hh)) // top-right corner
-        pts.push(point(hw, hh)) // bottom-right corner
-      }
-
-      if (this.from === 'west') {
-        pts.push(point(leftX, hh)) // bottom before point
-      } else {
-        pts.push(point(-hw, hh)) // bottom-left corner
-      }
-    } else {
-      // Vertical signal
-      const topY = -hh + (this.from === 'north' ? depth : 0)
-      const bottomY = hh - (this.to === 'south' ? depth : 0)
-
-      // Start from top-left, go clockwise
-      if (this.from === 'north') {
-        pts.push(point(0, -hh)) // top point (incoming)
-        pts.push(point(hw, topY)) // right after point
-      } else {
-        pts.push(point(-hw, -hh)) // top-left
-        pts.push(point(hw, -hh)) // top-right
-      }
-
-      if (this.to === 'south') {
-        pts.push(point(hw, bottomY)) // right before point
-        pts.push(point(0, hh)) // bottom point (outgoing)
-        pts.push(point(-hw, bottomY)) // left after point
-      } else {
-        pts.push(point(hw, hh)) // bottom-right
-        pts.push(point(-hw, hh)) // bottom-left
-      }
-
-      if (this.from === 'north') {
-        pts.push(point(-hw, topY)) // left before point
-      }
-    }
-
-    return pts.map(p => p.add(this.center))
-  }
-
-  moveTo(center: PointLike): Signal {
-    return new Signal({
-      center,
-      width: this.width,
-      height: this.height,
-      innerSep: this.innerSep,
-      outerSep: this.outerSep,
-      from: this.from,
-      to: this.to,
-      pointerAngle: this.pointerAngle,
-    })
-  }
-
-  resize(width: number, height: number): Signal {
-    return new Signal({
-      center: this.center,
-      width,
-      height,
-      innerSep: this.innerSep,
-      outerSep: this.outerSep,
-      from: this.from,
-      to: this.to,
-      pointerAngle: this.pointerAngle,
-    })
-  }
-
-  toString(): string {
-    return `Signal(${this.center}, ${this.width}x${this.height}, from=${this.from}, to=${this.to})`
+function read({ to = 'east', from = 'nowhere', pointerAngle = 90 }: SignalOptions) {
+  const out = [to].flat()
+  const into = [from].flat()
+  const upright = [...out, ...into].some((d) => d === 'north' || d === 'south')
+  const end = (side: SignalDirection) => (out.includes(side) ? 1 : into.includes(side) ? -1 : 0)
+  return {
+    upright,
+    first: end(upright ? 'north' : 'west'),
+    last: end(upright ? 'south' : 'east'),
+    slope: cot(pointerAngle / 2) / 2,
   }
 }
 
-/**
- * Create a signal shape
- */
+/** The points and notches add to the length of the text. */
+export function fitSignal(content: Size, options: SignalOptions): Size {
+  const { upright, first, last, slope } = read(options)
+  const ends = (Math.abs(first) + Math.abs(last)) * slope
+  if (upright) {
+    const width = options.width || content.width
+    return { width, height: content.height + ends * width }
+  }
+  const height = options.height || content.height
+  return { width: content.width + ends * height, height }
+}
+
+/** A road sign: a rectangle whose ends may point outwards, or inwards. */
+export class Signal extends OutlineShape<SignalOptions> {
+  readonly type = 'signal' as const
+
+  protected draw(width: number, height: number): Drawing {
+    const { upright, first, last, slope } = read(this.options)
+    // Worked out lying down, `x` along it.
+    const [length, across] = upright ? [height, width] : [width, height]
+    const [x, y] = [length / 2, across / 2]
+    const ends = Math.abs(first) + Math.abs(last)
+    const deep = Math.min(slope * across, ends ? length / ends : 0)
+    const put = (along: number, over: number) => (upright ? point(over, along) : point(along, over))
+    const corner = (end: number, side: number, over: number) => put(side * (x - (end > 0 ? deep : 0)), over)
+    const middle = (end: number, side: number) => (end ? [put(side * (x - (end < 0 ? deep : 0)), 0)] : [])
+    return {
+      outline: polygonPath([
+        corner(first, -1, -y),
+        corner(last, 1, -y),
+        ...middle(last, 1),
+        corner(last, 1, y),
+        corner(first, -1, y),
+        ...middle(first, -1),
+      ]),
+      text: put(((Math.abs(first) - Math.abs(last)) * deep) / 2, 0),
+    }
+  }
+}
+
 export function signal(options?: SignalOptions): Signal {
   return new Signal(options)
 }

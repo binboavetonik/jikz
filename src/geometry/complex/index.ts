@@ -1,7 +1,4 @@
 // Complex node shapes (Star, Cloud, Callout, Cylinder, …).
-// ShapeOptions/DEFAULT_SHAPE_OPTIONS live in ../Shape; import from
-// there directly rather than through this barrel.
-
 // The 4 basic shapes have NO node-level wrappers: geometry primitives
 // (Circle, Rectangle, Ellipse, Diamond) implement the Shape interface
 // directly — use circle()/rect()/ellipse()/diamond() from '../Circle' et al.
@@ -34,13 +31,13 @@ export type { CylinderOptions } from './Cylinder'
 
 // Arrow shapes
 export { SingleArrow, singleArrow } from './SingleArrow'
-export type { SingleArrowOptions, ArrowDirection } from './SingleArrow'
+export type { SingleArrowOptions } from './SingleArrow'
 export { DoubleArrow, doubleArrow } from './DoubleArrow'
-export type { DoubleArrowOptions, DoubleArrowDirection } from './DoubleArrow'
+export type { DoubleArrowOptions } from './DoubleArrow'
 
 // Callout/Speech bubble
 export { Callout, callout } from './Callout'
-export type { CalloutOptions, CalloutPointerPosition } from './Callout'
+export type { CalloutOptions, PointerOptions } from './Callout'
 
 // Symbol shapes
 export { Cloud, cloud } from './Cloud'
@@ -48,7 +45,7 @@ export type { CloudOptions } from './Cloud'
 export { Signal, signal } from './Signal'
 export type { SignalOptions, SignalDirection } from './Signal'
 export { Tape, tape } from './Tape'
-export type { TapeOptions } from './Tape'
+export type { TapeOptions, TapeBend } from './Tape'
 export { Starburst, starburst } from './Starburst'
 export type { StarburstOptions } from './Starburst'
 
@@ -82,16 +79,16 @@ export type { MagneticTapeOptions } from './MagneticTape'
 
 // Additional callout shapes
 export { EllipseCallout, ellipseCallout } from './EllipseCallout'
-export type { EllipseCalloutOptions, EllipseCalloutPointerPosition } from './EllipseCallout'
+export type { EllipseCalloutOptions } from './EllipseCallout'
 export { CloudCallout, cloudCallout } from './CloudCallout'
 export type { CloudCalloutOptions } from './CloudCallout'
 
 // Arrow box
 export { ArrowBox, arrowBox } from './ArrowBox'
-export type { ArrowBoxOptions, ArrowBoxArrow } from './ArrowBox'
+export type { ArrowBoxOptions, ArrowBoxSide } from './ArrowBox'
 
 // Multipart shapes
 export { CircleSplit, circleSplit } from './CircleSplit'
 export type { CircleSplitOptions } from './CircleSplit'
 export { RectangleSplit, rectangleSplit } from './RectangleSplit'
-export type { RectangleSplitOptions, SplitDirection } from './RectangleSplit'
+export type { RectangleSplitOptions } from './RectangleSplit'

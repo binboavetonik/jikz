@@ -1,5 +1,5 @@
 import { JikzError } from '../core/errors'
-import { Point } from '../core/Point'
+import { Point, point } from '../core/Point'
 import type { ShapeOptions } from '../geometry/Shape'
 import type { ShapeKind, ShapeSet } from '../geometry/ShapeKind'
 import type { PointLike } from '../core/types'
@@ -10,6 +10,7 @@ import {
   Node,
   type NodeOptions,
   type ShapeSpec,
+  type ShapeOptionsFor,
 } from '../node/Node'
 import { Edge, type EdgeOptions } from '../node/Edge'
 import { Pen, type PenOptions } from './Pen'
@@ -267,8 +268,8 @@ export type PictureItem =
     }
   | { kind: 'text'; at: Point; text: string; options?: PictureTextOptions }
   | { kind: 'pen'; pen: Pen }
-  // A picture holds scopes over any shape set, and Scope<S> is
-  // invariant in S — the set only matters while nodes are being added.
+  // A picture holds scopes over any shape set; the set only matters
+  // while nodes are being added.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   | { kind: 'scope'; scope: Scope<any> }
 
@@ -433,11 +434,7 @@ export type NodeOptionsFor<S extends ShapeSet, K> = Omit<
   'name' | 'shape' | 'shapeOptions'
 > & {
   shape?: K
-  shapeOptions?: K extends keyof S
-    ? Parameters<S[K]>[0]
-    : K extends ShapeKind<infer O>
-      ? O
-      : Record<string, unknown>
+  shapeOptions?: ShapeOptionsFor<K extends keyof S ? S[K] : K>
 } & RenderOptions &
   PlacementOptions &
   AliasOptions
@@ -634,11 +631,16 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
             ? { pins: nodeOpts.pins.map((l) => (l.at === undefined ? l : { ...l, at: frame.anchor(l.at) })) }
             : {}),
         }
-    let n = new Node({
-      ...framed,
-      ...(shape ? { shape } : {}),
-      name,
-    } as NodeOptions)
+    const make = (more?: NodeOptions) =>
+      new Node({ ...framed, ...(shape ? { shape } : {}), name, ...more } as NodeOptions)
+
+    // A callout is pointed once its place is known; until then the middle
+    // of what it points at will do.
+    const { pointer, ...shapeOptions } = (nodeOpts.shapeOptions ?? {}) as { pointer?: PictureEndpoint }
+    const target =
+      pointer !== undefined && (shape as Partial<ShapeKind>)?.takesPointer ? this.resolveEndpoint(pointer) : undefined
+    const pointAt = (p: PointLike) => ({ shapeOptions: { ...shapeOptions, pointer: p } as NodeOptions['shapeOptions'] })
+    let n = make(target && pointAt('center' in target ? target.center : target))
 
     // TikZ `right=of A`: measure the node first, then put it where the
     // reference and the border-to-border gap say.
@@ -649,10 +651,16 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
         this.resolveEndpoint(ref),
         PLACEMENT_KEYS[key],
         { distance },
-        { width: n.width, height: n.height }
+        n.extent
       )
       n = n.moveTo(at)
       break
+    }
+    if (target) {
+      const at = n.center
+      const tip = 'center' in target ? target.anchor(target.center.angleTo(at)) : point(target.x, target.y)
+      // The pointer turns with the node: so that it ends up there, turn it back first.
+      n = make({ at, anchor: undefined, ...pointAt(tip.rotateAround(at, -n.rotate)) })
     }
 
     this.registry.registerNode(name, n, this.ownTransform)

@@ -1,10 +1,10 @@
 import { allShapes, picture, point, rect } from 'jikz'
 
-// The styling vocabulary applied to nodes as "UI badges": rounded
-// corners via the 'rounded rectangle' shape's cornerRadius (style
-// borderRadius works on bare rect() geometry, not path-based nodes),
-// text breathing room via innerSep, label gap via outerSep, a drop
-// shadow, and TikZ's double border — what plain options buy you.
+// The styling vocabulary applied to nodes as "UI badges": round ends
+// via the 'rounded rectangle' shape, rounded corners via the
+// roundedCorners style, text breathing room via innerSep, label gap via
+// outerSep, a drop shadow, and TikZ's double border — what plain
+// options buy you.
 
 export default function render(container: HTMLElement) {
   const pic = picture({ shapes: allShapes })
@@ -13,7 +13,6 @@ export default function render(container: HTMLElement) {
 
   pic.node('rounded', {
     at: point(180, 60), shape: 'rounded rectangle', text: 'rounded',
-    shapeOptions: { cornerRadius: 12 },
     style: { stroke: '#2563eb', fill: '#dbeafe', strokeWidth: 1.5 }
   })
 
@@ -24,10 +23,9 @@ export default function render(container: HTMLElement) {
   })
 
   pic.node('shadowed', {
-    at: point(430, 60), shape: 'rounded rectangle', text: 'shadowed',
-    shapeOptions: { cornerRadius: 8 },
+    at: point(430, 60), shape: 'rectangle', text: 'shadowed',
     style: {
-      stroke: '#7c3aed', fill: '#ede9fe', strokeWidth: 1.5,
+      stroke: '#7c3aed', fill: '#ede9fe', strokeWidth: 1.5, roundedCorners: 8,
       dropShadow: { blur: 5, offsetX: 2, offsetY: 3, color: '#7c3aed55' },
     }
   })
@@ -44,12 +42,10 @@ export default function render(container: HTMLElement) {
     style: { stroke: '#dc2626', fill: '#fee2e2', strokeWidth: 1.5 }
   })
 
-  // borderRadius is a STYLE, so it rounds bare rect() geometry — the
-  // 'rounded rectangle' SHAPE above is the node-level equivalent.
-  // Parked clear of the badge on its left, whose label is wide.
+  // The same style rounds bare geometry. Parked clear of the badge on its left, whose label is wide.
   pic.filldraw(rect(440, 120, 60, 60), {
     style: { stroke: '#0f172a', fill: '#f8fafc', strokeWidth: 1.5, roundedCorners: 14 },
-    label: { text: 'bare rect + borderRadius style', at: 'south', style: { fontSize: 9 } },
+    label: { text: 'bare rect + roundedCorners', at: 'south', style: { fontSize: 9 } },
   })
 
   pic.mount(container, { fit: true, padding: 18 })
