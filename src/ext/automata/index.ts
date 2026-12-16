@@ -35,6 +35,7 @@ import type { EdgeOptions } from '../../node/Edge'
 import type { ItemContainer } from '../../picture/Container'
 import type { TextStyle } from '../../text/Label'
 import { JikzError } from '../../core/errors'
+import { freeze } from '../../core/freeze'
 import { em, ex } from '../../core/units'
 
 const ORIGIN = { x: 0, y: 0 }
@@ -42,16 +43,16 @@ const ORIGIN = { x: 0, y: 0 }
 /** TikZ's `state` is `minimum size=2.5em`. */
 const stateSize = (fontSize?: number) => em(2.5, fontSize)
 /** The size at the default font size; a node's goes with its own. */
-export const STATE_MIN_SIZE = stateSize()
+export const STATE_MIN_SIZE: number = stateSize()
 
 /** Gap between the two rings of an accepting state (TikZ `double`). */
-export const ACCEPTING_GAP = 3
+export const ACCEPTING_GAP: number = 3
 
 /** TikZ `initial distance` / `accepting distance`, initially 3ex: here at the default font size. */
-export const INITIAL_DISTANCE = ex(3)
+export const INITIAL_DISTANCE: number = ex(3)
 
 /** TikZ `initial text`, initially "start". */
-export const INITIAL_TEXT = 'start'
+export const INITIAL_TEXT: string = 'start'
 
 /**
  * A circle drawn twice — TikZ's `double` on a state. Anchors, bounds
@@ -107,7 +108,7 @@ export class DoubleCircle implements Shape {
 const stateRadius = (o: ShapeOptions) => (Math.max(o.width ?? 0, o.height ?? 0) || STATE_MIN_SIZE) / 2
 
 /** The automata shapes — `state`, `accepting state`, `state with output`. */
-export const automataShapes = {
+export const automataShapes = /* @__PURE__ */ freeze({
   state: defineShape('state', (o: ShapeOptions) => new Circle(o.center ?? ORIGIN, stateRadius(o)), {
     fit: fitCircle(stateSize),
   }),
@@ -128,7 +129,7 @@ export const automataShapes = {
     (o: ShapeOptions) => new CircleSplit({ ...o, width: 2 * stateRadius(o) }),
     { fit: fitCircle(stateSize) }
   ),
-} as const satisfies ShapeSet
+} as const satisfies ShapeSet)
 
 /** Shape names in {@link automataShapes}. */
 export type AutomataShapeName = keyof typeof automataShapes
@@ -141,7 +142,7 @@ export interface StateOptions extends BuilderOptions {
 }
 
 /** Typed builders — each returns the options for `pic.node()`. */
-export const automata = {
+export const automata = /* @__PURE__ */ freeze({
   /** A state; `accepting` and `output` pick the double or split circle. */
   state(options: StateOptions = {}): BuiltNode {
     const { accepting, output, ...rest } = options
@@ -168,7 +169,7 @@ export const automata = {
   accepting(options: BuilderOptions = {}): BuiltNode {
     return automata.state({ ...options, accepting: true })
   },
-}
+})
 
 export type InitialWhere = 'left' | 'right' | 'above' | 'below'
 

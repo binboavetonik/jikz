@@ -99,12 +99,16 @@ export function defineShape<F extends ShapeFactory>(
     takesPointer?: boolean
   } = {}
 ): ShapeKind<FactoryOptions<F>> {
-  return Object.assign(create as (o: FactoryOptions<F>) => Shape, {
-    kindName,
-    textAutoSize: options.textAutoSize ?? true,
-    fit: options.fit,
-    takesPointer: options.takesPointer,
-  }) as ShapeKind<FactoryOptions<F>>
+  // A function of its own: the factory may be a kind already, or another's.
+  const make = (o: FactoryOptions<F>) => (create as (o: FactoryOptions<F>) => Shape)(o)
+  return Object.freeze(
+    Object.assign(make, {
+      kindName,
+      textAutoSize: options.textAutoSize ?? true,
+      fit: options.fit,
+      takesPointer: options.takesPointer,
+    })
+  ) as ShapeKind<FactoryOptions<F>>
 }
 
 /** Whether a shape spec is a kind (callable) rather than a built instance. */

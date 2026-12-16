@@ -121,6 +121,12 @@ describe('shapes through Picture', () => {
     )
   })
 
+  it('leaves the factory it is given as it is, a kind too', () => {
+    const dot = defineShape('dot', basicShapes.circle)
+    expect([dot.kindName, basicShapes.circle.kindName]).toEqual(['dot', 'circle'])
+    expect(dot({ width: 10 }).bounds).toEqual([-5, -5, 5, 5])
+  })
+
   it('later entries win when sets are merged — visibly, at one call site', () => {
     const square = defineShape('square', (o: ShapeOptions) => basicShapes.rectangle(o))
     const merged = { ...basicShapes, circle: square }

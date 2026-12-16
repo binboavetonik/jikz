@@ -6,9 +6,10 @@
  * the complex catalogue into a bundle: a module that merged them would
  * have to evaluate both.
  */
+import { freeze } from '../../core/freeze'
 import type { ShapeSet } from '../ShapeKind'
 import { basicShapes } from './basic'
 import { complexShapes } from './complex'
 
 /** Every built-in shape: the primitives plus the complex catalogue. */
-export const allShapes = { ...basicShapes, ...complexShapes } as const satisfies ShapeSet
+export const allShapes = /* @__PURE__ */ freeze({ ...basicShapes, ...complexShapes } as const satisfies ShapeSet)

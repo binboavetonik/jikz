@@ -11,7 +11,7 @@
  */
 import { JikzError } from './errors'
 
-export const PX_PER_INCH = 96
+export const PX_PER_INCH: number = 96
 export const PX_PER_CM = PX_PER_INCH / 2.54
 export const PX_PER_MM = PX_PER_CM / 10
 export const PX_PER_PT = PX_PER_INCH / 72.27

@@ -16,10 +16,10 @@ import {
   ground,
   Resistor,
   OpAmp,
-  TWO_TERMINAL_PORTS,
-  OPAMP_PORTS,
-  GROUND_PORTS,
-  CIRCUIT_PORTS,
+  type CircuitPort,
+  type GroundPort,
+  type OpAmpPort,
+  type TwoTerminalPort,
 } from '../../../src/ext/circuits'
 import { Node } from '../../../src/node/Node'
 import { picture } from '../../../src/picture/Picture'
@@ -101,20 +101,17 @@ describe('circuit.* option builders', () => {
 })
 
 describe('typed port accessors', () => {
-  it('port-name constants mirror the runtime port tables', () => {
-    expect([...resistor({ center: point(0, 0) }).portNames].sort()).toEqual(
-      [...TWO_TERMINAL_PORTS].sort()
-    )
-    expect([...opAmp({ center: point(0, 0) }).portNames].sort()).toEqual(
-      [...OPAMP_PORTS].sort()
-    )
-    expect([...ground({ center: point(0, 0) }).portNames].sort()).toEqual(
-      [...GROUND_PORTS].sort()
-    )
-    // the union covers every port name
-    expect([...CIRCUIT_PORTS].sort()).toEqual(
-      [...new Set([...TWO_TERMINAL_PORTS, ...OPAMP_PORTS, ...GROUND_PORTS])].sort()
-    )
+  it('the port-name types list the ports there are', () => {
+    // A record has to have every name of its union, and no other.
+    const twoTerminal: Record<TwoTerminalPort, true> = { in: true, out: true }
+    const amp: Record<OpAmpPort, true> = { 'in-': true, '-': true, 'in+': true, '+': true, out: true }
+    const earth: Record<GroundPort, true> = { in: true }
+    const every: Record<CircuitPort, true> = { ...twoTerminal, ...amp, ...earth }
+    const at = { center: point(0, 0) }
+    expect([...resistor(at).portNames].sort()).toEqual(Object.keys(twoTerminal).sort())
+    expect([...opAmp(at).portNames].sort()).toEqual(Object.keys(amp).sort())
+    expect([...ground(at).portNames].sort()).toEqual(Object.keys(earth).sort())
+    expect(Object.keys(every)).toHaveLength(6)
   })
 
   it('two-terminal symbols expose .in / .out as Points', () => {

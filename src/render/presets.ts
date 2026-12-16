@@ -19,10 +19,13 @@
  * @module @ozan.e/jikz/styles
  */
 
+import { freeze } from '../core/freeze'
 import { fillPatterns } from './patterns'
-import { STYLE_PRESETS } from './StyleMapper'
+import { STYLE_PRESETS, type RenderStyle } from './StyleMapper'
 
-const frozen = <T extends object>(o: T): Readonly<T> => Object.freeze(o)
+/** Typed by the fields it sets, and not by their values: those may change. */
+const frozen = <T extends Partial<RenderStyle>>(o: T) =>
+  freeze(o) as Readonly<Required<Pick<RenderStyle, keyof T & keyof RenderStyle>>>
 
 // ── Line widths ──────────────────────────────────────────────────────────────
 /** TikZ preset `ultra thin` — frozen; compose via the style array form. */
@@ -159,7 +162,7 @@ export const roundedFull = frozen(STYLE_PRESETS['rounded-full'])
 export const double = frozen(STYLE_PRESETS.double)
 
 /** All preset objects, for introspection (e.g. building galleries). */
-export const PRESET_OBJECTS = {
+export const PRESET_OBJECTS = /* @__PURE__ */ freeze({
   ultraThin, veryThin, thin, semithick, thick, veryThick, ultraThick,
   solid, dashed, dotted, dashdotted,
   denselyDashed, looselyDashed, denselyDotted, looselyDotted,
@@ -175,4 +178,4 @@ export const PRESET_OBJECTS = {
   shadow, shadowSm, shadowLg,
   rounded, roundedSm, roundedLg, roundedXl, roundedFull,
   double,
-} as const
+} as const)

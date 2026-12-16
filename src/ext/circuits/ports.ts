@@ -34,32 +34,26 @@ export function twoTerminalPorts(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Port-name vocabulary — compile-time constants mirroring the runtime
-// port tables (pinned equal by tests). Annotate your own constants with
-// these unions so typo'd ports are compile errors:
+// Port names — what `portNames` of a symbol lists, as types. Annotate
+// your own constants with them so typo'd ports are compile errors:
 //   const p: OpAmpPort = 'out'
 //   wire(pic, [`U1.${p}`])
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Port names of two-terminal symbols (resistor, capacitor, …). */
-export const TWO_TERMINAL_PORTS = ['in', 'out'] as const
-export type TwoTerminalPort = (typeof TWO_TERMINAL_PORTS)[number]
+export type TwoTerminalPort = 'in' | 'out'
 
 /** Port names of the voltage source: `-` is `in`, and `+` is `out`. */
-export const VOLTAGE_SOURCE_PORTS = ['in', 'out', '-', '+'] as const
-export type VoltageSourcePort = (typeof VOLTAGE_SOURCE_PORTS)[number]
+export type VoltageSourcePort = TwoTerminalPort | '-' | '+'
 
 /** Port names of the op-amp (`in-`/`-` are aliases, as are `in+`/`+`). */
-export const OPAMP_PORTS = ['in-', '-', 'in+', '+', 'out'] as const
-export type OpAmpPort = (typeof OPAMP_PORTS)[number]
+export type OpAmpPort = 'in-' | '-' | 'in+' | '+' | 'out'
 
 /** Port names of the ground symbol. */
-export const GROUND_PORTS = ['in'] as const
-export type GroundPort = (typeof GROUND_PORTS)[number]
+export type GroundPort = 'in'
 
 /** Every circuit port name (ground's `'in'` is the two-terminal one). */
-export const CIRCUIT_PORTS = ['in', 'out', 'in-', '-', 'in+', '+'] as const
-export type CircuitPort = (typeof CIRCUIT_PORTS)[number]
+export type CircuitPort = TwoTerminalPort | VoltageSourcePort | OpAmpPort | GroundPort
 
 /**
  * Base class for two-terminal symbols (resistor, capacitor, inductor,

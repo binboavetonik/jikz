@@ -26,6 +26,7 @@
  */
 import { Point, point, polar } from '../../core/Point'
 import type { PointLike } from '../../core/types'
+import { freeze } from '../../core/freeze'
 import { cm } from '../../core/units'
 import { Circle } from '../../geometry/Circle'
 import { fitCircle } from '../../geometry/figures'
@@ -52,20 +53,20 @@ export interface ConceptLevel {
 }
 
 /** TikZ's per-level concept styles, from the root down; what is deeper looks like the last. */
-export const CONCEPT_LEVELS: readonly ConceptLevel[] = [
+export const CONCEPT_LEVELS: readonly Readonly<ConceptLevel>[] = /* @__PURE__ */ freeze([
   { size: cm(4), distance: 0, siblingAngle: 360, textWidth: cm(3.5), fontSize: 16 },
   { size: cm(2.25), distance: cm(5), siblingAngle: 60, textWidth: cm(2), fontSize: 12 },
   { size: cm(1.75), distance: cm(2.9), siblingAngle: 60, textWidth: cm(1.5), fontSize: 11 },
   { size: cm(1.15), distance: cm(2.4), siblingAngle: 30, textWidth: cm(1), fontSize: 7 },
   { size: cm(0.9), distance: cm(1.85), siblingAngle: 30, textWidth: cm(0.7), fontSize: 7 },
-]
+])
 
 /** The `concept` shape: a circle (fill and draw take the concept colour). */
-export const conceptShapes = {
+export const conceptShapes = /* @__PURE__ */ freeze({
   concept: defineShape('concept', (o: ShapeOptions) => new Circle(o.center ?? ORIGIN, Math.max(o.width ?? 0, o.height ?? 0) / 2), {
     fit: fitCircle(),
   }),
-} as const satisfies ShapeSet
+} as const satisfies ShapeSet)
 
 export interface ConceptSpec {
   text: string

@@ -13,7 +13,7 @@ other path:
 | `@ozan.e/jikz/shapes` | `allShapes`, `complexShapes`, `star()`, `cloud()`, `callout()` and the other factories, their classes and options. `basicShapes`, `node`, `rect`, `circle`, `ellipse` and `diamond` stay |
 | `@ozan.e/jikz/layout` | `chain`, `matrix`, `tree`, `layered`, `graph`, `chainFrom`, `treeFromSpec`, `matrixFromData` and their types, which were there too |
 | `@ozan.e/jikz/decorations` | `snakePath`, `zigzagPath`, `bracePath` and the others, `decoratePath`, `registerDecoration`, `markPath`, `shapesAlongPath`, `footprints`, `textAlongPath` and their types. `pathFromSVG`, `offsetPath`, `smoothPath`, `roundCorners` and their kind stay |
-| `@ozan.e/jikz/svg` | `SVGRenderer`, `SVGBuilder`, `DefsManager`, `LayerStack`, `DEFAULT_LAYERS`, `styleToSVGAttributes`, `styleToCSSString` |
+| `@ozan.e/jikz/svg` | `SVGRenderer`, `SVGBuilder`, `DefsManager`, `LayerStack`, `styleToSVGAttributes`, `styleToCSSString` |
 | `@ozan.e/jikz/panzoom` | `attachPanZoom` and the functions on views, `zoomAtScreenPoint`, `meetFit`, … |
 
 `point` is no longer in `/automata` and `/spy` as well, nor `RenderStyle`
@@ -42,6 +42,8 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 | `pic.registerNode`, `registerCoordinate`, `lookupNode`, `lookupCoordinate`, `hasName`, `knownNames`, `shapeSet`, `resolveEvery`, `resolveStyles`, `items`, `include`, and the types `PictureItem`, `ContainerRoot` | nothing: the inside of a picture. `pic.node()`, `pic.coordinate()`, `pic.getNode()` and `pic.names` are its names |
 | the type `BuiltNode` from `/automata` and `/er` | `BuiltNode` from `@ozan.e/jikz`, what every builder returns |
 | the class `SVGElement` in the types of `SVGRenderer` | `SVGHandle`, from `/svg`: it was no browser's `SVGElement` |
+| `RESISTOR_DEFAULT_WIDTH` and the other `*_DEFAULT_*` sizes of circuits and gates; `DEFAULT_LAYERS`; `TOKEN_DISTANCE_DEFAULT`, `TOKEN_COLOR_DEFAULT`, `TOKEN_TEXT_COLOR_DEFAULT` | the sizes are in the docs: 60×20, sources 60×36, ground 24×18, op amp 60×50, gates 70×50. A token is `#000000` with `#ffffff` text, `TOKEN_DISTANCE_RATIO` × `TOKEN_SIZE` apart |
+| `TWO_TERMINAL_PORTS`, `VOLTAGE_SOURCE_PORTS`, `OPAMP_PORTS`, `GROUND_PORTS`, `CIRCUIT_PORTS` | `resistor().portNames`, and the types `TwoTerminalPort`, `OpAmpPort`, … |
 | `applyPreset`, `applyPresets`, `STYLE_PRESETS`, `getArrowTip`, `estimateLabelSize`, `placeText`, `LINE_HEIGHT`, `EPSILON`, `degToRad`, `clamp`, `lerp`, `warn`, `resolveShading`, `normalizeFading`, `parseAnchorSpec`, `DEFAULT_STYLE`, `DEFAULT_LABEL_DISTANCE`, … and their types | nothing: they were the library's own tools. `resolveStyle`, `pic.text()` and `measureText` do what drawings need of them |
 
 **Then what drawings do:**
@@ -385,6 +387,11 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 
 ### Fixed
 
+- `defineShape('dot', basicShapes.circle)` gave its name and sizing to the
+  built-in circle as well. It makes a kind of its own now.
+- Exported tables could be written to, for every picture that came after:
+  the shape sets, `fillPatterns`, `LSYSTEMS`, `lightTheme`, `styleSheets`,
+  `CONCEPT_LEVELS`, the builders. They are frozen; spread one to change it.
 - `pic.node('R', circuit.resistor())` did not compile in a function that
   takes a picture over any shape set.
 - **CommonJS had the library twice**: `require('@ozan.e/jikz')` was one

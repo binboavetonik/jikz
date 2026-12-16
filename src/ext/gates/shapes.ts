@@ -1,4 +1,5 @@
 /** The logic gates as shape sets, one per standard. */
+import { freeze } from '../../core/freeze'
 import { defineShape, type ShapeSet } from '../../geometry/ShapeKind'
 import type { SymbolStandard } from '../../geometry/PortedShape'
 import { gate, type LogicGateOptions, type UnaryGateOptions } from './gate'
@@ -34,7 +35,7 @@ const shapes = (standard: SymbolStandard) =>
  * and never stretch to fit text. {@link iecGateShapes} has the same names
  * and ports.
  */
-export const gateShapes = shapes('ansi')
+export const gateShapes = /* @__PURE__ */ freeze(shapes('ansi'))
 
 /**
  * The same gates as the boxes of IEC 60617, with the sign at the top —
@@ -42,7 +43,7 @@ export const gateShapes = shapes('ansi')
  * {@link gateShapes}, so a picture changes its standard by changing its
  * set. The middle of the box is free for a text.
  */
-export const iecGateShapes: typeof gateShapes = shapes('iec')
+export const iecGateShapes: typeof gateShapes = /* @__PURE__ */ freeze(shapes('iec'))
 
 /** Shape names in {@link gateShapes} and {@link iecGateShapes}. */
 export type GateShapeName = keyof typeof gateShapes

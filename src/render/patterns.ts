@@ -9,10 +9,11 @@
  * Kept apart from the pattern types and helpers so that a picture which
  * never fills with a pattern does not carry these twelve tiles.
  */
+import { freeze } from '../core/freeze'
 import { definePattern } from './FillPattern'
 
 /** TikZ's twelve `\usetikzlibrary{patterns}` tiles. */
-export const fillPatterns = {
+export const fillPatterns = /* @__PURE__ */ freeze({
   'horizontal lines': definePattern('horizontal lines', {
     width: 10,
     height: 10,
@@ -175,7 +176,7 @@ export const fillPatterns = {
       )
     },
   })
-} as const
+} as const)
 
 /** Name of a built-in fill pattern. */
 export type FillPatternName = keyof typeof fillPatterns

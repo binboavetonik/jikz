@@ -269,4 +269,4 @@ export function polar(angle: number, radius: number, options?: AngleOptions): Po
 /**
  * Origin point (0, 0)
  */
-export const origin = point(0, 0)
+export const origin = /* @__PURE__ */ Object.freeze(point(0, 0))

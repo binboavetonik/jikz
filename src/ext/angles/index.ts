@@ -33,10 +33,10 @@ import type { TextStyle } from '../../text/Label'
 import type { Frame } from '../../picture/Frame'
 
 /** TikZ `angle radius`, initially 5mm. */
-export const ANGLE_RADIUS = mm(5)
+export const ANGLE_RADIUS: number = mm(5)
 
 /** TikZ `angle eccentricity`, initially .6. */
-export const ANGLE_ECCENTRICITY = 0.6
+export const ANGLE_ECCENTRICITY: number = 0.6
 
 export interface AngleOptions {
   /** Arc radius, px (TikZ `angle radius`). */

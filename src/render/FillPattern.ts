@@ -58,7 +58,7 @@ export function definePattern(
   patternName: string,
   definition: PatternDefinition
 ): PatternKind {
-  return { ...definition, patternName }
+  return Object.freeze({ ...definition, patternName })
 }
 
 /**

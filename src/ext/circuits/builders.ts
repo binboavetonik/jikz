@@ -20,6 +20,7 @@
  * They carry the shape itself, so the picture's set has no say in the
  * standard: that is {@link circuit} or {@link iecCircuit}.
  */
+import { freeze } from '../../core/freeze'
 import type { BuilderOptions, BuiltNode } from '../../picture/Container'
 import type { SymbolStandard } from '../../geometry/PortedShape'
 import { circuitShapes, iecCircuitShapes, type CircuitShapeName } from './shapes'
@@ -96,10 +97,10 @@ const builders = (shapes: typeof circuitShapes) => {
  * does. Each returns the options of a node — compile-checked names
  * and variants that mix freely with the string-spec path.
  */
-export const circuit = builders(circuitShapes)
+export const circuit = /* @__PURE__ */ freeze(builders(circuitShapes))
 
 /** The type of {@link circuit} and {@link iecCircuit} — the typed builder namespace. */
 export type CircuitBuilder = typeof circuit
 
 /** {@link circuit} with the symbols of IEC 60617. */
-export const iecCircuit: CircuitBuilder = builders(iecCircuitShapes)
+export const iecCircuit: CircuitBuilder = /* @__PURE__ */ freeze(builders(iecCircuitShapes))

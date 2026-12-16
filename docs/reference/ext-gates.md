@@ -89,7 +89,7 @@ turned. Names and ports are the same, so a drawing can change from one
 to the other; `standard: 'iec'` does it for one gate. A `text` goes in
 the middle in both.
 
-Gates have intrinsic sizes and opt out of text auto-sizing, so a long label never
+Gates have an intrinsic size, 70×50px, and opt out of text auto-sizing, so a long label never
 stretches the body — set `width`/`height` to resize one.
 
 ## Wiring them up

@@ -21,6 +21,7 @@
  */
 
 import { JikzError } from '../core/errors'
+import { freeze } from '../core/freeze'
 import { Point, point } from '../core/Point'
 
 /** Class of the viewport group the controller drives. */
@@ -37,7 +38,7 @@ export interface ViewTransform {
 }
 
 /** Identity: the viewBox fit (browser letterboxing) frames the content. */
-export const IDENTITY_TRANSFORM: ViewTransform = { tx: 0, ty: 0, scale: 1 }
+export const IDENTITY_TRANSFORM: Readonly<ViewTransform> = /* @__PURE__ */ freeze({ tx: 0, ty: 0, scale: 1 })
 
 /** A viewBox rectangle in user coordinates. */
 export interface ViewBoxRect {

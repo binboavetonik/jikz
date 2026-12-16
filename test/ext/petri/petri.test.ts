@@ -15,9 +15,6 @@ import {
   TRANSITION_MIN_SIZE,
   TOKEN_SIZE,
   TOKEN_DISTANCE_RATIO,
-  TOKEN_DISTANCE_DEFAULT,
-  TOKEN_COLOR_DEFAULT,
-  TOKEN_TEXT_COLOR_DEFAULT,
   TOKEN_FONT_SIZE,
   PETRI_INNER_SEP,
   MAX_LAID_OUT_TOKENS,
@@ -41,11 +38,10 @@ describe('TikZ sizes', () => {
     expect(PLACE_MIN_SIZE).toBeCloseTo(5 * EX, 4)
     expect(TRANSITION_MIN_SIZE).toBeCloseTo(4 * MM, 4)
     expect(TOKEN_SIZE).toBeCloseTo(EX, 4)
-    expect(TOKEN_DISTANCE_DEFAULT).toBeCloseTo(1.5 * EX, 4)
+    expect(TOKEN_DISTANCE_RATIO * TOKEN_SIZE).toBeCloseTo(1.5 * EX, 4)
   })
 
   it('fills a token black and never strokes it', () => {
-    expect(TOKEN_COLOR_DEFAULT).toBe('#000000')
     expect(tokens(ORIGIN, 1)[0]!.color).toBe('#000000')
   })
 
@@ -213,9 +209,8 @@ describe('tokens', () => {
 
   it('still spaces the default size exactly as TikZ does', () => {
     expect(TOKEN_DISTANCE_RATIO).toBe(1.5)
-    expect(TOKEN_DISTANCE_DEFAULT).toBeCloseTo(TOKEN_DISTANCE_RATIO * TOKEN_SIZE, 6)
     const [a, b] = tokens(ORIGIN, 2)
-    expect(b!.center.x - a!.center.x).toBeCloseTo(TOKEN_DISTANCE_DEFAULT, 6)
+    expect(b!.center.x - a!.center.x).toBeCloseTo(TOKEN_DISTANCE_RATIO * TOKEN_SIZE, 6)
   })
 
   it('lets an explicit distance outrank the size', () => {
@@ -240,9 +235,8 @@ describe('tokens', () => {
 
   it('carries TikZ\'s white \\tiny text along with a label', () => {
     const [labelled, bare] = tokens(ORIGIN, 2, { labels: ['x'] })
-    expect(labelled!.textColor).toBe(TOKEN_TEXT_COLOR_DEFAULT)
+    expect(labelled!.textColor).toBe('#ffffff')
     expect(labelled!.fontSize).toBe(TOKEN_FONT_SIZE)
-    expect(TOKEN_TEXT_COLOR_DEFAULT).toBe('#ffffff')
     expect(TOKEN_FONT_SIZE).toBe(em(0.5))
     // An unlabelled token carries neither — there is nothing to draw.
     expect(bare!.textColor).toBeUndefined()

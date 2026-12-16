@@ -79,15 +79,15 @@ place's centre. A ring is used instead.
 |---|---|---|
 | `size` | `minimum size=1ex` on `token` | `TOKEN_SIZE` |
 | `distance` | `token distance` | `TOKEN_DISTANCE_RATIO` × `size` |
-| `color` | `fill=black` | `TOKEN_COLOR_DEFAULT` |
+| `color` | `fill=black` | `#000000` |
 | `colors` | `colored tokens` | falls back to `color` |
 | `labels` | `structured tokens` | none |
-| `textColor` | `text=white` on `token` | `TOKEN_TEXT_COLOR_DEFAULT` |
+| `textColor` | `text=white` on `token` | `#ffffff` |
 | `fontSize` | `font=\tiny` on `token` | `TOKEN_FONT_SIZE` (7) |
 
 `distance` scales with `size` rather than sitting at a fixed length,
 so tokens keep their spacing when you size them up; at the default
-size it is exactly TikZ's `1.5ex` (`TOKEN_DISTANCE_DEFAULT`). Pass
+size it is exactly TikZ's `1.5ex`. Pass
 `distance` to override. `colors` and `labels` are read per index, so a
 short list leaves the rest on the default.
 

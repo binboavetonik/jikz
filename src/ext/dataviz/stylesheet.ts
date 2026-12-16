@@ -19,6 +19,7 @@
  * the honest fix is fewer series or small multiples.
  */
 import { JikzError, warn } from '../../core/errors'
+import { freeze } from '../../core/freeze'
 import type { DashPatternName } from '../../render/StyleMapper'
 import type { PlotMark } from '../../geometry/PlotMark'
 
@@ -67,7 +68,7 @@ export type StyleSheetSpec =
  * order that keeps every adjacent pair distinguishable under the
  * common colour-vision deficiencies. Slot 1 is blue.
  */
-export const VARY_HUE: readonly string[] = [
+export const VARY_HUE: readonly string[] = /* @__PURE__ */ freeze([
   '#2a78d6', // blue
   '#eb6834', // orange
   '#1baf7a', // aqua
@@ -76,10 +77,10 @@ export const VARY_HUE: readonly string[] = [
   '#008300', // green
   '#4a3aa7', // violet
   '#e34948', // red
-]
+])
 
 /** The same eight hues stepped for a dark canvas. */
-export const VARY_HUE_DARK: readonly string[] = [
+export const VARY_HUE_DARK: readonly string[] = /* @__PURE__ */ freeze([
   '#3987e5',
   '#d95926',
   '#199e70',
@@ -88,7 +89,7 @@ export const VARY_HUE_DARK: readonly string[] = [
   '#008300',
   '#9085e9',
   '#e66767',
-]
+])
 
 /** Dash patterns a wrapped slot cycles through, in this order. */
 const WRAP_DASHES: readonly DashPatternName[] = [
@@ -102,7 +103,7 @@ const WRAP_DASHES: readonly DashPatternName[] = [
 ]
 
 /** The built-in sheets. */
-export const styleSheets: Readonly<Record<StyleSheetName, StyleSheet>> = {
+export const styleSheets: Readonly<Record<StyleSheetName, Readonly<StyleSheet>>> = /* @__PURE__ */ freeze<Record<StyleSheetName, StyleSheet>>({
   varyHue: { colors: VARY_HUE },
   varyHueDark: { colors: VARY_HUE_DARK },
   /** Saturated primaries — TikZ's `strong colors`. Not CVD-validated. */
@@ -119,7 +120,7 @@ export const styleSheets: Readonly<Record<StyleSheetName, StyleSheet>> = {
   oMark: { marks: ['circle'] },
   starMark: { marks: ['asterisk'] },
   dotMark: { marks: ['circleFilled'] },
-}
+})
 
 /** Merge a {@link StyleSheetSpec} into one sheet. */
 export function resolveStyleSheet(spec: StyleSheetSpec): StyleSheet {

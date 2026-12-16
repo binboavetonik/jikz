@@ -7,7 +7,6 @@ import {
   circuitShapes,
   iecCircuitShapes,
   type CircuitShapeName,
-  VOLTAGE_SOURCE_PORTS,
   capacitor,
   inductor,
   diode,
@@ -130,7 +129,7 @@ describe('sources', () => {
 
   it('voltage source: − is in and + is out, as ports and in the drawing', () => {
     const v = voltageSource({ center: point(100, 50) })
-    expect([...v.portNames].sort()).toEqual([...VOLTAGE_SOURCE_PORTS].sort())
+    expect([...v.portNames].sort()).toEqual(['+', '-', 'in', 'out'])
     expect(v.minus).toEqual(v.in)
     expect(v.plus).toEqual(v.out)
     const d = v.toSVGPath()

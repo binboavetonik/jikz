@@ -1,4 +1,5 @@
 /** The circuit symbols as shape sets, one per standard. */
+import { freeze } from '../../core/freeze'
 import { defineShape, type ShapeSet } from '../../geometry/ShapeKind'
 import type { SymbolStandard } from '../../geometry/PortedShape'
 import { resistor, type ResistorOptions } from './symbols/resistor'
@@ -46,7 +47,7 @@ const symbols = (standard: SymbolStandard) =>
  *
  * {@link iecCircuitShapes} has the same names and ports.
  */
-export const circuitShapes = symbols('ansi')
+export const circuitShapes = /* @__PURE__ */ freeze(symbols('ansi'))
 
 /**
  * The same symbols as IEC 60617 draws them — TikZ's `circuits.ee.IEC`.
@@ -54,7 +55,7 @@ export const circuitShapes = symbols('ansi')
  * picture changes its standard by changing its set. One symbol is drawn
  * the other way with `shapeOptions: { standard: 'ansi' }`.
  */
-export const iecCircuitShapes: typeof circuitShapes = symbols('iec')
+export const iecCircuitShapes: typeof circuitShapes = /* @__PURE__ */ freeze(symbols('iec'))
 
 /** Shape names in {@link circuitShapes} and {@link iecCircuitShapes}. */
 export type CircuitShapeName = keyof typeof circuitShapes

@@ -23,6 +23,7 @@ import { Ellipse } from '../../geometry/Ellipse'
 import type { ShapeOptions } from '../../geometry/Shape'
 import { atLeast } from '../../geometry/figures'
 import { defineShape, type ShapeSet } from '../../geometry/ShapeKind'
+import { freeze } from '../../core/freeze'
 import { em, pt } from '../../core/units'
 import { basicShapes, type DiamondOptions } from '../../geometry/shapes/basic'
 import type { BuilderOptions, BuiltNode } from '../../picture/Container'
@@ -36,14 +37,15 @@ const entitySize = (fontSize?: number) => ({ width: baselineskip(4, fontSize), h
 const smallSize = (fontSize?: number) => ({ width: baselineskip(1.5, fontSize), height: baselineskip(1.5, fontSize) })
 
 /** The least sizes at the default font size; those of a node go with its own. */
-export const { width: ENTITY_MIN_WIDTH, height: ENTITY_MIN_HEIGHT } = entitySize()
-export const RELATIONSHIP_MIN_SIZE = smallSize().width
-export const ATTRIBUTE_MIN_SIZE = smallSize().width
+export const ENTITY_MIN_WIDTH: number = entitySize().width
+export const ENTITY_MIN_HEIGHT: number = entitySize().height
+export const RELATIONSHIP_MIN_SIZE: number = smallSize().width
+export const ATTRIBUTE_MIN_SIZE: number = smallSize().width
 /** TikZ `relationship`: `inner sep=1pt`. */
-export const RELATIONSHIP_INNER_SEP = pt(1)
+export const RELATIONSHIP_INNER_SEP: number = pt(1)
 
 /** The ER shapes: `entity`, `relationship`, `attribute`. */
-export const erShapes = {
+export const erShapes = /* @__PURE__ */ freeze({
   entity: defineShape(
     'entity',
     ({ center: c = ORIGIN, width: w = ENTITY_MIN_WIDTH, height: h = ENTITY_MIN_HEIGHT }: ShapeOptions) =>
@@ -62,13 +64,13 @@ export const erShapes = {
       new Ellipse(center, width / 2, height / 2),
     { fit: atLeast(smallSize, basicShapes.ellipse.fit) }
   ),
-} as const satisfies ShapeSet
+} as const satisfies ShapeSet)
 
 /** Shape names in {@link erShapes}. */
 export type ErShapeName = keyof typeof erShapes
 
 /** Typed builders — each returns the options for `pic.node()`. */
-export const er = {
+export const er = /* @__PURE__ */ freeze({
   entity(options: BuilderOptions = {}): BuiltNode {
     return { minWidth: 0, minHeight: 0, ...options, shape: erShapes.entity }
   },
@@ -82,4 +84,4 @@ export const er = {
   keyAttribute(options: BuilderOptions = {}): BuiltNode {
     return er.attribute({ ...options, textStyle: { fontStyle: 'italic', ...options.textStyle } })
   },
-}
+})

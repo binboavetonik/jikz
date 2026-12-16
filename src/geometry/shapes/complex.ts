@@ -7,6 +7,7 @@
  * name against the factory that will receive it.
  */
 import { fitCircle } from '../figures'
+import { freeze } from '../../core/freeze'
 import { defineShape, type ShapeSet } from '../ShapeKind'
 import { basicShapes } from './basic'
 import { arrowBox } from '../complex/ArrowBox'
@@ -40,7 +41,7 @@ import { fitTape, tape } from '../complex/Tape'
 import { fitTrapezium, trapezium } from '../complex/Trapezium'
 
 /** Every non-primitive built-in shape, keyed by its TikZ-style name. */
-export const complexShapes = {
+export const complexShapes = /* @__PURE__ */ freeze({
   trapezium: defineShape('trapezium', trapezium, { fit: fitTrapezium }),
   parallelogram: defineShape('parallelogram', parallelogram, { fit: fitParallelogram }),
   'regular polygon': defineShape('regular polygon', regularPolygon, { fit: fitPolygon }),
@@ -70,4 +71,4 @@ export const complexShapes = {
   'arrow box': defineShape('arrow box', arrowBox),
   'circle split': defineShape('circle split', circleSplit, { fit: fitCircle() }),
   'rectangle split': defineShape('rectangle split', rectangleSplit),
-} as const satisfies ShapeSet
+} as const satisfies ShapeSet)

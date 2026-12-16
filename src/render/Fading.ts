@@ -1,3 +1,5 @@
+import { freeze } from '../core/freeze'
+
 /**
  * Fadings — TikZ's `path fading` / `scope fading` (`fadings` library):
  * an opacity ramp over the painted area, drawn as an SVG `<mask>` that
@@ -50,7 +52,8 @@ const NAMED: Record<FadingName, NormalizedFading> = {
   'circle with fuzzy edge': { type: 'radial', angle: 0, stops: [{ offset: 0, opacity: 1 }, { offset: 0.9, opacity: 1 }, { offset: 1, opacity: 0 }] },
 }
 
-export const FADING_NAMES = Object.keys(NAMED) as FadingName[]
+/** The names of the ready-made fadings. */
+export const FADING_NAMES = /* @__PURE__ */ freeze(Object.keys(NAMED)) as readonly FadingName[]
 
 export function normalizeFading(spec: FadingSpec): NormalizedFading {
   if (typeof spec === 'string') {

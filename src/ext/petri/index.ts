@@ -32,6 +32,7 @@
  */
 import { Point, point, polar } from '../../core/Point'
 import type { PointLike } from '../../core/types'
+import { freeze } from '../../core/freeze'
 import { em, ex, mm, pt } from '../../core/units'
 import { Circle } from '../../geometry/Circle'
 import { Rectangle } from '../../geometry/Rectangle'
@@ -46,13 +47,13 @@ const ORIGIN = { x: 0, y: 0 }
 /** TikZ's `place` is `minimum size=5ex`. */
 const placeSize = (fontSize?: number) => ex(5, fontSize)
 /** The size at the default font size; a node's goes with its own. */
-export const PLACE_MIN_SIZE = placeSize()
+export const PLACE_MIN_SIZE: number = placeSize()
 
 /** TikZ's `transition` is `minimum size=4mm`. */
-export const TRANSITION_MIN_SIZE = mm(4)
+export const TRANSITION_MIN_SIZE: number = mm(4)
 
 /** TikZ's `token` is `minimum size=1ex`: here at the default font size. */
-export const TOKEN_SIZE = ex(1)
+export const TOKEN_SIZE: number = ex(1)
 
 /**
  * TikZ's `token distance` as a multiple of the token size. TikZ writes
@@ -61,22 +62,22 @@ export const TOKEN_SIZE = ex(1)
  * ratio is what the pair actually means. Holding it as a ratio is what
  * keeps a scaled-up token clear of its neighbours.
  */
-export const TOKEN_DISTANCE_RATIO = 1.5
+export const TOKEN_DISTANCE_RATIO: number = 1.5
 
 /** TikZ's `token distance`, initially `1.5ex`. */
-export const TOKEN_DISTANCE_DEFAULT = TOKEN_DISTANCE_RATIO * TOKEN_SIZE
+const TOKEN_DISTANCE = TOKEN_DISTANCE_RATIO * TOKEN_SIZE
 
 /** TikZ's token is filled black and never stroked. */
-export const TOKEN_COLOR_DEFAULT = '#000000'
+const TOKEN_COLOR = '#000000'
 
 /** TikZ's token sets `text=white`, for a label to read on the dot. */
-export const TOKEN_TEXT_COLOR_DEFAULT = '#ffffff'
+const TOKEN_TEXT_COLOR = '#ffffff'
 
 /** TikZ's token sets `font=\tiny`, which is half the default size. */
-export const TOKEN_FONT_SIZE = em(0.5)
+export const TOKEN_FONT_SIZE: number = em(0.5)
 
 /** Both `place` and `transition` set `inner sep=0pt`. */
-export const PETRI_INNER_SEP = 0
+export const PETRI_INNER_SEP: number = 0
 
 /**
  * TikZ's token arrangements, as multiples of `token distance`, indexed
@@ -150,7 +151,7 @@ const TOKEN_LAYOUTS: readonly (readonly (readonly [number, number])[])[] = [
 ]
 
 /** How many tokens TikZ has an arrangement for. */
-export const MAX_LAID_OUT_TOKENS = TOKEN_LAYOUTS.length - 1
+export const MAX_LAID_OUT_TOKENS: number = TOKEN_LAYOUTS.length - 1
 
 /**
  * The place and transition shapes — jikz's
@@ -160,7 +161,7 @@ export const MAX_LAID_OUT_TOKENS = TOKEN_LAYOUTS.length - 1
  * What a shape set cannot carry is TikZ's `inner sep=0pt`, which is a
  * node setting; the builders add it.
  */
-export const petriShapes = {
+export const petriShapes = /* @__PURE__ */ freeze({
   place: defineShape(
     'place',
     (o: ShapeOptions) =>
@@ -176,7 +177,7 @@ export const petriShapes = {
       new Rectangle(c.x - w / 2, c.y - h / 2, w, h),
     { fit: atLeast(() => ({ width: TRANSITION_MIN_SIZE, height: TRANSITION_MIN_SIZE })) }
   ),
-} as const satisfies ShapeSet
+} as const satisfies ShapeSet)
 
 /** Shape names in {@link petriShapes}. */
 export type PetriShapeName = keyof typeof petriShapes
@@ -191,7 +192,7 @@ export type PetriShapeName = keyof typeof petriShapes
  * for any node, which is above TikZ's 4mm (15.1). A place is unaffected:
  * TikZ's 5ex is the larger of the two.
  */
-export const petri = {
+export const petri = /* @__PURE__ */ freeze({
   /** `place` — a circle at `minimum size=5ex`. */
   place(options: BuilderOptions = {}): BuiltNode {
     return {
@@ -212,7 +213,7 @@ export const petri = {
       shape: petriShapes.transition,
     }
   },
-} as const
+} as const)
 
 /** The type of {@link petri} — the typed builder namespace. */
 export type PetriBuilder = typeof petri
@@ -226,14 +227,14 @@ export type PetriBuilder = typeof petri
  * spreading one over options that already carry a tip replaces it
  * instead of leaving a stray head behind.
  */
-export const petriArcs = {
+export const petriArcs = /* @__PURE__ */ freeze({
   /** TikZ's `pre`: `<-`, `shorten <=1pt`. */
   pre: { arrowStart: 'to', arrowEnd: 'none', shortenStart: pt(1) },
   /** TikZ's `post`: `->`, `shorten >=1pt`. */
   post: { arrowStart: 'none', arrowEnd: 'to', shortenEnd: pt(1) },
   /** TikZ's `pre and post`: `<->`, shortened at both ends. */
   preAndPost: { arrowStart: 'to', arrowEnd: 'to', shortenStart: pt(1), shortenEnd: pt(1) },
-} as const satisfies Record<string, EdgeOptions>
+} as const satisfies Record<string, EdgeOptions>)
 
 /** One token on a place. */
 export interface Token {
@@ -254,18 +255,18 @@ export interface TokenOptions {
    * TikZ's `token distance` — {@link TOKEN_DISTANCE_RATIO} times
    * `size` unless given, so raising `size` alone spreads the tokens to
    * match instead of piling them into each other. At the default size
-   * that is {@link TOKEN_DISTANCE_DEFAULT}, TikZ's own `1.5ex`.
+   * that is {@link TOKEN_DISTANCE}, TikZ's own `1.5ex`.
    */
   distance?: number
   /** Token diameter — TikZ's `minimum size=1ex`. Default {@link TOKEN_SIZE}. */
   size?: number
-  /** Fill for every token. Default {@link TOKEN_COLOR_DEFAULT}. */
+  /** Fill for every token. Default {@link TOKEN_COLOR}. */
   color?: string
   /** Per-token fills — TikZ's `colored tokens`. Falls back to `color`. */
   colors?: readonly string[]
   /** Per-token labels — TikZ's `structured tokens`. */
   labels?: readonly string[]
-  /** Label fill — TikZ's `text=white`. Default {@link TOKEN_TEXT_COLOR_DEFAULT}. */
+  /** Label fill — TikZ's `text=white`. Default {@link TOKEN_TEXT_COLOR}. */
   textColor?: string
   /** Label size — TikZ's `\tiny`. Default {@link TOKEN_FONT_SIZE}. */
   fontSize?: number
@@ -333,7 +334,7 @@ export function tokens(
   options: TokenOptions = {}
 ): Token[] {
   const radius = (options.size ?? TOKEN_SIZE) / 2
-  const fallback = options.color ?? TOKEN_COLOR_DEFAULT
+  const fallback = options.color ?? TOKEN_COLOR
   return tokenPositions(center, count, options).map((at, i) => ({
     center: at,
     radius,
@@ -341,7 +342,7 @@ export function tokens(
     ...(options.labels?.[i] !== undefined
       ? {
           text: options.labels[i]!,
-          textColor: options.textColor ?? TOKEN_TEXT_COLOR_DEFAULT,
+          textColor: options.textColor ?? TOKEN_TEXT_COLOR,
           fontSize: options.fontSize ?? TOKEN_FONT_SIZE,
         }
       : {}),

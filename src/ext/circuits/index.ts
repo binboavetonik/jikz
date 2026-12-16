@@ -40,13 +40,6 @@
 export { circuitShapes, iecCircuitShapes } from './shapes'
 export type { CircuitShapeName } from './shapes'
 export { TwoTerminalSymbol, twoTerminalPorts } from './ports'
-export {
-  TWO_TERMINAL_PORTS,
-  VOLTAGE_SOURCE_PORTS,
-  OPAMP_PORTS,
-  GROUND_PORTS,
-  CIRCUIT_PORTS,
-} from './ports'
 export type {
   SymbolOptions,
   TwoTerminalPort,
@@ -59,34 +52,19 @@ export { junctionDot, wire } from './wires'
 export { circuit, iecCircuit } from './builders'
 export type { CircuitBuilder, SymbolBuilderOptions } from './builders'
 
-export {
-  Resistor,
-  resistor,
-  RESISTOR_DEFAULT_WIDTH,
-  RESISTOR_DEFAULT_HEIGHT,
-} from './symbols/resistor'
+export { Resistor, resistor } from './symbols/resistor'
 export type { ResistorOptions } from './symbols/resistor'
 
-export {
-  Capacitor,
-  capacitor,
-  CAPACITOR_DEFAULT_WIDTH,
-  CAPACITOR_DEFAULT_HEIGHT,
-} from './symbols/capacitor'
+export { Capacitor, capacitor } from './symbols/capacitor'
 export type { CapacitorOptions, CapacitorVariant } from './symbols/capacitor'
 
-export {
-  Inductor,
-  inductor,
-  INDUCTOR_DEFAULT_WIDTH,
-  INDUCTOR_DEFAULT_HEIGHT,
-} from './symbols/inductor'
+export { Inductor, inductor } from './symbols/inductor'
 export type { InductorOptions } from './symbols/inductor'
 
-export { Diode, diode, DIODE_DEFAULT_WIDTH, DIODE_DEFAULT_HEIGHT } from './symbols/diode'
+export { Diode, diode } from './symbols/diode'
 export type { DiodeOptions, DiodeVariant } from './symbols/diode'
 
-export { Switch, createSwitch, SWITCH_DEFAULT_WIDTH, SWITCH_DEFAULT_HEIGHT } from './symbols/switch'
+export { Switch, createSwitch } from './symbols/switch'
 export type { SwitchOptions, SwitchVariant } from './symbols/switch'
 
 export {
@@ -94,13 +72,11 @@ export {
   CurrentSource,
   voltageSource,
   currentSource,
-  SOURCE_DEFAULT_WIDTH,
-  SOURCE_DEFAULT_HEIGHT,
 } from './symbols/sources'
 export type { SourceOptions, SourceSymbol } from './symbols/sources'
 
-export { Ground, ground, GROUND_DEFAULT_WIDTH, GROUND_DEFAULT_HEIGHT } from './symbols/ground'
+export { Ground, ground } from './symbols/ground'
 export type { GroundOptions } from './symbols/ground'
 
-export { OpAmp, opAmp, OPAMP_DEFAULT_WIDTH, OPAMP_DEFAULT_HEIGHT } from './symbols/opamp'
+export { OpAmp, opAmp } from './symbols/opamp'
 export type { OpAmpOptions } from './symbols/opamp'

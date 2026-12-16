@@ -14,6 +14,7 @@
  * roles stepped for a dark canvas, with the dark column of the
  * categorical palette as its style sheet.
  */
+import { freeze } from '../../core/freeze'
 import type { StyleSheetSpec } from './stylesheet'
 
 /** The inks of a chart, by role. */
@@ -60,7 +61,7 @@ export interface ChartTheme {
 }
 
 /** The light theme: what dataviz drew before themes existed. */
-export const lightTheme: ChartTheme = {
+export const lightTheme: Readonly<ChartTheme> = /* @__PURE__ */ freeze<ChartTheme>({
   ink: '#0f172a',
   axis: '#94a3b8',
   grid: '#e2e8f0',
@@ -85,10 +86,10 @@ export const lightTheme: ChartTheme = {
     shadow: 'rgba(15,23,42,.12)',
   },
   styleSheet: 'varyHue',
-}
+})
 
 /** The dark theme: the same roles on a dark slate canvas. */
-export const darkTheme: ChartTheme = {
+export const darkTheme: Readonly<ChartTheme> = /* @__PURE__ */ freeze<ChartTheme>({
   ink: '#f1f5f9',
   axis: '#64748b',
   grid: '#334155',
@@ -113,7 +114,7 @@ export const darkTheme: ChartTheme = {
     shadow: 'rgba(0,0,0,.45)',
   },
   styleSheet: 'varyHueDark',
-}
+})
 
 /** A theme's overrides: any role, over `base` (default `'light'`). */
 export type ChartThemeOverrides = {

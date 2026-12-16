@@ -1,4 +1,5 @@
 import { JikzError } from '../core/errors'
+import { freeze } from '../core/freeze'
 import type { FillPatternSpec, PatternKind } from './FillPattern'
 import type { GradientSpec } from './Gradient'
 import type { DropShadowSpec } from './Shadow'
@@ -258,7 +259,7 @@ const DASHES: Readonly<Record<DashPatternName, readonly number[]>> = {
 }
 
 /** Every {@link DashPatternName}. */
-export const DASH_PATTERN_NAMES = Object.keys(DASHES) as readonly DashPatternName[]
+export const DASH_PATTERN_NAMES = /* @__PURE__ */ freeze(Object.keys(DASHES)) as readonly DashPatternName[]
 
 /**
  * A dash name as an SVG stroke-dasharray for a line of this width.

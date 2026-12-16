@@ -6,6 +6,7 @@
  * catalogue into a bundle. The `PURE` marks tell bundlers that the kinds
  * no one uses may go.
  */
+import { freeze } from '../../core/freeze'
 import { Circle } from '../Circle'
 import { Rectangle } from '../Rectangle'
 import { Ellipse } from '../Ellipse'
@@ -74,7 +75,7 @@ const diamond = /* @__PURE__ */ defineShape(
 )
 
 /** Rectangle, circle, ellipse, diamond — the TikZ core four. */
-export const basicShapes = { rectangle, circle, ellipse, diamond } as const satisfies ShapeSet
+export const basicShapes = /* @__PURE__ */ freeze({ rectangle, circle, ellipse, diamond } as const satisfies ShapeSet)
 
 /** The default shape of a node with no `shape` option. */
 export const defaultShape = rectangle

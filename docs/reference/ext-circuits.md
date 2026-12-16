@@ -34,7 +34,10 @@ shapes alongside.
 | ground | `circuit.ground()` | `in` | — |
 | op amp | `circuit.opAmp()` | `-`, `+`, `out` | — |
 
-Symbols have an **intrinsic size** and never stretch to fit text.
+Symbols have an **intrinsic size** and never stretch to fit text:
+60×20px with the leads, sources 60×36, the ground 24×18 and the op amp
+60×50. `width` and `height` change it. `portNames` of a symbol lists its
+ports, and the types `TwoTerminalPort`, `OpAmpPort` and so on name them.
 Orientation: `rotate: 90` for a branch that goes down the page,
 `rotate: -90` for one that goes up; the signs in a symbol stay upright.
 Place by a specific terminal with `anchor` —

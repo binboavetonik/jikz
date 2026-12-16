@@ -47,8 +47,6 @@ export {
   xnorGate,
   notGate,
   bufferGate,
-  GATE_DEFAULT_WIDTH,
-  GATE_DEFAULT_HEIGHT,
 } from './gate'
 export type {
   GateKind,

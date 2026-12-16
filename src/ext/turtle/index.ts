@@ -19,6 +19,7 @@
  */
 import { Point, point } from '../../core/Point'
 import type { PointLike } from '../../core/types'
+import { freeze } from '../../core/freeze'
 import { degToRad } from '../../utils/math'
 import { Path, path } from '../../path/Path'
 import { JikzError } from '../../core/errors'
@@ -206,7 +207,12 @@ export function lsystem(system: LSystem, options: LSystemOptions): { string: str
 }
 
 /** The classics, ready for {@link lsystem}. */
-export const LSYSTEMS = {
+export const LSYSTEMS: Readonly<
+  Record<
+    'kochCurve' | 'kochSnowflake' | 'sierpinskiTriangle' | 'sierpinskiArrowhead' | 'dragonCurve' | 'hilbertCurve' | 'plant',
+    Readonly<LSystem>
+  >
+> = /* @__PURE__ */ freeze({
   kochCurve: { axiom: 'F', rules: { F: 'F+F--F+F' }, angle: 60 },
   kochSnowflake: { axiom: 'F--F--F', rules: { F: 'F+F--F+F' }, angle: 60 },
   sierpinskiTriangle: { axiom: 'F-G-G', rules: { F: 'F-G+F+G-F', G: 'GG' }, angle: 120 },
@@ -214,4 +220,4 @@ export const LSYSTEMS = {
   dragonCurve: { axiom: 'F', rules: { F: 'F+G', G: 'F-G' }, angle: 90 },
   hilbertCurve: { axiom: 'A', rules: { A: '+BF-AFA-FB+', B: '-AF+BFB+FA-' }, angle: 90 },
   plant: { axiom: 'X', rules: { X: 'F+[[X]-X]-F[-FX]+X', F: 'FF' }, angle: 25 },
-} as const satisfies Record<string, LSystem>
+})

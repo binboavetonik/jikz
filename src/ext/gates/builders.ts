@@ -5,6 +5,7 @@
  * shape set; string specs (`node({ shape: 'and' })` against a picture
  * holding {@link gateShapes}) remain the data-driven route.
  */
+import { freeze } from '../../core/freeze'
 import type { BuilderOptions, BuiltNode } from '../../picture/Container'
 import { gateShapes, iecGateShapes } from './shapes'
 import type { GateKind, LogicGateOptions, UnaryGateOptions } from './gate'
@@ -64,10 +65,10 @@ const builders = (shapes: typeof gateShapes) => {
 }
 
 /** Typed node-option builders, one per gate, drawn as ANSI/IEEE does. */
-export const gates = builders(gateShapes)
+export const gates = /* @__PURE__ */ freeze(builders(gateShapes))
 
 /** The type of {@link gates} and {@link iecGates} — the typed builder namespace. */
 export type GateBuilder = typeof gates
 
 /** {@link gates} with the boxes of IEC 60617. */
-export const iecGates: GateBuilder = builders(iecGateShapes)
+export const iecGates: GateBuilder = /* @__PURE__ */ freeze(builders(iecGateShapes))

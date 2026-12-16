@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { DEFAULT_LAYERS, SVGBuilder, SVGRenderer } from '../../src/svg'
+import { SVGBuilder, SVGRenderer } from '../../src/svg'
 
 /**
  * Stage 4 migration note: this suite used to rely on a ~100-line mock of
@@ -14,16 +14,6 @@ describe('Layer Management', () => {
 
   beforeEach(() => {
     renderer = new SVGRenderer(new SVGBuilder())
-  })
-
-  describe('DEFAULT_LAYERS', () => {
-    it('contains background, main, and foreground', () => {
-      expect(DEFAULT_LAYERS).toEqual(['background', 'main', 'foreground'])
-    })
-
-    it('has 3 layers', () => {
-      expect(DEFAULT_LAYERS).toHaveLength(3)
-    })
   })
 
   describe('defineLayers', () => {

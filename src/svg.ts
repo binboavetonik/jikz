@@ -26,7 +26,6 @@ export type { Attrs, SVGChild, SVGHandle, SVGNode, ViewBoxSpec } from './render/
 // What the renderer keeps its definitions and layers in
 export { DefsManager } from './render/DefsManager'
 export { LayerStack } from './render/LayerStack'
-export { DEFAULT_LAYERS } from './render/Layer'
 export type { LayerName } from './render/Layer'
 
 // A style as attributes, or as CSS

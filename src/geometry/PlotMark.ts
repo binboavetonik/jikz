@@ -10,6 +10,7 @@
  * TikZ spellings are accepted as aliases: `*` = `asterisk`, `+` =
  * `plus`, `x`/`X` = `cross`, `o` = `circle`.
  */
+import { freeze } from '../core/freeze'
 
 export type PlotMark =
   | 'none'
@@ -46,7 +47,7 @@ export interface PlotMarkSpec {
 }
 
 /** Canonical mark names (aliases excluded), for introspection. */
-export const PLOT_MARK_NAMES: readonly PlotMark[] = [
+export const PLOT_MARK_NAMES: readonly PlotMark[] = /* @__PURE__ */ freeze([
   'asterisk',
   'plus',
   'cross',
@@ -62,7 +63,7 @@ export const PLOT_MARK_NAMES: readonly PlotMark[] = [
   'pentagonFilled',
   'oplus',
   'otimes',
-]
+])
 
 /** Marks painted with fill rather than stroke. */
 const FILLED_MARKS = new Set<PlotMark>([

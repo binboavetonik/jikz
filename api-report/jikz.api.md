@@ -308,7 +308,7 @@ interface EveryOptions
   text?: TextStyle
 const ex: (v: number, fontSize?: number) => number
 type FactoryOptions<F extends ShapeFactory> = NonNullable<Parameters<F>[0]> extends ShapeOptions ? NonNullable<Parameters<F>[0]> : ShapeOptions
-const FADING_NAMES: FadingName[]
+const FADING_NAMES: readonly FadingName[]
 type FadingName = 'west' | 'east' | 'north' | 'south' | 'fade out' | 'fade in' | 'circle with fuzzy edge'
 type FadingSpec = FadingName | { type: 'linear'; angle?: number; stops: readonly FadingStop[]; } | { type: 'radial'; stops: readonly FadingStop[]; }
 interface FadingStop
@@ -615,7 +615,7 @@ interface NodeOptions<S extends ShapeSpec = ShapeSpec>
 type NodeOptionsFor<S extends ShapeSet, K> = Omit<NodeOptions, 'name' | 'shape' | 'shapeOptions'> & { shape?: K; shapeOptions?: ShapeOptionsFor<K extends keyof S ? S[K] : K>; } & RenderOptions & PlacementOptions & AliasOptions
 function offsetPath(p: Path, distance: number): Path;
 function oppositeAnchor(spec: AnchorSpec): AnchorSpec;
-const origin: Point
+const origin: Readonly<Point>
 function orthogonalRouter(options: { first?: "horizontal" | "vertical"; } = {}): EdgeRouter;
 class OutlineShape<O extends ShapeOptions = ShapeOptions> implements Shape
   abstract readonly type: string
@@ -1027,7 +1027,7 @@ class PortedShape implements Shape
 const pt: (v: number) => number
 const PX_PER_BP: number
 const PX_PER_CM: number
-const PX_PER_INCH: 96
+const PX_PER_INCH: number
 const PX_PER_MM: number
 const PX_PER_PT: number
 interface RadialGradientSpec
@@ -1848,65 +1848,65 @@ function zigzagPath(guide: PathLike, options: DecorationOptions = {}): Path;
 59 exports
 
 ```ts
-const black: Readonly<{ readonly stroke: "#000000"; }>
-const blue: Readonly<{ readonly stroke: "#0000ff"; }>
-const dashdotdotted: Readonly<{ readonly dash: "dashdotdotted"; }>
-const dashdotted: Readonly<{ readonly dash: "dashdotted"; }>
-const dashed: Readonly<{ readonly dash: "dashed"; }>
-const denselyDashdotdotted: Readonly<{ readonly dash: "densely dashdotdotted"; }>
-const denselyDashdotted: Readonly<{ readonly dash: "densely dashdotted"; }>
-const denselyDashed: Readonly<{ readonly dash: "densely dashed"; }>
-const denselyDotted: Readonly<{ readonly dash: "densely dotted"; }>
-const dotted: Readonly<{ readonly dash: "dotted"; }>
-const double: Readonly<{ readonly doubleLine: true; }>
-const draw: Readonly<{ readonly stroke: "#000000"; readonly fill: "none"; }>
-const fillBlue: Readonly<{ readonly fill: "#0000ff"; }>
-const fillGray: Readonly<{ readonly fill: "#808080"; }>
-const fillGreen: Readonly<{ readonly fill: "#00ff00"; }>
-const fillOnly: Readonly<{ readonly stroke: "none"; }>
-const fillOrange: Readonly<{ readonly fill: "#ff8000"; }>
-const fillPurple: Readonly<{ readonly fill: "#bf0040"; }>
-const fillRed: Readonly<{ readonly fill: "#ff0000"; }>
-const fillWhite: Readonly<{ readonly fill: "#ffffff"; }>
-const gray: Readonly<{ readonly stroke: "#808080"; }>
-const green: Readonly<{ readonly stroke: "#00ff00"; }>
-const looselyDashdotdotted: Readonly<{ readonly dash: "loosely dashdotdotted"; }>
-const looselyDashdotted: Readonly<{ readonly dash: "loosely dashdotted"; }>
-const looselyDashed: Readonly<{ readonly dash: "loosely dashed"; }>
-const looselyDotted: Readonly<{ readonly dash: "loosely dotted"; }>
-const orange: Readonly<{ readonly stroke: "#ff8000"; }>
-const patternBricks: Readonly<{ fillPattern: PatternKind; }>
-const patternCheckerboard: Readonly<{ fillPattern: PatternKind; }>
-const patternCrosshatch: Readonly<{ fillPattern: PatternKind; }>
-const patternCrosshatchDots: Readonly<{ fillPattern: PatternKind; }>
-const patternDots: Readonly<{ fillPattern: PatternKind; }>
-const patternFivepointedStars: Readonly<{ fillPattern: PatternKind; }>
-const patternGrid: Readonly<{ fillPattern: PatternKind; }>
-const patternHorizontalLines: Readonly<{ fillPattern: PatternKind; }>
-const patternNorthEastLines: Readonly<{ fillPattern: PatternKind; }>
-const patternNorthWestLines: Readonly<{ fillPattern: PatternKind; }>
-const patternSixpointedStars: Readonly<{ fillPattern: PatternKind; }>
-const patternVerticalLines: Readonly<{ fillPattern: PatternKind; }>
-const PRESET_OBJECTS: { readonly ultraThin: Readonly<{ readonly strokeWidth: 0.25; }>; readonly veryThin: Readonly<{ readonly strokeWidth: 0.5; }>; readonly thin: Readonly<{ readonly strokeWidth: 1; }>; readonly semithick: Readonly<{ readonly strokeWidth: 1.5; }>; readonly thick: Readonly<{ readonly strokeWidth: 2; }>; readonly veryThick: Readonly<{ readonly strokeWidth: 3; }>; readonly ultraThick: Readonly<{ readonly strokeWidth: 4; }>; readonly solid: Readonly<{ readonly dash: "solid"; }>; readonly dashed: Readonly<{ readonly dash: "dashed"; }>; readonly dotted: Readonly<{ readonly dash: "dotted"; }>; readonly dashdotted: Readonly<{ readonly dash: "dashdotted"; }>; readonly denselyDashed: Readonly<{ readonly dash: "densely dashed"; }>; readonly looselyDashed: Readonly<{ readonly dash: "loosely dashed"; }>; readonly denselyDotted: Readonly<{ readonly dash: "densely dotted"; }>; readonly looselyDotted: Readonly<{ readonly dash: "loosely dotted"; }>; readonly dashdotdotted: Readonly<{ readonly dash: "dashdotdotted"; }>; readonly denselyDashdotted: Readonly<{ readonly dash: "densely dashdotted"; }>; readonly looselyDashdotted: Readonly<{ readonly dash: "loosely dashdotted"; }>; readonly denselyDashdotdotted: Readonly<{ readonly dash: "densely dashdotdotted"; }>; readonly looselyDashdotdotted: Readonly<{ readonly dash: "loosely dashdotdotted"; }>; readonly red: Readonly<{ readonly stroke: "#ff0000"; }>; readonly blue: Readonly<{ readonly stroke: "#0000ff"; }>; readonly green: Readonly<{ readonly stroke: "#00ff00"; }>; readonly orange: Readonly<{ readonly stroke: "#ff8000"; }>; readonly purple: Readonly<{ readonly stroke: "#bf0040"; }>; readonly black: Readonly<{ readonly stroke: "#000000"; }>; readonly gray: Readonly<{ readonly stroke: "#808080"; }>; readonly white: Readonly<{ readonly stroke: "#ffffff"; }>; readonly fillRed: Readonly<{ readonly fill: "#ff0000"; }>; readonly fillBlue: Readonly<{ readonly fill: "#0000ff"; }>; readonly fillGreen: Readonly<{ readonly fill: "#00ff00"; }>; readonly fillOrange: Readonly<{ readonly fill: "#ff8000"; }>; readonly fillPurple: Readonly<{ readonly fill: "#bf0040"; }>; readonly fillGray: Readonly<{ readonly fill: "#808080"; }>; readonly fillWhite: Readonly<{ readonly fill: "#ffffff"; }>; readonly draw: Readonly<{ readonly stroke: "#000000"; readonly fill: "none"; }>; readonly fillOnly: Readonly<{ readonly stroke: "none"; }>; readonly patternHorizontalLines: Readonly<{ fillPattern: PatternKind; }>; readonly patternVerticalLines: Readonly<{ fillPattern: PatternKind; }>; readonly patternNorthEastLines: Readonly<{ fillPattern: PatternKind; }>; readonly patternNorthWestLines: Readonly<{ fillPattern: PatternKind; }>; readonly patternGrid: Readonly<{ fillPattern: PatternKind; }>; readonly patternCrosshatch: Readonly<{ fillPattern: PatternKind; }>; readonly patternDots: Readonly<{ fillPattern: PatternKind; }>; readonly patternCrosshatchDots: Readonly<{ fillPattern: PatternKind; }>; readonly patternFivepointedStars: Readonly<{ fillPattern: PatternKind; }>; readonly patternSixpointedStars: Readonly<{ fillPattern: PatternKind; }>; readonly patternBricks: Readonly<{ fillPattern: PatternKind; }>; readonly patternCheckerboard: Readonly<{ fillPattern: PatternKind; }>; readonly shadow: Readonly<{ readonly dropShadow: { readonly offsetX: 2; readonly offsetY: 2; readonly blur: 3; readonly color: "rgba(0,0,0,0.3)"; }; }>; readonly shadowSm: Readonly<{ readonly dropShadow: { readonly offsetX: 1; readonly offsetY: 1; readonly blur: 2; readonly color: "rgba(0,0,0,0.2)"; }; }>; readonly shadowLg: Readonly<{ readonly dropShadow: { readonly offsetX: 4; readonly offsetY: 4; readonly blur: 6; readonly color: "rgba(0,0,0,0.4)"; }; }>; readonly rounded: Readonly<{ readonly roundedCorners: 4; }>; readonly roundedSm: Readonly<{ readonly roundedCorners: 2; }>; readonly roundedLg: Readonly<{ readonly roundedCorners: 8; }>; readonly roundedXl: Readonly<{ readonly roundedCorners: 12; }>; readonly roundedFull: Readonly<{ readonly roundedCorners: 9999; }>; readonly double: Readonly<{ readonly doubleLine: true; }>; }
-const purple: Readonly<{ readonly stroke: "#bf0040"; }>
-const red: Readonly<{ readonly stroke: "#ff0000"; }>
-const rounded: Readonly<{ readonly roundedCorners: 4; }>
-const roundedFull: Readonly<{ readonly roundedCorners: 9999; }>
-const roundedLg: Readonly<{ readonly roundedCorners: 8; }>
-const roundedSm: Readonly<{ readonly roundedCorners: 2; }>
-const roundedXl: Readonly<{ readonly roundedCorners: 12; }>
-const semithick: Readonly<{ readonly strokeWidth: 1.5; }>
-const shadow: Readonly<{ readonly dropShadow: { readonly offsetX: 2; readonly offsetY: 2; readonly blur: 3; readonly color: "rgba(0,0,0,0.3)"; }; }>
-const shadowLg: Readonly<{ readonly dropShadow: { readonly offsetX: 4; readonly offsetY: 4; readonly blur: 6; readonly color: "rgba(0,0,0,0.4)"; }; }>
-const shadowSm: Readonly<{ readonly dropShadow: { readonly offsetX: 1; readonly offsetY: 1; readonly blur: 2; readonly color: "rgba(0,0,0,0.2)"; }; }>
-const solid: Readonly<{ readonly dash: "solid"; }>
-const thick: Readonly<{ readonly strokeWidth: 2; }>
-const thin: Readonly<{ readonly strokeWidth: 1; }>
-const ultraThick: Readonly<{ readonly strokeWidth: 4; }>
-const ultraThin: Readonly<{ readonly strokeWidth: 0.25; }>
-const veryThick: Readonly<{ readonly strokeWidth: 3; }>
-const veryThin: Readonly<{ readonly strokeWidth: 0.5; }>
-const white: Readonly<{ readonly stroke: "#ffffff"; }>
+const black: Readonly<Required<Pick<RenderStyle, "stroke">>>
+const blue: Readonly<Required<Pick<RenderStyle, "stroke">>>
+const dashdotdotted: Readonly<Required<Pick<RenderStyle, "dash">>>
+const dashdotted: Readonly<Required<Pick<RenderStyle, "dash">>>
+const dashed: Readonly<Required<Pick<RenderStyle, "dash">>>
+const denselyDashdotdotted: Readonly<Required<Pick<RenderStyle, "dash">>>
+const denselyDashdotted: Readonly<Required<Pick<RenderStyle, "dash">>>
+const denselyDashed: Readonly<Required<Pick<RenderStyle, "dash">>>
+const denselyDotted: Readonly<Required<Pick<RenderStyle, "dash">>>
+const dotted: Readonly<Required<Pick<RenderStyle, "dash">>>
+const double: Readonly<Required<Pick<RenderStyle, "doubleLine">>>
+const draw: Readonly<Required<Pick<RenderStyle, "stroke" | "fill">>>
+const fillBlue: Readonly<Required<Pick<RenderStyle, "fill">>>
+const fillGray: Readonly<Required<Pick<RenderStyle, "fill">>>
+const fillGreen: Readonly<Required<Pick<RenderStyle, "fill">>>
+const fillOnly: Readonly<Required<Pick<RenderStyle, "stroke">>>
+const fillOrange: Readonly<Required<Pick<RenderStyle, "fill">>>
+const fillPurple: Readonly<Required<Pick<RenderStyle, "fill">>>
+const fillRed: Readonly<Required<Pick<RenderStyle, "fill">>>
+const fillWhite: Readonly<Required<Pick<RenderStyle, "fill">>>
+const gray: Readonly<Required<Pick<RenderStyle, "stroke">>>
+const green: Readonly<Required<Pick<RenderStyle, "stroke">>>
+const looselyDashdotdotted: Readonly<Required<Pick<RenderStyle, "dash">>>
+const looselyDashdotted: Readonly<Required<Pick<RenderStyle, "dash">>>
+const looselyDashed: Readonly<Required<Pick<RenderStyle, "dash">>>
+const looselyDotted: Readonly<Required<Pick<RenderStyle, "dash">>>
+const orange: Readonly<Required<Pick<RenderStyle, "stroke">>>
+const patternBricks: Readonly<Required<Pick<RenderStyle, "fillPattern">>>
+const patternCheckerboard: Readonly<Required<Pick<RenderStyle, "fillPattern">>>
+const patternCrosshatch: Readonly<Required<Pick<RenderStyle, "fillPattern">>>
+const patternCrosshatchDots: Readonly<Required<Pick<RenderStyle, "fillPattern">>>
+const patternDots: Readonly<Required<Pick<RenderStyle, "fillPattern">>>
+const patternFivepointedStars: Readonly<Required<Pick<RenderStyle, "fillPattern">>>
+const patternGrid: Readonly<Required<Pick<RenderStyle, "fillPattern">>>
+const patternHorizontalLines: Readonly<Required<Pick<RenderStyle, "fillPattern">>>
+const patternNorthEastLines: Readonly<Required<Pick<RenderStyle, "fillPattern">>>
+const patternNorthWestLines: Readonly<Required<Pick<RenderStyle, "fillPattern">>>
+const patternSixpointedStars: Readonly<Required<Pick<RenderStyle, "fillPattern">>>
+const patternVerticalLines: Readonly<Required<Pick<RenderStyle, "fillPattern">>>
+const PRESET_OBJECTS: { readonly ultraThin: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>; readonly veryThin: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>; readonly thin: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>; readonly semithick: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>; readonly thick: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>; readonly veryThick: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>; readonly ultraThick: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>; readonly solid: Readonly<Required<Pick<RenderStyle, "dash">>>; readonly dashed: Readonly<Required<Pick<RenderStyle, "dash">>>; readonly dotted: Readonly<Required<Pick<RenderStyle, "dash">>>; readonly dashdotted: Readonly<Required<Pick<RenderStyle, "dash">>>; readonly denselyDashed: Readonly<Required<Pick<RenderStyle, "dash">>>; readonly looselyDashed: Readonly<Required<Pick<RenderStyle, "dash">>>; readonly denselyDotted: Readonly<Required<Pick<RenderStyle, "dash">>>; readonly looselyDotted: Readonly<Required<Pick<RenderStyle, "dash">>>; readonly dashdotdotted: Readonly<Required<Pick<RenderStyle, "dash">>>; readonly denselyDashdotted: Readonly<Required<Pick<RenderStyle, "dash">>>; readonly looselyDashdotted: Readonly<Required<Pick<RenderStyle, "dash">>>; readonly denselyDashdotdotted: Readonly<Required<Pick<RenderStyle, "dash">>>; readonly looselyDashdotdotted: Readonly<Required<Pick<RenderStyle, "dash">>>; readonly red: Readonly<Required<Pick<RenderStyle, "stroke">>>; readonly blue: Readonly<Required<Pick<RenderStyle, "stroke">>>; readonly green: Readonly<Required<Pick<RenderStyle, "stroke">>>; readonly orange: Readonly<Required<Pick<RenderStyle, "stroke">>>; readonly purple: Readonly<Required<Pick<RenderStyle, "stroke">>>; readonly black: Readonly<Required<Pick<RenderStyle, "stroke">>>; readonly gray: Readonly<Required<Pick<RenderStyle, "stroke">>>; readonly white: Readonly<Required<Pick<RenderStyle, "stroke">>>; readonly fillRed: Readonly<Required<Pick<RenderStyle, "fill">>>; readonly fillBlue: Readonly<Required<Pick<RenderStyle, "fill">>>; readonly fillGreen: Readonly<Required<Pick<RenderStyle, "fill">>>; readonly fillOrange: Readonly<Required<Pick<RenderStyle, "fill">>>; readonly fillPurple: Readonly<Required<Pick<RenderStyle, "fill">>>; readonly fillGray: Readonly<Required<Pick<RenderStyle, "fill">>>; readonly fillWhite: Readonly<Required<Pick<RenderStyle, "fill">>>; readonly draw: Readonly<Required<Pick<RenderStyle, "stroke" | "fill">>>; readonly fillOnly: Readonly<Required<Pick<RenderStyle, "stroke">>>; readonly patternHorizontalLines: Readonly<Required<Pick<RenderStyle, "fillPattern">>>; readonly patternVerticalLines: Readonly<Required<Pick<RenderStyle, "fillPattern">>>; readonly patternNorthEastLines: Readonly<Required<Pick<RenderStyle, "fillPattern">>>; readonly patternNorthWestLines: Readonly<Required<Pick<RenderStyle, "fillPattern">>>; readonly patternGrid: Readonly<Required<Pick<RenderStyle, "fillPattern">>>; readonly patternCrosshatch: Readonly<Required<Pick<RenderStyle, "fillPattern">>>; readonly patternDots: Readonly<Required<Pick<RenderStyle, "fillPattern">>>; readonly patternCrosshatchDots: Readonly<Required<Pick<RenderStyle, "fillPattern">>>; readonly patternFivepointedStars: Readonly<Required<Pick<RenderStyle, "fillPattern">>>; readonly patternSixpointedStars: Readonly<Required<Pick<RenderStyle, "fillPattern">>>; readonly patternBricks: Readonly<Required<Pick<RenderStyle, "fillPattern">>>; readonly patternCheckerboard: Readonly<Required<Pick<RenderStyle, "fillPattern">>>; readonly shadow: Readonly<Required<Pick<RenderStyle, "dropShadow">>>; readonly shadowSm: Readonly<Required<Pick<RenderStyle, "dropShadow">>>; readonly shadowLg: Readonly<Required<Pick<RenderStyle, "dropShadow">>>; readonly rounded: Readonly<Required<Pick<RenderStyle, "roundedCorners">>>; readonly roundedSm: Readonly<Required<Pick<RenderStyle, "roundedCorners">>>; readonly roundedLg: Readonly<Required<Pick<RenderStyle, "roundedCorners">>>; readonly roundedXl: Readonly<Required<Pick<RenderStyle, "roundedCorners">>>; readonly roundedFull: Readonly<Required<Pick<RenderStyle, "roundedCorners">>>; readonly double: Readonly<Required<Pick<RenderStyle, "doubleLine">>>; }
+const purple: Readonly<Required<Pick<RenderStyle, "stroke">>>
+const red: Readonly<Required<Pick<RenderStyle, "stroke">>>
+const rounded: Readonly<Required<Pick<RenderStyle, "roundedCorners">>>
+const roundedFull: Readonly<Required<Pick<RenderStyle, "roundedCorners">>>
+const roundedLg: Readonly<Required<Pick<RenderStyle, "roundedCorners">>>
+const roundedSm: Readonly<Required<Pick<RenderStyle, "roundedCorners">>>
+const roundedXl: Readonly<Required<Pick<RenderStyle, "roundedCorners">>>
+const semithick: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>
+const shadow: Readonly<Required<Pick<RenderStyle, "dropShadow">>>
+const shadowLg: Readonly<Required<Pick<RenderStyle, "dropShadow">>>
+const shadowSm: Readonly<Required<Pick<RenderStyle, "dropShadow">>>
+const solid: Readonly<Required<Pick<RenderStyle, "dash">>>
+const thick: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>
+const thin: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>
+const ultraThick: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>
+const ultraThin: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>
+const veryThick: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>
+const veryThin: Readonly<Required<Pick<RenderStyle, "strokeWidth">>>
+const white: Readonly<Required<Pick<RenderStyle, "stroke">>>
 ```
 
 ## @ozan.e/jikz/panzoom
@@ -1916,7 +1916,7 @@ const white: Readonly<{ readonly stroke: "#ffffff"; }>
 ```ts
 function attachPanZoom(svg: SVGElement, viewBox: ViewBoxRect, options: PanZoomOptions = {}): PanZoomController;
 function clampScale(s: number, minScale: number, maxScale: number): number;
-const IDENTITY_TRANSFORM: ViewTransform
+const IDENTITY_TRANSFORM: Readonly<ViewTransform>
 function meetFit(container: ViewportSize, viewBox: ViewBoxRect): { scale: number; offsetX: number; offsetY: number; } | null;
 function panByScreenDelta(container: ViewportSize, viewBox: ViewBoxRect, t: ViewTransform, dx: number, dy: number): ViewTransform;
 const PANZOOM_VIEWPORT_CLASS: "jikz-viewport"
@@ -1957,11 +1957,10 @@ function zoomAtScreenPoint(container: ViewportSize, viewBox: ViewBoxRect, t: Vie
 
 ## @ozan.e/jikz/svg
 
-17 exports
+16 exports
 
 ```ts
 type Attrs = Record<string, unknown>
-const DEFAULT_LAYERS: string[]
 class DefsManager
   constructor(private readonly root: SVGBuilder, private readonly prefix = "")
   define(kind: string, tag: string, attrs: Attrs, fill?: (def: SVGBuilder) => void): string
@@ -2118,7 +2117,7 @@ interface ViewBoxSpec
 
 ## @ozan.e/jikz/circuits
 
-68 exports
+47 exports
 
 ```ts
 function capacitor(options: CapacitorOptions = {}): Capacitor;
@@ -2128,15 +2127,12 @@ class Capacitor extends TwoTerminalSymbol
   constructor(center: PointLike, width: number, height: number, variant: CapacitorVariant = "normal", readonly standard: SymbolStandard = "ansi")
   toSVGPath(turned?: number): string
   protected recreate(center: PointLike, width: number, height: number): Capacitor
-const CAPACITOR_DEFAULT_HEIGHT: 20
-const CAPACITOR_DEFAULT_WIDTH: 60
 interface CapacitorOptions extends SymbolOptions
   variant?: CapacitorVariant
 type CapacitorVariant = 'normal' | 'polarized'
 const circuit: { readonly resistor: (options?: SymbolBuilderOptions) => BuiltNode; readonly capacitor: (options?: SymbolBuilderOptions & { variant?: CapacitorVariant; }) => BuiltNode; readonly inductor: (options?: BuilderOptions) => BuiltNode; readonly diode: (options?: SymbolBuilderOptions & { variant?: DiodeVariant; }) => BuiltNode; readonly switch: (options?: SymbolBuilderOptions & { variant?: SwitchVariant; }) => BuiltNode; readonly voltageSource: (options?: SymbolBuilderOptions) => BuiltNode; readonly currentSource: (options?: SymbolBuilderOptions) => BuiltNode; readonly ground: (options?: BuilderOptions) => BuiltNode; readonly opAmp: (options?: SymbolBuilderOptions) => BuiltNode; }
-const CIRCUIT_PORTS: readonly ["in", "out", "in-", "-", "in+", "+"]
 type CircuitBuilder = typeof circuit
-type CircuitPort = (typeof CIRCUIT_PORTS)[number]
+type CircuitPort = TwoTerminalPort | VoltageSourcePort | OpAmpPort | GroundPort
 type CircuitShapeName = keyof typeof circuitShapes
 const circuitShapes: { readonly resistor: ShapeKind<SymbolOptions>; readonly capacitor: ShapeKind<CapacitorOptions>; readonly inductor: ShapeKind<ShapeOptions>; readonly diode: ShapeKind<DiodeOptions>; readonly switch: ShapeKind<SwitchOptions>; readonly 'voltage source': ShapeKind<SymbolOptions>; readonly 'current source': ShapeKind<SymbolOptions>; readonly ground: ShapeKind<ShapeOptions>; readonly 'op amp': ShapeKind<SymbolOptions>; }
 function createSwitch(options: SwitchOptions = {}): Switch;
@@ -2152,8 +2148,6 @@ class Diode extends TwoTerminalSymbol
   constructor(center: PointLike, width: number, height: number, variant: DiodeVariant = "standard", readonly standard: SymbolStandard = "ansi")
   toSVGPath(): string
   protected recreate(center: PointLike, width: number, height: number): Diode
-const DIODE_DEFAULT_HEIGHT: 20
-const DIODE_DEFAULT_WIDTH: 60
 interface DiodeOptions extends SymbolOptions
   variant?: DiodeVariant
 type DiodeVariant = 'standard' | 'zener' | 'led'
@@ -2164,11 +2158,8 @@ class Ground extends PortedShape
   get in(): Point
   toSVGPath(): string
   protected recreate(center: PointLike, width: number, height: number): Ground
-const GROUND_DEFAULT_HEIGHT: 18
-const GROUND_DEFAULT_WIDTH: 24
-const GROUND_PORTS: readonly ["in"]
 type GroundOptions = ShapeOptions
-type GroundPort = (typeof GROUND_PORTS)[number]
+type GroundPort = 'in'
 const iecCircuit: { readonly resistor: (options?: SymbolBuilderOptions) => BuiltNode; readonly capacitor: (options?: SymbolBuilderOptions & { variant?: CapacitorVariant; }) => BuiltNode; readonly inductor: (options?: BuilderOptions) => BuiltNode; readonly diode: (options?: SymbolBuilderOptions & { variant?: DiodeVariant; }) => BuiltNode; readonly switch: (options?: SymbolBuilderOptions & { variant?: SwitchVariant; }) => BuiltNode; readonly voltageSource: (options?: SymbolBuilderOptions) => BuiltNode; readonly currentSource: (options?: SymbolBuilderOptions) => BuiltNode; readonly ground: (options?: BuilderOptions) => BuiltNode; readonly opAmp: (options?: SymbolBuilderOptions) => BuiltNode; }
 const iecCircuitShapes: { readonly resistor: ShapeKind<SymbolOptions>; readonly capacitor: ShapeKind<CapacitorOptions>; readonly inductor: ShapeKind<ShapeOptions>; readonly diode: ShapeKind<DiodeOptions>; readonly switch: ShapeKind<SwitchOptions>; readonly 'voltage source': ShapeKind<SymbolOptions>; readonly 'current source': ShapeKind<SymbolOptions>; readonly ground: ShapeKind<ShapeOptions>; readonly 'op amp': ShapeKind<SymbolOptions>; }
 function inductor(options: InductorOptions = {}): Inductor;
@@ -2176,8 +2167,6 @@ class Inductor extends TwoTerminalSymbol
   readonly type = 'inductor' as const
   toSVGPath(): string
   protected recreate(center: PointLike, width: number, height: number): Inductor
-const INDUCTOR_DEFAULT_HEIGHT: 20
-const INDUCTOR_DEFAULT_WIDTH: 60
 type InductorOptions = ShapeOptions
 function junctionDot(center: PointLike, radius = 2): Circle;
 function opAmp(options: OpAmpOptions = {}): OpAmp;
@@ -2190,22 +2179,15 @@ class OpAmp extends PortedShape
   get out(): Point
   toSVGPath(turned?: number): string
   protected recreate(center: PointLike, width: number, height: number): OpAmp
-const OPAMP_DEFAULT_HEIGHT: 50
-const OPAMP_DEFAULT_WIDTH: 60
-const OPAMP_PORTS: readonly ["in-", "-", "in+", "+", "out"]
 type OpAmpOptions = SymbolOptions
-type OpAmpPort = (typeof OPAMP_PORTS)[number]
+type OpAmpPort = 'in-' | '-' | 'in+' | '+' | 'out'
 function resistor(options: ResistorOptions = {}): Resistor;
 class Resistor extends TwoTerminalSymbol
   readonly type = 'resistor' as const
   constructor(center: PointLike, width: number, height: number, readonly standard: SymbolStandard = "ansi")
   toSVGPath(): string
   protected recreate(center: PointLike, width: number, height: number): Resistor
-const RESISTOR_DEFAULT_HEIGHT: 20
-const RESISTOR_DEFAULT_WIDTH: 60
 type ResistorOptions = SymbolOptions
-const SOURCE_DEFAULT_HEIGHT: 36
-const SOURCE_DEFAULT_WIDTH: 60
 type SourceOptions = SymbolOptions
 class SourceSymbol extends TwoTerminalSymbol
   constructor(center: PointLike, width: number, height: number, readonly standard: SymbolStandard = "ansi")
@@ -2217,8 +2199,6 @@ class Switch extends TwoTerminalSymbol
   constructor(center: PointLike, width: number, height: number, variant: SwitchVariant = "open", readonly standard: SymbolStandard = "ansi")
   toSVGPath(): string
   protected recreate(center: PointLike, width: number, height: number): Switch
-const SWITCH_DEFAULT_HEIGHT: 20
-const SWITCH_DEFAULT_WIDTH: 60
 interface SwitchOptions extends SymbolOptions
   variant?: SwitchVariant
 type SwitchVariant = 'open' | 'closed'
@@ -2226,14 +2206,12 @@ interface SymbolBuilderOptions extends BuilderOptions
   standard?: SymbolStandard
 interface SymbolOptions extends ShapeOptions
   standard?: SymbolStandard
-const TWO_TERMINAL_PORTS: readonly ["in", "out"]
-type TwoTerminalPort = (typeof TWO_TERMINAL_PORTS)[number]
+type TwoTerminalPort = 'in' | 'out'
 function twoTerminalPorts(center: PointLike, width: number): Record<string, Point>;
 class TwoTerminalSymbol extends PortedShape
   protected portTable(): Record<string, Point>
   get in(): Point
   get out(): Point
-const VOLTAGE_SOURCE_PORTS: readonly ["in", "out", "-", "+"]
 function voltageSource(options: SourceOptions = {}): VoltageSource;
 class VoltageSource extends SourceSymbol
   readonly type = 'voltage source' as const
@@ -2242,13 +2220,13 @@ class VoltageSource extends SourceSymbol
   get plus(): Point
   protected inside(cx: number, cy: number, r: number, turned?: number): string
   protected recreate(center: PointLike, width: number, height: number): VoltageSource
-type VoltageSourcePort = (typeof VOLTAGE_SOURCE_PORTS)[number]
+type VoltageSourcePort = TwoTerminalPort | '-' | '+'
 function wire<S extends ShapeSet>(pic: Picture<S>, points: readonly PictureEndpoint[], options: EdgeOptions = {}): Picture<S>;
 ```
 
 ## @ozan.e/jikz/gates
 
-31 exports
+29 exports
 
 ```ts
 function andGate(options: LogicGateOptions = {}): NaryGate;
@@ -2256,8 +2234,6 @@ function bufferGate(options: UnaryGateOptions = {}): UnaryGate;
 function gate(type: UnaryGateKind, options?: UnaryGateOptions): UnaryGate;
 function gate(type: NaryGateKind, options?: LogicGateOptions): NaryGate;
 function gate(type: GateKind, options?: LogicGateOptions): LogicGate;
-const GATE_DEFAULT_HEIGHT: 50
-const GATE_DEFAULT_WIDTH: 70
 type GateBuilder = typeof gates
 type GateKind = 'and' | 'nand' | 'or' | 'nor' | 'xor' | 'xnor' | 'not' | 'buffer'
 type GateNodeOptions = BuilderOptions & Omit<LogicGateOptions, keyof ShapeOptions>
@@ -2544,7 +2520,7 @@ interface ChartViewOptions extends ChartInteractionOptions
   zoomY?: 'visible' | 'full'
   onDomainChange?: (domain: readonly [ number, number ] | null) => void
 function chooseInterval(target: number): TimeInterval;
-const darkTheme: ChartTheme
+const darkTheme: Readonly<ChartTheme>
 function dataDomain(series: readonly (readonly (readonly [ number, number ])[])[], component: 0 | 1): [ number, number ];
 type DataInput<T = unknown> = readonly DataPair[] | DataRecords<T>
 type DataPair = readonly [ DataValue, DataValue ]
@@ -2660,7 +2636,7 @@ interface LegendOptions
   theme?: ThemeSpec | ChartTheme
 type LegendPlacement = 'auto' | 'northEastInside' | 'northWestInside' | 'southEastInside' | 'southWestInside' | 'northInside' | 'southInside' | 'northEastOutside' | 'northWestOutside' | 'southEastOutside' | 'southWestOutside' | 'northOutside' | 'southOutside' | 'eastOutside' | 'westOutside' | 'above' | 'below' | 'left' | 'right'
 function legendSize(options: Omit<LegendOptions, "at"> & { at?: PointLike; }): { width: number; height: number; };
-const lightTheme: ChartTheme
+const lightTheme: Readonly<ChartTheme>
 function linearScale(domain: readonly [ number, number ], range: readonly [ number, number ], options: LinearScaleOptions = {}): Scale;
 interface LinearScaleOptions
   format?: (v: number) => string
@@ -2799,7 +2775,7 @@ interface StyleSheet
   widths?: readonly number[]
   marks?: readonly PlotMark[]
 type StyleSheetName = 'varyHue' | 'varyHueDark' | 'strongColors' | 'shadesOfBlue' | 'shadesOfRed' | 'grayScale' | 'varyDashing' | 'varyThickness' | 'crossMarks' | 'oMark' | 'starMark' | 'dotMark'
-const styleSheets: Readonly<Record<StyleSheetName, StyleSheet>>
+const styleSheets: Readonly<Record<StyleSheetName, Readonly<StyleSheet>>>
 type StyleSheetSpec = StyleSheetName | StyleSheet | readonly (StyleSheetName | StyleSheet)[]
 type ThemeSpec = 'light' | 'dark' | ChartThemeOverrides
 interface Tick
@@ -2840,12 +2816,12 @@ function windowSamples(data: DataSeries, window: readonly [ number, number ]): D
 
 ## @ozan.e/jikz/petri
 
-19 exports
+16 exports
 
 ```ts
 const MAX_LAID_OUT_TOKENS: number
 const petri: { readonly place: (options?: BuilderOptions) => BuiltNode; readonly transition: (options?: BuilderOptions) => BuiltNode; }
-const PETRI_INNER_SEP: 0
+const PETRI_INNER_SEP: number
 const petriArcs: { readonly pre: { readonly arrowStart: "to"; readonly arrowEnd: "none"; readonly shortenStart: number; }; readonly post: { readonly arrowStart: "none"; readonly arrowEnd: "to"; readonly shortenEnd: number; }; readonly preAndPost: { readonly arrowStart: "to"; readonly arrowEnd: "to"; readonly shortenStart: number; readonly shortenEnd: number; }; }
 type PetriBuilder = typeof petri
 type PetriShapeName = keyof typeof petriShapes
@@ -2858,12 +2834,9 @@ interface Token
   readonly text?: string
   readonly textColor?: string
   readonly fontSize?: number
-const TOKEN_COLOR_DEFAULT: "#000000"
-const TOKEN_DISTANCE_DEFAULT: number
-const TOKEN_DISTANCE_RATIO: 1.5
+const TOKEN_DISTANCE_RATIO: number
 const TOKEN_FONT_SIZE: number
 const TOKEN_SIZE: number
-const TOKEN_TEXT_COLOR_DEFAULT: "#ffffff"
 interface TokenOptions
   distance?: number
   size?: number
@@ -2883,7 +2856,7 @@ const TRANSITION_MIN_SIZE: number
 
 ```ts
 function angle(A: PointLike, B: PointLike, C: PointLike, options: AngleOptions = {}): AngleMark;
-const ANGLE_ECCENTRICITY: 0.6
+const ANGLE_ECCENTRICITY: number
 const ANGLE_RADIUS: number
 class AngleMark implements Paintable
   readonly kind = 'angle' as const
@@ -2920,7 +2893,7 @@ function rightAngle(A: PointLike, B: PointLike, C: PointLike, options: AngleOpti
 13 exports
 
 ```ts
-const ACCEPTING_GAP: 3
+const ACCEPTING_GAP: number
 function acceptingArrow<S extends ShapeSet>(pic: ItemContainer<S>, name: string, options: InitialArrowOptions = {}): void;
 const automata: { state(options?: StateOptions): BuiltNode; accepting(options?: BuilderOptions): BuiltNode; }
 type AutomataShapeName = keyof typeof automataShapes
@@ -2941,7 +2914,7 @@ class DoubleCircle implements Shape
   moveTo(center: PointLike): DoubleCircle
   resize(width: number, height: number): DoubleCircle
 const INITIAL_DISTANCE: number
-const INITIAL_TEXT: "start"
+const INITIAL_TEXT: string
 function initialArrow<S extends ShapeSet>(pic: ItemContainer<S>, name: string, options: InitialArrowOptions = {}): void;
 interface InitialArrowOptions
   where?: InitialWhere
@@ -2962,8 +2935,8 @@ interface StateOptions extends BuilderOptions
 
 ```ts
 const ATTRIBUTE_MIN_SIZE: number
-ENTITY_MIN_HEIGHT: number
-ENTITY_MIN_WIDTH: number
+const ENTITY_MIN_HEIGHT: number
+const ENTITY_MIN_WIDTH: number
 const er: { entity(options?: BuilderOptions): BuiltNode; relationship(options?: BuilderOptions): BuiltNode; attribute(options?: BuilderOptions): BuiltNode; keyAttribute(options?: BuilderOptions): BuiltNode; }
 type ErShapeName = keyof typeof erShapes
 const erShapes: { readonly entity: ShapeKind<ShapeOptions>; readonly relationship: ShapeKind<DiamondOptions>; readonly attribute: ShapeKind<ShapeOptions>; }
@@ -2988,7 +2961,7 @@ interface LSystemOptions
   start?: PointLike
   heading?: number
   frame?: 'screen' | 'math'
-const LSYSTEMS: { readonly kochCurve: { readonly axiom: "F"; readonly rules: { readonly F: "F+F--F+F"; }; readonly angle: 60; }; readonly kochSnowflake: { readonly axiom: "F--F--F"; readonly rules: { readonly F: "F+F--F+F"; }; readonly angle: 60; }; readonly sierpinskiTriangle: { readonly axiom: "F-G-G"; readonly rules: { readonly F: "F-G+F+G-F"; readonly G: "GG"; }; readonly angle: 120; }; readonly sierpinskiArrowhead: { readonly axiom: "F"; readonly rules: { readonly F: "G-F-G"; readonly G: "F+G+F"; }; readonly angle: 60; }; readonly dragonCurve: { readonly axiom: "F"; readonly rules: { readonly F: "F+G"; readonly G: "F-G"; }; readonly angle: 90; }; readonly hilbertCurve: { readonly axiom: "A"; readonly rules: { readonly A: "+BF-AFA-FB+"; readonly B: "-AF+BFB+FA-"; }; readonly angle: 90; }; readonly plant: { readonly axiom: "X"; readonly rules: { readonly X: "F+[[X]-X]-F[-FX]+X"; readonly F: "FF"; }; readonly angle: 25; }; }
+const LSYSTEMS: Readonly<Record<"kochCurve" | "kochSnowflake" | "sierpinskiTriangle" | "sierpinskiArrowhead" | "dragonCurve" | "hilbertCurve" | "plant", Readonly<LSystem>>>
 function turtle(options: TurtleOptions = {}): Turtle;
 class Turtle
   constructor(options: TurtleOptions = {})
@@ -3064,7 +3037,7 @@ function tdplot(theta: number, phi: number, unit = 1, frame: "screen" | "math" =
 7 exports
 
 ```ts
-const CONCEPT_LEVELS: readonly ConceptLevel[]
+const CONCEPT_LEVELS: readonly Readonly<ConceptLevel>[]
 interface ConceptLevel
   size: number
   distance: number
