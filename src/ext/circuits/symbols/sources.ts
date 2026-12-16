@@ -14,7 +14,7 @@ export const SOURCE_DEFAULT_WIDTH = 60
 export const SOURCE_DEFAULT_HEIGHT = 36
 
 /** A circle in the branch, with its leads and what is drawn inside. */
-abstract class Source extends TwoTerminalSymbol {
+export abstract class SourceSymbol extends TwoTerminalSymbol {
   constructor(
     center: PointLike,
     width: number,
@@ -48,7 +48,7 @@ abstract class Source extends TwoTerminalSymbol {
  * polarity of its own. Ports: `in` and `-` (west lead tip), `out` and
  * `+` (east lead tip).
  */
-export class VoltageSource extends Source {
+export class VoltageSource extends SourceSymbol {
   readonly type = 'voltage source' as const
 
   protected portTable(): Record<string, Point> {
@@ -82,7 +82,7 @@ export class VoltageSource extends Source {
  * across the branch, which has no direction of its own. Ports: `in`
  * (west lead tip), `out` (east lead tip).
  */
-export class CurrentSource extends Source {
+export class CurrentSource extends SourceSymbol {
   readonly type = 'current source' as const
 
   protected inside(cx: number, cy: number, r: number): string {

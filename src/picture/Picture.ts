@@ -22,17 +22,17 @@ import {
   ItemContainer,
   composeTransform,
   PATH_MODE_STYLE,
-  type ContainerRoot,
   type EveryOptions,
   type GroupRenderOptions,
   type PictureItem,
   type PictureTextOptions,
   type Scope,
 } from './Container'
-import { layStyles, mergeStyles, styleList } from '../render/StyleMapper'
+import { mergeStyles } from '../render/StyleMapper'
 import { everyText, Paint, type StyleLevel } from './cascade'
 import { pathFromSVG } from '../path/svgPath'
 import { Frame, type FrameOptions } from './Frame'
+import { Registry } from './registry'
 
 /**
  * What `toSVG` and `mount` need to know: the size, and what goes on the
@@ -241,134 +241,36 @@ export interface PictureRenderer {
  * scope is addressable from anywhere, and resolves into the coordinate
  * system of whichever container asks for it.
  */
-export class Picture<S extends ShapeSet = {}>
-  extends ItemContainer<S>
-  implements ContainerRoot
-{
-  private readonly nodesByName = new Map<
-    string,
-    { node: Node; transform: Transform | undefined }
-  >()
-  private readonly coordsByName = new Map<
-    string,
-    { at: Point; transform: Transform | undefined }
-  >()
+export class Picture<S extends ShapeSet = {}> extends ItemContainer<S> {
   private readonly options: PictureOptions<S>
-  private readonly pictureFrame: Frame
   /** The options' `canvas` in px, for the SVG backend. */
   private readonly canvasTransform: Transform | undefined
-
-  /** The frame statements are written in — see {@link Frame}. */
-  override get frame(): Frame {
-    return this.pictureFrame
-  }
-
-  /** This picture's math renderer, if it was given one. */
-  override get mathRenderer(): MathRenderer | undefined {
-    return this.options.mathRenderer
-  }
+  readonly frame: Frame
 
   constructor(options: PictureOptions<S> = {}) {
-    super()
+    super(new Registry(options))
     this.options = options
     const frame = Frame.of(options)
     const moved = composeTransform(options.transform, options.scale)
-    this.pictureFrame = moved ? frame.within(moved) : frame
+    this.frame = moved ? frame.within(moved) : frame
     this.canvasTransform = options.canvas && frame.transform(options.canvas)
   }
 
-  // ── ItemContainer wiring ────────────────────────────────────────────────
-  // The picture is the root: it is its own registry, and it contributes
-  // `every` but no style. (`canvas` is deliberately NOT part of
-  // `ownTransform` — it is applied outside the scene by the backend and
-  // folded into the viewBox by `resolveViewBox`.)
-
-  protected get registry(): ContainerRoot {
-    return this
-  }
-
-  /** The shape set in scope (see {@link PictureOptions.shapes}). */
-  shapeSet(): ShapeSet | undefined {
-    return this.options.shapes
-  }
-
-  protected get shapes(): S | undefined {
-    return this.options.shapes
-  }
+  // The picture contributes `every` to the cascade but no style, and no
+  // transform: `canvas` is applied outside the scene by the backend and
+  // folded into the viewBox by `resolveViewBox`.
 
   protected get ownTransform(): Transform | undefined {
     return undefined
   }
 
   private levels?: readonly StyleLevel[]
+  /** @internal */
   get cascade(): readonly StyleLevel[] {
     // Names inside `every` resolve against this picture's styles once.
     const { every } = this.options
-    this.levels ??= every ? [{ style: [], every: this.resolveEvery(every) }] : []
+    this.levels ??= every ? [{ style: [], every: this.registry.resolveEvery(every, this.frame) }] : []
     return this.levels
-  }
-
-  // ── ContainerRoot (name registries) ─────────────────────────────────────
-
-  registerNode(name: string, node: Node, transform: Transform | undefined): void {
-    this.nodesByName.set(name, { node, transform })
-  }
-
-  registerCoordinate(name: string, at: Point, transform: Transform | undefined): void {
-    this.coordsByName.set(name, { at, transform })
-  }
-
-  lookupNode(name: string): { node: Node; transform: Transform | undefined } | undefined {
-    return this.nodesByName.get(name)
-  }
-
-  lookupCoordinate(name: string): { at: Point; transform: Transform | undefined } | undefined {
-    return this.coordsByName.get(name)
-  }
-
-  hasName(name: string): boolean {
-    return this.nodesByName.has(name) || this.coordsByName.has(name)
-  }
-
-  knownNames(): string {
-    const names = [...this.nodesByName.keys(), ...this.coordsByName.keys()]
-    return names.length === 0 ? '<none>' : names.map((n) => `"${n}"`).join(', ')
-  }
-
-  /** Resolve every name inside an `every` block against this picture's styles. */
-  resolveEvery(every: EveryOptions, frame?: Frame): StyleLevel['every'] {
-    return {
-      node: this.resolveStyles(every.node, frame),
-      edge: this.resolveStyles(every.edge, frame),
-      path: this.resolveStyles(every.path, frame),
-      text: every.text,
-    }
-  }
-
-  /**
-   * Flatten a style spec, resolving names against this picture's own
-   * `styles` first, then the registry and the built-in presets. A local
-   * recipe may itself name other styles (local or global). A `clip`
-   * in it is written in `frame`, the one in force where it is used.
-   */
-  resolveStyles(spec: StyleSpec | undefined, frame: Frame = this.frame): Partial<RenderStyle>[] {
-    const styles = this.styleChain(spec)
-    if (frame.identity) return styles
-    return styles.map((s) => (s.clip ? { ...s, clip: frame.clip(s.clip) } : s))
-  }
-
-  private styleChain(spec: StyleSpec | undefined): Partial<RenderStyle>[] {
-    const local = this.options.styles
-    if (!local) return styleList(spec)
-    const lookup = (name: string, depth = 0): Partial<RenderStyle> | undefined => {
-      const recipe = local[name]
-      if (recipe === undefined) return undefined
-      if (depth > 32) {
-        throw new JikzError('invalid-argument', `Picture: style "${name}" refers to itself.`)
-      }
-      return layStyles({}, styleList(recipe, (inner) => lookup(inner, depth + 1)))
-    }
-    return styleList(spec, (name) => lookup(name))
   }
 
   /**
@@ -385,7 +287,7 @@ export class Picture<S extends ShapeSet = {}>
     const cascade: Cascade = {
       levels: this.cascade,
       frame: this.frame,
-      resolve: (spec, frame) => this.resolveStyles(spec, frame),
+      resolve: (spec, frame) => this.registry.resolveStyles(spec, frame),
       math: this.mathRenderer,
     }
     for (const item of this.itemList) renderItem(renderer, item, cascade)
@@ -511,14 +413,14 @@ export class Picture<S extends ShapeSet = {}>
    * Look up a node by name. Returns undefined if absent.
    */
   getNode(name: string): Node | undefined {
-    return this.nodesByName.get(name)?.node
+    return this.registry.nodes.get(name)?.node
   }
 
   /**
    * All registered node names.
    */
   get names(): readonly string[] {
-    return Array.from(this.nodesByName.keys())
+    return Array.from(this.registry.nodes.keys())
   }
 
   /**
@@ -528,7 +430,7 @@ export class Picture<S extends ShapeSet = {}>
    */
   get nodes(): ReadonlyMap<string, Node> {
     const out = new Map<string, Node>()
-    for (const [name, entry] of this.nodesByName) out.set(name, entry.node)
+    for (const [name, entry] of this.registry.nodes) out.set(name, entry.node)
     return out
   }
 }

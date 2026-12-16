@@ -39,6 +39,9 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 | `octagon()`, a node shape | `regularPolygon({ sides: 8 })` from `/shapes` |
 | `new Star(options)` and the classes of the other shapes in `/shapes`, `new Pen()`, `Frame`, `Scope`, `ItemContainer` | the factories, `pic.pen()`, `pic.scope()`; the classes are there as types |
 | `createSVGRenderer()`, `createSVGBuilder()` | `new SVGRenderer()`, `new SVGBuilder()` |
+| `pic.registerNode`, `registerCoordinate`, `lookupNode`, `lookupCoordinate`, `hasName`, `knownNames`, `shapeSet`, `resolveEvery`, `resolveStyles`, `items`, `include`, and the types `PictureItem`, `ContainerRoot` | nothing: the inside of a picture. `pic.node()`, `pic.coordinate()`, `pic.getNode()` and `pic.names` are its names |
+| the type `BuiltNode` from `/automata` and `/er` | `BuiltNode` from `@ozan.e/jikz`, what every builder returns |
+| the class `SVGElement` in the types of `SVGRenderer` | `SVGHandle`, from `/svg`: it was no browser's `SVGElement` |
 | `applyPreset`, `applyPresets`, `STYLE_PRESETS`, `getArrowTip`, `estimateLabelSize`, `placeText`, `LINE_HEIGHT`, `EPSILON`, `degToRad`, `clamp`, `lerp`, `warn`, `resolveShading`, `normalizeFading`, `parseAnchorSpec`, `DEFAULT_STYLE`, `DEFAULT_LABEL_DISTANCE`, … and their types | nothing: they were the library's own tools. `resolveStyle`, `pic.text()` and `measureText` do what drawings need of them |
 
 **Then what drawings do:**
@@ -61,7 +64,7 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 | a scope's `fill` filled every `draw()`, node and edge inside | it is the colour of what is filled anyway; to fill nodes write `every: { node: { fill } }`, to fill one shape `filldraw()` or `fill: 'inherit'` |
 | a scope's `style` beat its own `every` | its `every` beats its `style`; a scope further in still beats both |
 | a postaction started from the scope's style | from the item's: `[{ stroke: '#fff' }]` on a 4px dashed line is now 4px and dashed; say `strokeWidth` and `dash: 'solid'` to change that |
-| `mergePathModeIn()`, `scope.styleChain`, `scope.everyChain` | gone; `scope.cascade` lists the levels in force |
+| `mergePathModeIn()`, `scope.styleChain`, `scope.everyChain` | gone |
 | line-width presets were TikZ's pt numbers: `thin` 0.4px, `thick` 0.8px, `ultra thick` 1.6px | TikZ's ratios on the 1px default: 0.25, 0.5, 1, 1.5, 2, 3, 4px from `ultra thin` to `ultra thick`; write `strokeWidth: 0.8` for the old `thick` |
 | `dash: 'dashed'` was always `3 3`, so round caps ate the gaps | 3 on and 3 off as seen, growing with lines wider than 1px; write `strokeDasharray: '3 3'` for the old array |
 | the `dashed`, `dotted`, … presets held a `strokeDasharray` | they hold `dash` |
@@ -299,6 +302,13 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 
 ### Added
 
+- The builders of circuits, gates and Petri nets take everything
+  `pic.node()` does, as those of automata and ER diagrams did:
+  `circuit.resistor({ rightOf: 'A', style: 'thick' })`. The types are
+  `BuilderOptions` and `BuiltNode`.
+- The types `LoopDirection`, `ShapeFactory`, `FactoryOptions`,
+  `SymbolBuilderOptions` and `SourceSymbol`: every type in a signature
+  can be imported now.
 - `diamond()` and `Diamond`, which were missing next to `circle()` and
   `ellipse()`, and the types `DecorationFn`, `Attrs`, `SVGNode`,
   `SVGChild` and `ViewBoxSpec`.
@@ -375,6 +385,8 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 
 ### Fixed
 
+- `pic.node('R', circuit.resistor())` did not compile in a function that
+  takes a picture over any shape set.
 - **CommonJS had the library twice**: `require('@ozan.e/jikz')` was one
   bundle and its subpaths another. An arrow tip registered in one was
   unknown to the other, and a `Node` of one no `instanceof Node` in the

@@ -408,12 +408,10 @@ describe('gates.* builders', () => {
   })
 
   it('pass their own options through as shapeOptions', () => {
-    expect(gates.and({ standard: 'iec', inputs: 3, inverted: [2] }).shapeOptions).toEqual({
-      standard: 'iec',
-      inputs: 3,
-      inverted: [2],
+    expect(gates.and({ standard: 'iec', inputs: 3, inverted: [2] })).toMatchObject({
+      shapeOptions: { standard: 'iec', inputs: 3, inverted: [2] },
     })
-    expect(gates.and().shapeOptions).toBeUndefined()
+    expect(gates.and()).not.toHaveProperty('shapeOptions')
     const n = new Node(gates.nor({ at: point(0, 0), standard: 'iec' }))
     expect((n.shape as LogicGate).standard).toBe('iec')
   })

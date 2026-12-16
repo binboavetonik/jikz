@@ -170,6 +170,7 @@ export abstract class LogicGate extends PortedShape {
     }
   }
 
+  /** @internal */
   protected geometry(): GateGeometry {
     const cx = this.center.x
     const cy = this.center.y

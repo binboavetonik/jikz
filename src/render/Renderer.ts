@@ -15,7 +15,7 @@ import type { Plot } from '../geometry/Plot'
 import type { Parabola } from '../geometry/Parabola'
 import type { Hyperbola } from '../geometry/Hyperbola'
 import type { StyleSpec, RenderStyle, SVGAttributes } from './StyleMapper'
-import type { SVGBuilder, SVGElement } from './SVGBuilder'
+import type { SVGBuilder, SVGHandle } from './SVGBuilder'
 import type { LayerName } from './Layer'
 import type { TextStyle } from '../text/Label'
 
@@ -51,7 +51,7 @@ export interface PaintContext {
   /** The caller's options, for `textStyle` and the like. */
   options?: RenderOptions
   /** The renderer, for text, math and nested renderables. */
-  renderer: Renderer<SVGElement, SVGBuilder>
+  renderer: Renderer<SVGHandle, SVGBuilder>
 }
 
 /**
@@ -240,7 +240,7 @@ export interface GroupOptions {
  * Implementations can target SVG, Canvas, or other backends.
  *
  * @typeParam TEl  The element handle render methods return
- *                 (SVGRenderer: {@link SVGElement}).
+ *                 (SVGRenderer: {@link SVGHandle}).
  * @typeParam TCtx The drawing-context/group type (SVGRenderer:
  *                 {@link SVGBuilder}).
  */

@@ -45,10 +45,10 @@ export interface SVGNode {
 }
 
 /**
- * Wrapper over an {@link SVGNode} with the chainable element API
- * (`attr`, `add`, `text`, …). Base class of {@link SVGBuilder}.
+ * One element, an {@link SVGNode}, to set attributes on in a chain:
+ * what drawing with an {@link SVGBuilder} returns.
  */
-export class SVGElement {
+export class SVGHandle {
   constructor(public node: SVGNode) {}
 
   attr(a: Attrs): this {
@@ -173,7 +173,7 @@ export class SVGElement {
  * (Node/SSR) or attaches live via `mount()` (browser). `picture()`
  * and `SVGRenderer` both compile through this class.
  */
-export class SVGBuilder extends SVGElement {
+export class SVGBuilder extends SVGHandle {
   constructor(node?: SVGNode) {
     super(node ?? { tag: 'svg', attrs: {}, children: [] })
   }
@@ -219,28 +219,28 @@ export class SVGBuilder extends SVGElement {
   // SVG.js-compatible container API
   // ───────────────────────────────────────────────────────────────
 
-  circle(diameter: number): SVGElement {
-    return new SVGElement(this.pushChild({
+  circle(diameter: number): SVGHandle {
+    return new SVGHandle(this.pushChild({
       tag: 'circle',
       attrs: { r: diameter / 2 },
       children: [],
     }))
   }
 
-  line(x1: number, y1: number, x2: number, y2: number): SVGElement {
-    return new SVGElement(
+  line(x1: number, y1: number, x2: number, y2: number): SVGHandle {
+    return new SVGHandle(
       this.pushChild({ tag: 'line', attrs: { x1, y1, x2, y2 }, children: [] })
     )
   }
 
-  rect(width: number, height: number): SVGElement {
-    return new SVGElement(
+  rect(width: number, height: number): SVGHandle {
+    return new SVGHandle(
       this.pushChild({ tag: 'rect', attrs: { width, height }, children: [] })
     )
   }
 
-  ellipse(width: number, height: number): SVGElement {
-    return new SVGElement(
+  ellipse(width: number, height: number): SVGHandle {
+    return new SVGHandle(
       this.pushChild({
         tag: 'ellipse',
         attrs: { rx: width / 2, ry: height / 2 },
@@ -249,14 +249,14 @@ export class SVGBuilder extends SVGElement {
     )
   }
 
-  path(d: string): SVGElement {
-    return new SVGElement(
+  path(d: string): SVGHandle {
+    return new SVGHandle(
       this.pushChild({ tag: 'path', attrs: { d }, children: [] })
     )
   }
 
-  text(content: string): SVGElement {
-    return new SVGElement(
+  text(content: string): SVGHandle {
+    return new SVGHandle(
       this.pushChild({ tag: 'text', attrs: {}, children: [], text: content })
     )
   }
@@ -268,7 +268,7 @@ export class SVGBuilder extends SVGElement {
   }
 
   foreignObject(width: number, height: number): SVGBuilder {
-    // Returns a full builder (not just SVGElement) so callers can append
+    // Returns a full builder (not just SVGHandle) so callers can append
     // children — e.g. KaTeX HTML via .raw() — without touching the DOM.
     return new SVGBuilder(
       this.pushChild({
@@ -311,7 +311,7 @@ export class SVGBuilder extends SVGElement {
     width: number,
     height: number,
     callback: (add: SVGBuilder) => void
-  ): SVGElement {
+  ): SVGHandle {
     const m: SVGNode = {
       tag: 'marker',
       attrs: {
@@ -323,7 +323,7 @@ export class SVGBuilder extends SVGElement {
     }
     this.node.children.push(m)
     callback(new SVGBuilder(m))
-    return new SVGElement(m)
+    return new SVGHandle(m)
   }
 
   // ───────────────────────────────────────────────────────────────
@@ -347,13 +347,13 @@ export class SVGBuilder extends SVGElement {
   mount(
     container: Element,
     viewBox?: ViewBoxSpec
-  ): globalThis.SVGElement {
+  ): SVGElement {
     if (typeof document === 'undefined') {
       throw new JikzError('unsupported', 
         'SVGBuilder.mount requires a DOM (document) — use toSVG() in Node.'
       )
     }
-    const root = createDOM(this.root(viewBox)) as globalThis.SVGElement
+    const root = createDOM(this.root(viewBox)) as SVGElement
     container.appendChild(root)
     return root
   }

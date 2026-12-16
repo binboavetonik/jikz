@@ -150,6 +150,7 @@ export class Pen {
   /** The operation just drawn, screen px: what `pos` rides. */
   private drawn?: Path
 
+  /** @internal */
   constructor(options: PenOptions = {}, host?: PenHost) {
     this.host = host
     this.runs = [{ options, path: path() }]
@@ -530,6 +531,7 @@ export class Pen {
    * without any drawing segments — a lone moveTo, an untouched push —
    * emit nothing) plus the label text items. Called by Picture at
    * render and bounds time — labels paint right after their paths.
+   * @internal
    */
   items(): PictureItem[] {
     const items: PictureItem[] = []

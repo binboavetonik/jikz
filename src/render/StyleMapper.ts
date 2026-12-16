@@ -225,6 +225,15 @@ export const STYLE_PRESETS = {
 
 export type StylePreset = keyof typeof STYLE_PRESETS
 
+/** Dash name accepted by the `dash` style field. */
+export type DashPatternName =
+  | 'solid'
+  | 'dashed'
+  | 'dashdotted'
+  | 'dashdotdotted'
+  | 'dotted'
+  | `${'densely' | 'loosely'} ${'dashed' | 'dotted' | 'dashdotted' | 'dashdotdotted'}`
+
 /** A dash as long as the line is wide: TikZ's `on \pgflinewidth`. */
 const DOT = 0
 
@@ -232,7 +241,7 @@ const DOT = 0
  * TikZ's dash patterns (tikz.code.tex:1582): on, off, on, off, … in
  * line widths at 1px.
  */
-const DASHES = {
+const DASHES: Readonly<Record<DashPatternName, readonly number[]>> = {
   solid: [],
   dashed: [3, 3],
   dashdotted: [3, 2, DOT, 2],
@@ -246,10 +255,7 @@ const DASHES = {
   'loosely dashdotted': [3, 4, DOT, 4],
   'densely dashdotdotted': [3, 1, DOT, 1, DOT, 1],
   'loosely dashdotdotted': [3, 4, DOT, 4, DOT, 4],
-} as const satisfies Record<string, readonly number[]>
-
-/** Dash name accepted by the `dash` style field. */
-export type DashPatternName = keyof typeof DASHES
+}
 
 /** Every {@link DashPatternName}. */
 export const DASH_PATTERN_NAMES = Object.keys(DASHES) as readonly DashPatternName[]

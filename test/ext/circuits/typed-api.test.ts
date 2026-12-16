@@ -10,6 +10,7 @@ import {
   circuitShapes,
   iecCircuit,
   iecCircuitShapes,
+  type Diode,
   resistor,
   opAmp,
   ground,
@@ -25,7 +26,8 @@ import { picture } from '../../../src/picture/Picture'
 import { edge } from '../../../src/node/Edge'
 import { point } from '../../../src/core/Point'
 import { allShapes } from '../../../src/geometry/shapes'
-import type { ShapeKind } from '../../../src/geometry/ShapeKind'
+import type { ShapeKind, ShapeSet } from '../../../src/geometry/ShapeKind'
+import type { ItemContainer } from '../../../src/picture/Container'
 const SHAPES = { ...allShapes, ...circuitShapes }
 
 function expectPt(p: { x: number; y: number }, x: number, y: number, label = '') {
@@ -37,14 +39,14 @@ describe('circuit.* option builders', () => {
   it('produce NodeOptions with the right shape + shapeOptions', () => {
     const opts = circuit.resistor({ at: point(50, 50), rotate: 90, standard: 'iec' })
     expect(opts.shape).toBe(circuitShapes['resistor'])
-    expect(opts.shapeOptions).toEqual({ standard: 'iec' })
+    expect(opts).toHaveProperty('shapeOptions', { standard: 'iec' })
     expect(opts.rotate).toBe(90)
     expect(opts.at).toEqual(point(50, 50))
   })
 
   it('omit shapeOptions when no variant is given', () => {
-    expect(circuit.inductor({ at: point(0, 0) }).shapeOptions).toBeUndefined()
-    expect(circuit.opAmp().shapeOptions).toBeUndefined()
+    expect(circuit.inductor({ at: point(0, 0) })).not.toHaveProperty('shapeOptions')
+    expect(circuit.opAmp()).not.toHaveProperty('shapeOptions')
   })
 
   it('all nine symbols have builders (including switch, a JS keyword)', () => {
@@ -65,17 +67,23 @@ describe('circuit.* option builders', () => {
       const kind = iecCircuit[key]().shape as ShapeKind
       expect(kind).toBe(iecCircuitShapes[kind.kindName as keyof typeof iecCircuitShapes])
     }
-    expect(iecCircuit.diode({ variant: 'zener', standard: 'ansi' }).shapeOptions).toEqual({ variant: 'zener', standard: 'ansi' })
+    expect(iecCircuit.diode({ variant: 'zener', standard: 'ansi' })).toMatchObject({ shapeOptions: { variant: 'zener', standard: 'ansi' } })
+  })
+
+  it('go into a picture over any shape set, placed and painted', () => {
+    const bay = <S extends ShapeSet>(pic: ItemContainer<S>) =>
+      pic.node('D', circuit.diode({ variant: 'led', rightOf: 'A', distance: 20, style: { stroke: '#dc2626' } }))
+    const pic = picture().coordinate('A', point(0, 0))
+    pic.scope({}, (s) => void bay(s))
+    expect(pic.getNode('D')!.center.x).toBeGreaterThan(20)
+    expect((pic.getNode('D')!.shape as Diode).variant).toBe('led')
+    expect(pic.toSVG({ width: 100, height: 50 })).toContain('#dc2626')
   })
 
   it('variant passthrough: capacitor/diode/switch', () => {
-    expect(circuit.capacitor({ variant: 'polarized' }).shapeOptions).toEqual({
-      variant: 'polarized',
-    })
-    expect(circuit.diode({ variant: 'led' }).shapeOptions).toEqual({ variant: 'led' })
-    expect(circuit.switch({ variant: 'closed' }).shapeOptions).toEqual({
-      variant: 'closed',
-    })
+    expect(circuit.capacitor({ variant: 'polarized' })).toMatchObject({ shapeOptions: { variant: 'polarized' } })
+    expect(circuit.diode({ variant: 'led' })).toMatchObject({ shapeOptions: { variant: 'led' } })
+    expect(circuit.switch({ variant: 'closed' })).toMatchObject({ shapeOptions: { variant: 'closed' } })
   })
 
   it('builders compose with Picture.node exactly like hand-written options', () => {

@@ -56,16 +56,16 @@ export type ShapeOptionsOf<S extends ShapeSet, K extends keyof S> = Parameters<S
 
 /**
  * Any shape factory, whatever options it declares. The `never[]` rest
- * is the widest constraint that still lets {@link OptionsOf} read the
+ * is the widest constraint that still lets {@link FactoryOptions} read the
  * declared parameter back out.
  */
-type ShapeFactory = (...args: never[]) => Shape
+export type ShapeFactory = (...args: never[]) => Shape
 
 /**
  * The options a factory accepts, whether it declares them required
  * (`(o: StarOptions) => …`) or optional (`(o?: StarOptions) => …`).
  */
-type OptionsOf<F extends ShapeFactory> =
+export type FactoryOptions<F extends ShapeFactory> =
   NonNullable<Parameters<F>[0]> extends ShapeOptions
     ? NonNullable<Parameters<F>[0]>
     : ShapeOptions
@@ -95,16 +95,16 @@ export function defineShape<F extends ShapeFactory>(
   create: F,
   options: {
     textAutoSize?: boolean
-    fit?: (content: Size, options: OptionsOf<F>, em: number) => Size
+    fit?: (content: Size, options: FactoryOptions<F>, em: number) => Size
     takesPointer?: boolean
   } = {}
-): ShapeKind<OptionsOf<F>> {
-  return Object.assign(create as (o: OptionsOf<F>) => Shape, {
+): ShapeKind<FactoryOptions<F>> {
+  return Object.assign(create as (o: FactoryOptions<F>) => Shape, {
     kindName,
     textAutoSize: options.textAutoSize ?? true,
     fit: options.fit,
     takesPointer: options.takesPointer,
-  }) as ShapeKind<OptionsOf<F>>
+  }) as ShapeKind<FactoryOptions<F>>
 }
 
 /** Whether a shape spec is a kind (callable) rather than a built instance. */

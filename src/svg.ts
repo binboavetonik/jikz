@@ -21,7 +21,7 @@ export type { SVGRendererOptions } from './render/SVGRenderer'
 export type { Renderer, GroupOptions } from './render/Renderer'
 
 export { SVGBuilder } from './render/SVGBuilder'
-export type { Attrs, SVGChild, SVGNode, ViewBoxSpec } from './render/SVGBuilder'
+export type { Attrs, SVGChild, SVGHandle, SVGNode, ViewBoxSpec } from './render/SVGBuilder'
 
 // What the renderer keeps its definitions and layers in
 export { DefsManager } from './render/DefsManager'

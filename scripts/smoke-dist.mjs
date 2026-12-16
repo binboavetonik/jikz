@@ -7,8 +7,8 @@
  *
  * Checks: the entries load with `import` and with `require` and agree on
  * their names, render a picture with a named shape and an arrow tip (the
- * lazily-registered built-ins), escape text, share their registries, and
- * ship sourcemaps. The UMD file has the same in one global.
+ * lazily-registered built-ins), escape text, share their registries,
+ * ship sourcemaps, and have declarations that compile. The UMD file has the same in one global.
  */
 import { createRequire } from 'node:module'
 import { existsSync } from 'node:fs'
@@ -77,6 +77,37 @@ for (const [label, get] of Object.entries(load)) {
 }
 const { thick } = await load.esm('./styles')
 if (thick?.strokeWidth !== 2) fail('./styles is missing the presets')
+
+// The declarations compile by themselves, with nothing `@internal` left
+// hanging, and a program can be written against them.
+const use = resolve(ROOT, 'dist/.smoke.ts')
+const program = `
+import { picture, point, defineShape, basicShapes, type BuiltNode, type ItemContainer, type LoopDirection, type ShapeSet } from './index'
+import { allShapes } from './shapes'
+import { circuit } from './ext/circuits/index'
+import { spy } from './ext/spy/index'
+const side: LoopDirection = 'left'
+const r: BuiltNode = circuit.resistor({ rightOf: 'A', distance: 20, style: 'thick' })
+function bay<S extends ShapeSet>(pic: ItemContainer<S>) { pic.node('R', r) }
+const pic = picture({ shapes: allShapes }).node('A', { at: point(0, 0), shape: 'star', shapeOptions: { points: 7 } }).edge('A', 'A', { loop: side })
+pic.scope({}, (s) => bay(s))
+bay(pic)
+spy(pic, { on: 'A', in: point(90, 0) })
+defineShape('dot', basicShapes.circle)
+// @ts-expect-error: not a shape of the set
+pic.node('B', { shape: 'nothing' })
+// @ts-expect-error: internal
+pic.include([])
+`
+const { default: ts } = await import('typescript')
+const options = { strict: true, noEmit: true, skipLibCheck: false, target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, types: [] }
+const host = ts.createCompilerHost(options)
+const { readFile, fileExists } = host
+host.readFile = (f) => (f === use ? program : readFile(f))
+host.fileExists = (f) => f === use || fileExists(f)
+const types = entries.map((sub) => resolve(ROOT, pkg.exports[sub].import.types))
+const errors = ts.getPreEmitDiagnostics(ts.createProgram([use, ...types], options, host))
+if (errors.length) fail(`the declarations do not compile:\n${ts.formatDiagnostics(errors.slice(0, 10), { getCanonicalFileName: (f) => f, getCurrentDirectory: () => ROOT, getNewLine: () => '\n' })}`)
 
 for (const f of ['dist/index.js.map', 'dist/core/Point.js.map']) {
   if (!existsSync(resolve(ROOT, f))) fail(`missing ${f}`)

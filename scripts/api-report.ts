@@ -7,8 +7,14 @@
  * CI runs `--check`, which regenerates the report and fails when it
  * differs from the committed one — so an accidental export, removal or
  * signature change fails the build the way a snapshot does for output.
- * `--update` accepts a change on purpose. Either way it fails on a name
- * that two entries export.
+ * `--update` accepts a change on purpose.
+ *
+ * Either way it fails on a name that two entries export, and on a type
+ * that an exported signature mentions and no entry exports: whoever
+ * calls the function could not write down what it takes. What is marked
+ * `@internal` is left out of the report, as it is of the published
+ * declarations (`stripInternal`); `@experimental` and `@deprecated` are
+ * shown.
  *
  *   npx vite-node scripts/api-report.ts            # print
  *   npx vite-node scripts/api-report.ts --check    # CI gate
@@ -28,16 +34,20 @@ const ENTRIES: Record<string, string> = {
   ...Object.fromEntries(Object.entries(SUBPATHS).map(([sub, file]) => [`@ozan.e/jikz/${sub}`, file])),
 }
 
+const OPTIONS: ts.CompilerOptions = {
+  target: ts.ScriptTarget.ES2020,
+  module: ts.ModuleKind.ESNext,
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
+  strict: true,
+  skipLibCheck: true,
+  types: [],
+}
+/** Where the declarations would go; nothing is written. */
+const PUBLISHED = resolve(ROOT, '.api-report')
+
 const program = ts.createProgram(
   Object.values(ENTRIES).map((f) => resolve(ROOT, f)),
-  {
-    target: ts.ScriptTarget.ES2020,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    strict: true,
-    noEmit: true,
-    skipLibCheck: true,
-  }
+  { ...OPTIONS, declaration: true, emitDeclarationOnly: true, stripInternal: true, rootDir: resolve(ROOT, 'src'), declarationDir: PUBLISHED }
 )
 const checker = program.getTypeChecker()
 const FLAGS = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope
@@ -72,11 +82,17 @@ function withoutBody(node: ts.Node): ts.Node {
   return node
 }
 
+/** Whether a declaration has a tag in its doc comment. */
+function tagged(node: ts.Node, tag: string): boolean {
+  return ts.getJSDocTags(node).some((t) => t.tagName.text === tag)
+}
+
 /** Member lines of a class or interface (public, non-private-hash). */
 function memberLines(decl: ts.ClassDeclaration | ts.InterfaceDeclaration): string[] {
   const out: string[] = []
   for (const m of decl.members) {
     if (ts.isClassElement(m) && ts.getCombinedModifierFlags(m) & ts.ModifierFlags.Private) continue
+    if (tagged(m, 'internal')) continue
     // Overload signatures are listed; the implementation signature of an
     // overloaded member is not (it is not callable as written).
     if ((ts.isMethodDeclaration(m) || ts.isConstructorDeclaration(m)) && m.body) {
@@ -88,9 +104,14 @@ function memberLines(decl: ts.ClassDeclaration | ts.InterfaceDeclaration): strin
       if (overloads.length > 0) continue
     }
     const text = declText(withoutBody(m)).replace(/;$/, '')
-    if (text) out.push(`  ${text}`)
+    if (text) out.push(`  ${stage(m)}${text}`)
   }
   return out
+}
+
+/** `@experimental ` or `@deprecated ` in front of what is marked so. */
+function stage(node: ts.Node): string {
+  return ['experimental', 'deprecated'].filter((t) => tagged(node, t)).map((t) => `@${t} `).join('')
 }
 
 function describe(symbol: ts.Symbol): string[] {
@@ -124,7 +145,57 @@ function describe(symbol: ts.Symbol): string[] {
       lines.push(`${symbol.name}: ${type}`)
     }
   }
+  if (lines[0] && decls[0]) lines[0] = stage(decls[0]) + lines[0]
   return lines.filter((l) => (seen.has(l) ? false : (seen.add(l), true)))
+}
+
+/**
+ * Types of the library that the published declarations of the entries
+ * mention and that no entry exports. The declarations are read, not the
+ * source, as they have the inferred types written out.
+ */
+function forgottenTypes(): string[] {
+  const files = new Map<string, string>()
+  program.emit(undefined, (file, text) => files.set(file, text), undefined, true)
+  const host = ts.createCompilerHost(OPTIONS)
+  const { fileExists, readFile, directoryExists } = host
+  host.fileExists = (f) => files.has(f) || fileExists(f)
+  host.readFile = (f) => files.get(f) ?? readFile(f)
+  host.directoryExists = (d) => [...files.keys()].some((f) => f.startsWith(`${d}/`)) || !!directoryExists?.(d)
+  const published = (file: string) => resolve(PUBLISHED, file.replace(/^src\//, '').replace(/\.ts$/, '.d.ts'))
+  const dts = ts.createProgram(Object.values(ENTRIES).map(published), OPTIONS, host)
+  const types = dts.getTypeChecker()
+  const own = (s: ts.Symbol) => (s.flags & ts.SymbolFlags.Alias ? types.getAliasedSymbol(s) : s)
+  const exported = new Set<ts.Symbol>()
+  for (const file of Object.values(ENTRIES)) {
+    const module = types.getSymbolAtLocation(dts.getSourceFile(published(file))!)!
+    for (const s of types.getExportsOfModule(module)) exported.add(own(s))
+  }
+  const forgotten = new Map<ts.Symbol, Set<string>>()
+  const visit = (node: ts.Node, by: string): void => {
+    const name = ts.isTypeReferenceNode(node)
+      ? node.typeName
+      : ts.isExpressionWithTypeArguments(node)
+        ? node.expression
+        : ts.isTypeQueryNode(node)
+          ? node.exprName
+          : ts.isImportTypeNode(node)
+            ? node.qualifier
+            : undefined
+    const found = name && types.getSymbolAtLocation(name)
+    if (found) {
+      const symbol = own(found)
+      const ours = symbol.declarations?.some((d) => d.getSourceFile().fileName.startsWith(PUBLISHED))
+      if (ours && !(symbol.flags & ts.SymbolFlags.TypeParameter) && !exported.has(symbol)) {
+        forgotten.set(symbol, (forgotten.get(symbol) ?? new Set()).add(by))
+      }
+    }
+    ts.forEachChild(node, (child) => visit(child, by))
+  }
+  for (const s of exported) for (const d of s.declarations ?? []) visit(d, s.name)
+  return [...forgotten].map(
+    ([s, by]) => `${s.name} (${s.declarations![0]!.getSourceFile().fileName.slice(PUBLISHED.length + 1)}), in ${[...by].slice(0, 6).join(', ')}`
+  )
 }
 
 /**
@@ -158,6 +229,10 @@ function report(): string {
   }
   const shared = sharedSymbols(entries)
   if (shared.length) throw new Error(`api-report: exported from two entries — pick one:\n  ${shared.join('\n  ')}`)
+  const forgotten = forgottenTypes()
+  if (forgotten.length) {
+    throw new Error(`api-report: mentioned by what is exported and not exported — export it, or mark its user @internal:\n  ${forgotten.sort().join('\n  ')}`)
+  }
   return out.join('\n')
 }
 

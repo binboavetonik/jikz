@@ -39,7 +39,7 @@ import { atLeast, fitCircle } from '../../geometry/figures'
 import { defineShape, type ShapeSet } from '../../geometry/ShapeKind'
 import type { ShapeOptions } from '../../geometry/Shape'
 import type { EdgeOptions } from '../../node/Edge'
-import type { NodeOptions } from '../../node/Node'
+import type { BuilderOptions, BuiltNode } from '../../picture/Container'
 
 const ORIGIN = { x: 0, y: 0 }
 
@@ -181,9 +181,6 @@ export const petriShapes = {
 /** Shape names in {@link petriShapes}. */
 export type PetriShapeName = keyof typeof petriShapes
 
-/** NodeOptions minus the fields a builder fills in. */
-type BaseOptions = Omit<NodeOptions, 'shape' | 'shapeOptions'>
-
 /**
  * Typed node-option builders. Each adds the library's `inner sep=0pt`,
  * and stands jikz's own default node minimum down so the shapes' TikZ
@@ -196,7 +193,7 @@ type BaseOptions = Omit<NodeOptions, 'shape' | 'shapeOptions'>
  */
 export const petri = {
   /** `place` — a circle at `minimum size=5ex`. */
-  place(options: BaseOptions = {}): NodeOptions {
+  place(options: BuilderOptions = {}): BuiltNode {
     return {
       innerSep: PETRI_INNER_SEP,
       minWidth: 0,
@@ -206,7 +203,7 @@ export const petri = {
     }
   },
   /** `transition` — a rectangle at `minimum size=4mm`. */
-  transition(options: BaseOptions = {}): NodeOptions {
+  transition(options: BuilderOptions = {}): BuiltNode {
     return {
       innerSep: PETRI_INNER_SEP,
       minWidth: 0,

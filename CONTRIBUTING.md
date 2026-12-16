@@ -152,7 +152,10 @@ the subpaths in `package.json`'s `exports` export, as recorded in
 `api-report/jikz.api.md` (`npm run api:check` diffs it in CI; `npm run
 api:update` accepts a change on purpose). A new name goes into one
 entry, the one its user would look in: `api:check` fails on a name that
-two of them export. An entry is listed once, in `scripts/aliases.ts`,
+two of them export, and on a type that a signature mentions and no entry
+exports. What has to be public for another module's sake and is not for
+users is marked `@internal`, which takes it out of the published
+declarations. An entry is listed once, in `scripts/aliases.ts`,
 and `test/build/entry-points.test.ts` says where else it has to be.
 The rules:
 

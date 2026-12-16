@@ -29,8 +29,7 @@ import { CircleSplit } from '../../geometry/complex/CircleSplit'
 import type { Shape, ShapeOptions } from '../../geometry/Shape'
 import { fitCircle } from '../../geometry/figures'
 import { defineShape, type ShapeSet } from '../../geometry/ShapeKind'
-import type { NodeOptions } from '../../node/Node'
-import type { PlacementOptions, AliasOptions } from '../../picture/Container'
+import type { BuilderOptions, BuiltNode } from '../../picture/Container'
 import type { RenderOptions } from '../../render/Renderer'
 import type { EdgeOptions } from '../../node/Edge'
 import type { ItemContainer } from '../../picture/Container'
@@ -134,19 +133,14 @@ export const automataShapes = {
 /** Shape names in {@link automataShapes}. */
 export type AutomataShapeName = keyof typeof automataShapes
 
-/** What the builders take: a node's options plus the picture's placement, alias and paint keys, passed through. */
-type BaseOptions = Omit<NodeOptions, 'shape' | 'shapeOptions'> & PlacementOptions & AliasOptions & RenderOptions
-/** What they return: `NodeOptions` for `pic.node()`, placement and paint included. */
-export type BuiltNode = NodeOptions & PlacementOptions & AliasOptions & RenderOptions
-
-export interface StateOptions extends BaseOptions {
+export interface StateOptions extends BuilderOptions {
   /** TikZ `accepting`: draw the state as a double circle. */
   accepting?: boolean
   /** TikZ `state with output`: split the circle, `output` in the lower half. */
   output?: string
 }
 
-/** Typed builders — each returns `NodeOptions` for `pic.node()`. */
+/** Typed builders — each returns the options for `pic.node()`. */
 export const automata = {
   /** A state; `accepting` and `output` pick the double or split circle. */
   state(options: StateOptions = {}): BuiltNode {
@@ -171,7 +165,7 @@ export const automata = {
     }
   },
   /** TikZ `state, accepting`. */
-  accepting(options: BaseOptions = {}): BuiltNode {
+  accepting(options: BuilderOptions = {}): BuiltNode {
     return automata.state({ ...options, accepting: true })
   },
 }

@@ -39,6 +39,7 @@ import { calculateRelativePosition, type PositionDirection } from '../node/Posit
 import { Frame, screen } from './Frame'
 import { path } from '../path/Path'
 import { everyText, Paint, type EveryOptions, type StyleLevel } from './cascade'
+import type { Registry } from './registry'
 
 export type { EveryOptions, StyleChain, StyleLevel } from './cascade'
 
@@ -361,28 +362,6 @@ export interface GroupRenderOptions {
 }
 
 /**
- * The registries a container reaches for name lookups. Implemented by
- * {@link Picture}; scopes hold a reference rather than their own copy,
- * so node names are global to the picture exactly as in TikZ.
- */
-export interface ContainerRoot {
-  registerNode(name: string, node: Node, transform: Transform | undefined): void
-  registerCoordinate(name: string, at: Point, transform: Transform | undefined): void
-  lookupNode(name: string): { node: Node; transform: Transform | undefined } | undefined
-  lookupCoordinate(name: string): { at: Point; transform: Transform | undefined } | undefined
-  hasName(name: string): boolean
-  knownNames(): string
-  /** The shape set string shape names resolve against, if any. */
-  shapeSet(): ShapeSet | undefined
-  /** The picture's own math renderer, if it names one. */
-  readonly mathRenderer: MathRenderer | undefined
-  /** Flatten a style spec, picture-local names first. */
-  resolveStyles(spec: StyleSpec | undefined, frame?: Frame): Partial<RenderStyle>[]
-  /** Resolve the names inside an `every` block. */
-  resolveEvery(every: EveryOptions, frame?: Frame): StyleLevel['every']
-}
-
-/**
  * A Node seen from a different coordinate system.
  *
  * When a container resolves a name declared under a different accumulated
@@ -461,35 +440,45 @@ export type NodeOptionsFor<S extends ShapeSet, K> = Omit<
   PlacementOptions &
   AliasOptions
 
+/**
+ * What the builders of the extensions take, `circuit.resistor()` for
+ * one: everything {@link ItemContainer.node} does, but for the shape,
+ * which is what they are there for.
+ */
+export type BuilderOptions = Omit<NodeOptions, 'shape' | 'shapeOptions'> &
+  RenderOptions &
+  PlacementOptions &
+  AliasOptions
+
+/**
+ * What they return, for {@link ItemContainer.node} of any picture: the
+ * shape comes with it, set up, so the picture's set has no say.
+ */
+export type BuiltNode = BuilderOptions & { shape: ShapeKind }
+
 /** What {@link ItemContainer.edge} takes: the edge's keys and its render keys, one bag. */
 export type PictureEdgeOptions = EdgeOptions & RenderOptions
 
 export abstract class ItemContainer<S extends ShapeSet = {}> {
+  /** @internal */
   protected readonly itemList: PictureItem[] = []
 
-  /**
-   * Registries live on the root picture; scopes borrow them. Expressed
-   * as an abstract getter rather than a constructor parameter because
-   * `Picture` *is* its own registry and cannot pass `this` to `super`.
-   */
-  protected abstract get registry(): ContainerRoot
+  /** @internal */
+  constructor(
+    /** @internal */
+    protected readonly registry: Registry
+  ) {}
 
   /**
-   * The shape set in scope for string shape names. Scopes borrow the
-   * root picture's set, so a name means the same thing everywhere in
-   * one picture.
-   */
-  protected abstract get shapes(): S | undefined
-
-  /**
-   * Resolve a string shape name against the set in scope. Unknown names
+   * Resolve a string shape name against the picture's set. Unknown names
    * throw here — at the call site that used the name, naming what IS in
    * scope — rather than surfacing later as a missing shape.
    */
-  protected resolveShape(name: string): ShapeKind<ShapeOptions> {
-    const kind = this.shapes?.[name]
+  private resolveShape(name: string): ShapeKind<ShapeOptions> {
+    const { shapes = {} } = this.registry.options
+    const kind = shapes[name]
     if (!kind) {
-      const known = Object.keys(this.shapes ?? {})
+      const known = Object.keys(shapes)
         .map((n) => `"${n}"`)
         .join(', ')
       throw new JikzError('unknown-name', 
@@ -505,17 +494,21 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
    * Transform from this container's coordinates up to picture space —
    * the composition of every enclosing scope's transform. `undefined`
    * means identity.
+   * @internal
    */
   protected abstract get ownTransform(): Transform | undefined
 
-  /** Styles and `every` defaults in force here, outermost level first. */
+  /**
+   * Styles and `every` defaults in force here, outermost level first.
+   * @internal
+   */
   abstract get cascade(): readonly StyleLevel[]
 
   /**
    * The frame this container's statements are written in: the
    * picture's, moved by the `transform` of every scope around.
    */
-  abstract get frame(): Frame
+  abstract readonly frame: Frame
 
   /**
    * A coordinate written in this picture's frame, or a name
@@ -537,7 +530,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
 
   /** The math renderer labels are measured for; undefined leaves it to the page's default. */
   get mathRenderer(): MathRenderer | undefined {
-    return this.registry.mathRenderer
+    return this.registry.options.mathRenderer
   }
 
   /**
@@ -754,7 +747,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     // A flat list paints in the order given.
     const { nodes = [], edges = [], clusters = [], at } = isItemList(items) ? {} : items
     const list = isItemList(items) ? items : [...edges, ...nodes]
-    const ours = (n: Node) => this.registry.lookupNode(n.name)?.node === n
+    const ours = (n: Node) => this.registry.nodes.get(n.name)?.node === n
     const frame = list.some((i) => i.kind === 'node' && ours(i)) ? Frame.SCREEN : this.frame.layout(at)
     const place = this.placer(frame)
     for (const { name, bounds: [x, y, right, bottom], label } of [...clusters].sort(
@@ -801,7 +794,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
 
   /** Throws if something is called this already. */
   private free(name: string): void {
-    if (this.registry.hasName(name)) {
+    if (this.registry.has(name)) {
       throw new JikzError('duplicate-name', `Picture: "${name}" already exists in this picture.`)
     }
   }
@@ -809,7 +802,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
   /** Make a node known by its name, or by `name`. */
   private register(n: Node, name = n.name): void {
     this.free(name)
-    this.registry.registerNode(name, n, this.ownTransform)
+    this.registry.nodes.set(name, { node: n, transform: this.ownTransform })
   }
 
   /**
@@ -916,7 +909,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
    */
   coordinate(name: string, at: PointLike): this {
     this.free(name)
-    this.registry.registerCoordinate(name, this.frame.point(at), this.ownTransform)
+    this.registry.coordinates.set(name, { at: this.frame.point(at), transform: this.ownTransform })
     return this
   }
 
@@ -1020,7 +1013,10 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     return this
   }
 
-  /** Items in insertion order. */
+  /**
+   * Items in insertion order.
+   * @internal
+   */
   get items(): readonly PictureItem[] {
     return this.itemList
   }
@@ -1030,6 +1026,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
    * registers (a node keeps its name but is not added to the registry),
    * nothing is mapped through the frame, and scope styles cascade as
    * for any item. What `spy` uses to magnify a region.
+   * @internal
    */
   include(items: readonly PictureItem[]): this {
     this.itemList.push(...items)
@@ -1057,7 +1054,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
   /** A name's point in this container's coordinates, screen px. */
   private locate(spec: string): Point {
     const parsed = parseSpec(spec)
-    const entry = this.registry.lookupNode(parsed.name)
+    const entry = this.registry.nodes.get(parsed.name)
     if (entry) {
       const local = this.relativeTo(entry.transform)
       const p =
@@ -1066,14 +1063,14 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
           : entry.node.anchor(this.frame.anchorString(parsed.anchor))
       return local ? local.apply(p) : p
     }
-    const coord = this.registry.lookupCoordinate(parsed.name)
+    const coord = this.registry.coordinates.get(parsed.name)
     // A coordinate is a zero-size node: every anchor is the point.
     if (coord) {
       const local = this.relativeTo(coord.transform)
       return local ? local.apply(coord.at) : coord.at
     }
     throw new JikzError('unknown-name', 
-      `Picture: unknown node "${parsed.name}" (known: ${this.registry.knownNames()}).`
+      `Picture: unknown node "${parsed.name}" (known: ${this.registry.known()}).`
     )
   }
 
@@ -1083,7 +1080,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
    * `own⁻¹ ∘ source`. `undefined` when both spaces coincide, which is
    * the common case and lets callers skip the wrapping entirely.
    */
-  protected relativeTo(source: Transform | undefined): Transform | undefined {
+  private relativeTo(source: Transform | undefined): Transform | undefined {
     if (source === this.ownTransform) return undefined
     const own = this.ownTransform
     if (!own) return source
@@ -1105,7 +1102,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     // boundary point along the ray toward the other endpoint. Anything
     // else is a fixed point.
     const { name, anchor } = parseSpec(spec)
-    const entry = anchor === undefined ? this.registry.lookupNode(name) : undefined
+    const entry = anchor === undefined ? this.registry.nodes.get(name) : undefined
     if (!entry) return this.locate(spec)
     const local = this.relativeTo(entry.transform)
     return local ? new TransformedAnchorable(entry.node, local) : entry.node
@@ -1120,33 +1117,29 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
  * transform and style chain.
  */
 export class Scope<S extends ShapeSet = {}> extends ItemContainer<S> {
-  readonly frame: Frame
-  protected readonly registry: ContainerRoot
-  protected readonly ownTransform: Transform | undefined
-
-  /** Scopes borrow the root picture's shape set. */
-  protected get shapes(): S | undefined {
-    return this.registry.shapeSet() as S | undefined
-  }
-
+  /** @internal */
   constructor(
-    root: ContainerRoot,
-    frame: Frame,
+    registry: Registry,
+    readonly frame: Frame,
     /** `canvas` transforms from the picture down to this scope, px. */
-    accumulated: Transform | undefined,
+    protected readonly ownTransform: Transform | undefined,
+    /** @internal */
     readonly cascade: readonly StyleLevel[],
     /** This scope's options, as written. */
     readonly options: ScopeOptions,
-    /** The group properties the backend puts on the wrapping element, px. */
+    /**
+     * The group properties the backend puts on the wrapping element, px.
+     * @internal
+     */
     readonly groupOptions: GroupRenderOptions
   ) {
-    super()
-    this.frame = frame
-    this.registry = root
-    this.ownTransform = accumulated
+    super(registry)
   }
 
-  /** Whether this scope needs a real group element in the output. */
+  /**
+   * Whether this scope needs a real group element in the output.
+   * @internal
+   */
   get needsGroup(): boolean {
     const o = this.groupOptions
     return Boolean(

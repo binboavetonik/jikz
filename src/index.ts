@@ -31,10 +31,10 @@ export type {
 } from './picture/Picture'
 export type {
   ItemContainer, Scope, NodeOptionsFor, AddableItems, AddableCluster, AddOptions,
-  PictureEdgeOptions, PlacementOptions, AliasOptions, PictureEndpoint, PictureItem, PathMode,
+  PictureEdgeOptions, PlacementOptions, AliasOptions, BuilderOptions, BuiltNode, PictureEndpoint, PathMode,
   PictureTextOptions, DrawOptions, ShadeOptions, ScopeOptions, GroupRenderOptions,
 } from './picture/Container'
-export type { EveryOptions, StyleChain, StyleLevel } from './picture/cascade'
+export type { EveryOptions } from './picture/cascade'
 export type { Pen, PenOptions, PenPoint, ToOptions } from './picture/Pen'
 export { rel, screen, isRelative } from './picture/Frame'
 export type { Frame, FrameOptions, FrameName, RelativePoint, FrameMappable } from './picture/Frame'
@@ -96,7 +96,9 @@ export type { PlotMark, PlotMarkSpec } from './geometry/PlotMark'
 export { Node, node } from './node/Node'
 export type { NodeOptions, ShapeSpec, ShapeOptionsFor } from './node/Node'
 export { Edge, edge } from './node/Edge'
-export type { ArrowTip, ArrowTipSpec, ArrowSpec, EdgeRouting, EdgeAnchorSpec, EdgeOptions } from './node/Edge'
+export type {
+  ArrowTip, ArrowTipSpec, ArrowSpec, EdgeRouting, EdgeAnchorSpec, EdgeOptions, LoopDirection,
+} from './node/Edge'
 export { straightRouter, orthogonalRouter, busRouter } from './node/routers'
 export type { EdgeRouter } from './node/routers'
 export {
@@ -110,7 +112,7 @@ export type { CardinalAnchor, TextAnchor, StandardAnchor, AnchorSpec, Anchorable
 export { basicShapes } from './geometry/shapes/basic'
 export type { DiamondOptions } from './geometry/shapes/basic'
 export { defineShape, isShapeKind } from './geometry/ShapeKind'
-export type { ShapeKind, ShapeSet, ShapeOptionsOf } from './geometry/ShapeKind'
+export type { ShapeKind, ShapeSet, ShapeOptionsOf, ShapeFactory, FactoryOptions } from './geometry/ShapeKind'
 export type { Shape, ShapeOptions, Size } from './geometry/Shape'
 export { OutlineShape, boxAnchors } from './geometry/OutlineShape'
 export type { Drawing, BorderRotateOptions } from './geometry/OutlineShape'

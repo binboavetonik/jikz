@@ -1,66 +1,63 @@
 /**
  * Typed node-option builders — the code-first API for logic gates,
- * mirroring `circuit` in ext/circuits. Each returns ordinary
- * {@link NodeOptions} carrying the gate's shape kind, so they need no
+ * mirroring `circuit` in ext/circuits. Each returns the options
+ * of a node, carrying the gate's shape kind, so they need no
  * shape set; string specs (`node({ shape: 'and' })` against a picture
  * holding {@link gateShapes}) remain the data-driven route.
  */
-import type { NodeOptions } from '../../node/Node'
+import type { BuilderOptions, BuiltNode } from '../../picture/Container'
 import { gateShapes, iecGateShapes } from './shapes'
 import type { GateKind, LogicGateOptions, UnaryGateOptions } from './gate'
 import type { ShapeOptions } from '../../geometry/Shape'
 
-/** NodeOptions minus the fields a builder fills in for you. */
-type BaseOptions = Omit<NodeOptions, 'shape' | 'shapeOptions'>
-
 /** What the builders of one-input gates take: node options plus the gate's own. */
-export type UnaryGateNodeOptions = BaseOptions & Omit<UnaryGateOptions, keyof ShapeOptions>
+export type UnaryGateNodeOptions = BuilderOptions & Omit<UnaryGateOptions, keyof ShapeOptions>
 
 /** What the other gate builders take: that, and how many `inputs`. */
-export type GateNodeOptions = BaseOptions & Omit<LogicGateOptions, keyof ShapeOptions>
+export type GateNodeOptions = BuilderOptions & Omit<LogicGateOptions, keyof ShapeOptions>
 
 const builders = (shapes: typeof gateShapes) => {
-  const build = (kind: GateKind, { standard, inputs, inverted, ...base }: GateNodeOptions): NodeOptions => {
+  const build = (kind: GateKind, { standard, inputs, inverted, ...base }: GateNodeOptions): BuiltNode => {
     const own: LogicGateOptions = {
       ...(standard && { standard }),
       ...(inputs !== undefined && { inputs }),
       ...(inverted && { inverted }),
     }
-    const shape = shapes[kind]
-    return Object.keys(own).length > 0 ? { ...base, shape, shapeOptions: own } : { ...base, shape }
+    const node = { ...base, shape: shapes[kind], ...(Object.keys(own).length > 0 && { shapeOptions: own }) }
+    return node
   }
 
   return {
     /** AND gate. */
-    and(options: GateNodeOptions = {}): NodeOptions {
+    and(options: GateNodeOptions = {}): BuiltNode {
       return build('and', options)
     },
     /** NAND gate (negated AND). */
-    nand(options: GateNodeOptions = {}): NodeOptions {
+    nand(options: GateNodeOptions = {}): BuiltNode {
       return build('nand', options)
     },
     /** OR gate. */
-    or(options: GateNodeOptions = {}): NodeOptions {
+    or(options: GateNodeOptions = {}): BuiltNode {
       return build('or', options)
     },
     /** NOR gate (negated OR). */
-    nor(options: GateNodeOptions = {}): NodeOptions {
+    nor(options: GateNodeOptions = {}): BuiltNode {
       return build('nor', options)
     },
     /** XOR gate. */
-    xor(options: GateNodeOptions = {}): NodeOptions {
+    xor(options: GateNodeOptions = {}): BuiltNode {
       return build('xor', options)
     },
     /** XNOR gate (negated XOR). */
-    xnor(options: GateNodeOptions = {}): NodeOptions {
+    xnor(options: GateNodeOptions = {}): BuiltNode {
       return build('xnor', options)
     },
     /** NOT gate (inverter). */
-    not(options: UnaryGateNodeOptions = {}): NodeOptions {
+    not(options: UnaryGateNodeOptions = {}): BuiltNode {
       return build('not', options)
     },
     /** Buffer gate. */
-    buffer(options: UnaryGateNodeOptions = {}): NodeOptions {
+    buffer(options: UnaryGateNodeOptions = {}): BuiltNode {
       return build('buffer', options)
     },
   } as const

@@ -43,7 +43,7 @@ import { normalizePatternSpec, type FillPatternSpec } from './FillPattern'
 import { addStops, angleToGradientCoords, isLinearGradient, normalizeGradientSpec, type GradientSpec } from './Gradient'
 import { normalizeShadowSpec, parseColorForFilter, type DropShadowSpec } from './Shadow'
 import type { LayerName } from './Layer'
-import { escape, SVGBuilder, SVGElement, type SVGChild } from './SVGBuilder'
+import { escape, SVGBuilder, SVGHandle, type SVGChild } from './SVGBuilder'
 import { DefsManager } from './DefsManager'
 import { LayerStack } from './LayerStack'
 import {
@@ -210,7 +210,7 @@ const METHODS = new Map<string | undefined, readonly [method: Method, property: 
  * builder to serialize (works in any JS environment), or `mount()` to
  * attach a live DOM tree (browser only).
  */
-export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
+export class SVGRenderer implements Renderer<SVGHandle, SVGBuilder> {
   private draw: SVGBuilder
   private sceneRoot: SVGBuilder
   /** The groups around the scene, which outlive a {@link clear}. */
@@ -466,9 +466,9 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     target: SVGBuilder,
     style: RenderStyle,
     d: string,
-    make: (into: SVGBuilder) => SVGElement = (into) => into.path(d),
+    make: (into: SVGBuilder) => SVGHandle = (into) => into.path(d),
     tips: SVGAttributes = {}
-  ): SVGElement {
+  ): SVGHandle {
     const bounds = () => pathFromSVG(d).bounds
     const double = doubleOf(style)
     if (!double) return make(target).attr({ ...this.styleAttributes(style, bounds), ...tips })
@@ -515,7 +515,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     return this.layerStack.current() ?? this.sceneRoot
   }
 
-  private applyOptions(el: SVGElement, options?: RenderOptions): SVGElement {
+  private applyOptions(el: SVGHandle, options?: RenderOptions): SVGHandle {
     if (!options) return el
 
     if (options.className) {
@@ -556,7 +556,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   // Primitive Rendering
   // ─────────────────────────────────────────────────────────────────────────────
 
-  renderPoint(p: Point, options?: RenderOptions): SVGElement {
+  renderPoint(p: Point, options?: RenderOptions): SVGHandle {
     const style = this.getStyle(options)
     const radius = pointMarkerRadius(style.strokeWidth)
 
@@ -572,7 +572,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     return this.applyOptions(el, options)
   }
 
-  renderLine(line: Line, options?: RenderOptions): SVGElement {
+  renderLine(line: Line, options?: RenderOptions): SVGHandle {
     const style = this.getStyle(options)
     const tips = arrowTips(style)
     const { start, end } = line
@@ -583,7 +583,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     return this.applyOptions(el, options)
   }
 
-  renderCircle(circle: Circle, options?: RenderOptions): SVGElement {
+  renderCircle(circle: Circle, options?: RenderOptions): SVGHandle {
     const { radius, center } = circle
     const el = this.paint(this.getTarget(), this.getStyle(options), circle.toSVGPath(), (into) =>
       into.circle(radius * 2).attr({ cx: center.x, cy: center.y })
@@ -591,11 +591,11 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     return this.applyOptions(el, options)
   }
 
-  renderArc(arc: Arc, options?: RenderOptions): SVGElement {
+  renderArc(arc: Arc, options?: RenderOptions): SVGHandle {
     return this.renderPathData(arc.toSVGPath(), options)
   }
 
-  renderEllipse(ellipse: Ellipse, options?: RenderOptions): SVGElement {
+  renderEllipse(ellipse: Ellipse, options?: RenderOptions): SVGHandle {
     // Native <ellipse> only when axis-aligned; SVG has no rotated
     // ellipse element, so rotated ones go through the path pipeline.
     const { a, b, center, rotation } = ellipse
@@ -611,7 +611,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
    * render method (Triangle, Parabola, Hyperbola, Plot, complex shapes):
    * rendered through its toSVGPath() outline.
    */
-  renderShape(shape: Shape, options?: RenderOptions): SVGElement {
+  renderShape(shape: Shape, options?: RenderOptions): SVGHandle {
     return this.renderPathData(shape.toSVGPath(), options)
   }
 
@@ -621,7 +621,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
    * Marks inherit the plot's resolved stroke color — open marks stroke
    * it, `*Filled` marks fill with it.
    */
-  renderPlot(plot: Plot, options?: RenderOptions): SVGElement {
+  renderPlot(plot: Plot, options?: RenderOptions): SVGHandle {
     const el = this.renderPathData(plot.toSVGPath(), options)
 
     const marks = plot.marks
@@ -646,7 +646,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     return el
   }
 
-  renderRect(rect: Rectangle, options?: RenderOptions): SVGElement {
+  renderRect(rect: Rectangle, options?: RenderOptions): SVGHandle {
     const style = this.getStyle(options)
     const { x, y, width, height } = rect
     const r = style.roundedCorners
@@ -656,11 +656,11 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     return this.applyOptions(el, options)
   }
 
-  renderPolygon(polygon: Polygon, options?: RenderOptions): SVGElement {
+  renderPolygon(polygon: Polygon, options?: RenderOptions): SVGHandle {
     return this.renderPathData(polygon.toSVGPath(), options)
   }
 
-  renderPath(path: Path, options?: RenderOptions): SVGElement {
+  renderPath(path: Path, options?: RenderOptions): SVGHandle {
     return this.renderPathData(path.toSVGPath(), options)
   }
 
@@ -671,7 +671,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
    * convention). An arrow tip has the size it would have at the end of
    * this line. The marks of a `bare` one are a group by themselves.
    */
-  renderMarkedPath(mp: MarkedPath, options?: RenderOptions): SVGElement {
+  renderMarkedPath(mp: MarkedPath, options?: RenderOptions): SVGHandle {
     const style = this.getStyle(options)
     const { stroke = '#000', fill = 'none' } = style
     const target = mp.bare ? this.getTarget().group() : this.getTarget()
@@ -708,7 +708,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
    * Text color follows the text convention — the resolved stroke —
    * unless the TextPath carries its own `color`.
    */
-  renderTextPath(tp: TextPath, options?: RenderOptions): SVGElement {
+  renderTextPath(tp: TextPath, options?: RenderOptions): SVGHandle {
     const style = this.getStyle(options)
     const o = tp.options
 
@@ -740,7 +740,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   }
 
   /** Anything that is drawn as a path, with its corners rounded and its arrow tips on. */
-  private renderPathData(rawPathData: string, options?: RenderOptions): SVGElement {
+  private renderPathData(rawPathData: string, options?: RenderOptions): SVGHandle {
     const style = this.getStyle(options)
     const { d, attrs } = this.withTips(this.pathData(rawPathData, style), arrowTips(style), style)
     return this.applyOptions(this.paint(this.getTarget(), style, d, undefined, attrs), options)
@@ -750,7 +750,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   // Node System Rendering
   // ─────────────────────────────────────────────────────────────────────────────
 
-  renderNode(node: Node, options?: RenderOptions): SVGElement {
+  renderNode(node: Node, options?: RenderOptions): SVGHandle {
     const style = this.getStyle(options)
     const g = this.getTarget().group()
     this.paint(g, style, this.pathData(node.toSVGPath(), style))
@@ -808,7 +808,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     return this.applyOptions(g, options)
   }
 
-  renderEdge(edge: Edge, options?: RenderOptions): SVGElement {
+  renderEdge(edge: Edge, options?: RenderOptions): SVGHandle {
     const style = this.getStyle(options)
     const g = this.getTarget().group()
     const { d, attrs } = this.withTips(edge.toSVGPath(), edge.tipsIn(style), style)
@@ -857,7 +857,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   // Text Rendering
   // ─────────────────────────────────────────────────────────────────────────────
 
-  renderText(text: string, position: Point, options?: TextOptions): SVGElement {
+  renderText(text: string, position: Point, options?: TextOptions): SVGHandle {
     const style = this.getStyle(options)
 
     // Check if it's LaTeX
@@ -923,7 +923,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
      * text is; math is text.
      */
     color?: string
-  ): SVGElement {
+  ): SVGHandle {
     const ink = color ?? '#000'
     let container = target ?? this.getTarget()
     if (options?.rotate) container = this.rotated(container, options.rotate, position)
@@ -985,7 +985,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     container: SVGBuilder,
     fontSize: number,
     ink: string
-  ): SVGElement {
+  ): SVGHandle {
     const { width, height } = size
     const x = center.x - width / 2
     const y = center.y - height / 2
@@ -1041,7 +1041,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     options: TextOptions | undefined,
     ink: string,
     align: 'left' | 'center' | 'right' = 'center'
-  ): SVGElement {
+  ): SVGHandle {
     const fontSize = options?.fontSize ?? DEFAULT_FONT_SIZE
     const font = {
       fontSize,
@@ -1138,7 +1138,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   /**
    * Render LaTeX label at a position
    */
-  renderMath(tex: string, position: Point, options?: MathRendererOptions & TextOptions): SVGElement {
+  renderMath(tex: string, position: Point, options?: MathRendererOptions & TextOptions): SVGHandle {
     const displayMode = options?.displayMode ?? false
     const wrapped = displayMode ? `$$${tex}$$` : `$${tex}$`
     return this.renderLaTeX(
@@ -1215,7 +1215,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   // Utilities
   // ─────────────────────────────────────────────────────────────────────────────
 
-  render(obj: Renderable, options?: RenderOptions): SVGElement {
+  render(obj: Renderable, options?: RenderOptions): SVGHandle {
     // What paints itself says so, whatever it calls itself.
     if (isPaintable(obj)) {
       const style = this.getStyle(options)
@@ -1231,7 +1231,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     }
     const [method, property] = METHODS.get(tagOf(obj)) ?? []
     if (method && property! in obj) {
-      return (this[method] as (obj: Renderable, options?: RenderOptions) => SVGElement)(obj, options)
+      return (this[method] as (obj: Renderable, options?: RenderOptions) => SVGHandle)(obj, options)
     }
     if (isShapeLike(obj)) {
       return this.renderShape(obj, options)

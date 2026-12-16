@@ -25,9 +25,7 @@ import { atLeast } from '../../geometry/figures'
 import { defineShape, type ShapeSet } from '../../geometry/ShapeKind'
 import { em, pt } from '../../core/units'
 import { basicShapes, type DiamondOptions } from '../../geometry/shapes/basic'
-import type { NodeOptions } from '../../node/Node'
-import type { PlacementOptions, AliasOptions } from '../../picture/Container'
-import type { RenderOptions } from '../../render/Renderer'
+import type { BuilderOptions, BuiltNode } from '../../picture/Container'
 
 const ORIGIN = { x: 0, y: 0 }
 /** TeX's `\baselineskip`, px: 1.2 times the font size. */
@@ -69,24 +67,19 @@ export const erShapes = {
 /** Shape names in {@link erShapes}. */
 export type ErShapeName = keyof typeof erShapes
 
-/** What the builders take: a node's options plus the picture's placement, alias and paint keys, passed through. */
-type BaseOptions = Omit<NodeOptions, 'shape' | 'shapeOptions'> & PlacementOptions & AliasOptions & RenderOptions
-/** What they return: `NodeOptions` for `pic.node()`, placement and paint included. */
-export type BuiltNode = NodeOptions & PlacementOptions & AliasOptions & RenderOptions
-
-/** Typed builders — each returns `NodeOptions` for `pic.node()`. */
+/** Typed builders — each returns the options for `pic.node()`. */
 export const er = {
-  entity(options: BaseOptions = {}): BuiltNode {
+  entity(options: BuilderOptions = {}): BuiltNode {
     return { minWidth: 0, minHeight: 0, ...options, shape: erShapes.entity }
   },
-  relationship(options: BaseOptions = {}): BuiltNode {
+  relationship(options: BuilderOptions = {}): BuiltNode {
     return { minWidth: 0, minHeight: 0, innerSep: RELATIONSHIP_INNER_SEP, ...options, shape: erShapes.relationship }
   },
-  attribute(options: BaseOptions = {}): BuiltNode {
+  attribute(options: BuilderOptions = {}): BuiltNode {
     return { minWidth: 0, minHeight: 0, ...options, shape: erShapes.attribute }
   },
   /** TikZ `key attribute`: an attribute in italics. */
-  keyAttribute(options: BaseOptions = {}): BuiltNode {
+  keyAttribute(options: BuilderOptions = {}): BuiltNode {
     return er.attribute({ ...options, textStyle: { fontStyle: 'italic', ...options.textStyle } })
   },
 }

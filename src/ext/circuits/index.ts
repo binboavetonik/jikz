@@ -57,7 +57,7 @@ export type {
 } from './ports'
 export { junctionDot, wire } from './wires'
 export { circuit, iecCircuit } from './builders'
-export type { CircuitBuilder } from './builders'
+export type { CircuitBuilder, SymbolBuilderOptions } from './builders'
 
 export {
   Resistor,
@@ -97,7 +97,7 @@ export {
   SOURCE_DEFAULT_WIDTH,
   SOURCE_DEFAULT_HEIGHT,
 } from './symbols/sources'
-export type { SourceOptions } from './symbols/sources'
+export type { SourceOptions, SourceSymbol } from './symbols/sources'
 
 export { Ground, ground, GROUND_DEFAULT_WIDTH, GROUND_DEFAULT_HEIGHT } from './symbols/ground'
 export type { GroundOptions } from './symbols/ground'
