@@ -24,8 +24,8 @@ describe('edges between the same two nodes', () => {
   })
 
   it('leave an edge that says how it goes alone', () => {
-    const g = layered().node('a').node('b').edge('a', 'b', { bendAngle: 10 }).edge('a', 'b').build()
-    const alone = layered().node('a').node('b').edge('a', 'b', { bendAngle: 10 }).build()
+    const g = layered().node('a').node('b').edge('a', 'b', { bend: 10 }).edge('a', 'b').build()
+    const alone = layered().node('a').node('b').edge('a', 'b', { bend: 10 }).build()
     expect(g.edges[0]!.toSVGPath()).toBe(alone.edges[0]!.toSVGPath())
   })
 

@@ -35,7 +35,7 @@ describe.each(kinds)('edges of a %s', (kind) => {
     { route: orthogonalRouter() },
     { route: busRouter({ y: 90 }) },
     { bendPoints: [point(90, 90)] },
-    { bendAngle: 30 },
+    { bend: 30 },
     { out: 300, in: 120 },
     { route: (from, to) => path().moveTo(from).curveTo(from.add(0, 130), to.sub(0, 130), to) },
   ]
@@ -95,13 +95,13 @@ describe('curves', () => {
     const out = edge(A, B, { out: 270, in: 180 })
     expect(out.from).toEqual(A.anchor(270))
     expect(out.to).toEqual(B.anchor(180))
-    const bent = edge(A, B, { bendAngle: 30 })
+    const bent = edge(A, B, { bend: 30 })
     expect(bent.from).toEqual(A.anchor(-30))
     expect(bent.to).toEqual(B.anchor(210))
   })
 
   it('there and back with the same bend do not overlap', () => {
-    const [go, back] = [edge(A, B, { bendAngle: 20 }), edge(B, A, { bendAngle: 20 })]
+    const [go, back] = [edge(A, B, { bend: 20 }), edge(B, A, { bend: 20 })]
     expect(go.pointAt(0.5).y).toBeLessThan(-10)
     expect(back.pointAt(0.5).y).toBeGreaterThan(10)
     expect(go.from.distanceTo(back.to)).toBeGreaterThan(10)
@@ -114,8 +114,8 @@ describe('shortening', () => {
     const e = edge(point(0, 0), point(100, 60), { routing: 'horizontal-vertical', shortenStart: 5, shortenEnd: 70 })
     expect([e.from, e.to]).toEqual([long.from, long.to])
     expect([e.start, e.end]).toEqual([point(5, 0), point(90, 0)])
-    const curve = edge(point(0, 0), point(100, 0), { bendAngle: 45 })
-    const cut = edge(point(0, 0), point(100, 0), { bendAngle: 45, shortenStart: 10, shortenEnd: 10 })
+    const curve = edge(point(0, 0), point(100, 0), { bend: 45 })
+    const cut = edge(point(0, 0), point(100, 0), { bend: 45, shortenStart: 10, shortenEnd: 10 })
     expect(cut.start.distanceTo(curve.pointAt(10 / curve.path.length))).toBeLessThan(1e-3)
     expect(cut.path.length).toBeCloseTo(curve.path.length - 20, 3)
   })

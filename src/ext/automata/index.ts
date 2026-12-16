@@ -60,7 +60,7 @@ export const INITIAL_TEXT: string = 'start'
  * rings as one path, so one stroke paints both.
  */
 export class DoubleCircle implements Shape {
-  readonly type = 'accepting state' as const
+  readonly kind = 'accepting state' as const
   private readonly outer: Circle
   readonly gap: number
 

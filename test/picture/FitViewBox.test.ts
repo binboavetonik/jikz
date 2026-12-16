@@ -53,7 +53,7 @@ describe('fit viewBox', () => {
       .edge(point(0, 0), point(100, 0), { arrowEnd: 'none' })
       .toSVG({ fit: true, padding: 0 })
     const bent = picture()
-      .edge(point(0, 0), point(100, 0), { arrowEnd: 'none', bendAngle: 45 })
+      .edge(point(0, 0), point(100, 0), { arrowEnd: 'none', bend: 45 })
       .toSVG({ fit: true, padding: 0 })
     const [, , , hStraight] = viewBoxOf(straight)
     const [, , , hBent] = viewBoxOf(bent)

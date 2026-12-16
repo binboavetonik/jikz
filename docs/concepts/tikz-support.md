@@ -20,12 +20,12 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `(A)`, `(A.north)`, `(A.30)` | `'A'`, `'A.north'`, `'A.30'` — numeric anchors follow the picture's frame (`A.90` is the top in `frame: 'math'`) | ✅ |
 | `($(A)!0.5!(B)$)`, `!2cm!`, `!(P)!` projection | `A.toward(B, 0.5)`, `A.towardByDistance(B, 20)`, `P.project(A, B)` | ✅ |
 | `!θ:` rotation modifier | `p.rotateAround(c, θ)` | ✅ |
-| `(A \|- B)`, `(A -\| B)` | `A.horAt(B)`, `A.verAt(B)` | ✅ |
+| `(A \|- B)`, `(A -\| B)` | `A.withYOf(B)`, `A.withXOf(B)` | ✅ |
 | `++(dx,dy)` relative | `rel(dx, dy)` as the point of any pen verb; `+(dx,dy)` (no pen move) is `pen.position.add(…)` | ✅ |
 | `\coordinate (P) at …` | `pic.coordinate('P', p)`; mid-path `pen.coordinate('P')` | ✅ |
 | `xyz`, `canvas polar`, `node cs`, `intersection cs`, `tangent cs` | intersections via `intersect*()` functions; the rest have no analogue | 🟡 |
 | lengths `1cm`, `10pt`, `2em` | `cm(1)`, `pt(10)`, `em(2, fontSize)`, `length('3mm')`; `picture({ unit: cm(1) })` for coordinates | ✅ |
-| colours `blue!30!white` | `color('blue!30!white')`, `mix(a, b, t)`, `defineColor`, the 19 xcolor names, then the CSS ones | ✅ |
+| colours `blue!30!white` | `color('blue!30!white')`, `mix(a, b, t)`, `registerColor`, the 19 xcolor names, then the CSS ones | ✅ |
 | y up, counter-clockwise, `A.90` = top | `picture({ frame: 'math' })`, 1 unit = 1 cm unless `unit` says otherwise — mapped at insertion; geometry stays screen space, `resolve()` reads back in the frame | ✅ |
 
 ## Paths and the pen
@@ -40,7 +40,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `coordinate (P)` on a path | `pen.coordinate('P')` | ✅ |
 | `[opts]` mid-path | `pen.push({ style })` | ✅ |
 | `rectangle`, `circle`, `ellipse`, `arc[start angle, end angle, radius]`, `grid`, `parabola`, `sin`, `cos` | `pen.rectangle()`, `.circle()`, `.ellipse()`, `.arc({ start, end, radius })`, `.grid()`, `.parabola()`, `.sin()`, `.cos()` | ✅ |
-| `plot` | `plot()`, `plotParametric()`, `plotPolar()`, `plotFromPoints()` with `marks`; `smooth`, `smooth cycle`, `tension` are `smoothPath(plot, tension)` | ✅ as shapes |
+| `plot` | `plot()`, `plotParametric()`, `plotPolar()`, `plotFromPoints()` with `marks`; `smooth`, `smooth cycle`, `tension` are `smoothPath(plot, { tension })` | ✅ as shapes |
 | `svg "…"` | `pathFromSVG(d)` | ✅ |
 | `pic`, `let`, `foreach` | a pic is a value you hand to a verb (`angle(A, B, C)`); JS loops; `let` is a variable | ✅ by construction |
 | `edge` from a path | `pic.edge(a, b, …)` as its own statement | ✅ |
@@ -75,7 +75,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `\draw (A) -- (B)` (border to border) | `pic.edge('A', 'B')` — no tip by default, as TikZ | ✅ |
 | `\draw[->]`, `<-`, `<->` | `arrowEnd: '->'` / `'<-'` / `'<->'`, or `'stealth'`, `'latex'`, `'to'`, `'\|'`, `'\|\|'`, `'*'`, `'o'`, `'square'`, `'diamond'`, `'roundCap'`; on an edge or in any style | ✅ 10 tips, PGF's sizes |
 | `{Stealth[length=3mm, open]}`, `>>` | `arrowEnd: { tip: 'stealth', length: 12, open: true }`, `['stealth', 'stealth']`; `width`, `scale`, `fill`, `color`, `reversed`, `sep` | ✅ |
-| `bend left=`, `out=`/`in=`, `looseness=`, `min distance=` | `bendAngle`, `out`/`in`, `looseness`, `minDistance` | ✅ |
+| `bend left=`, `out=`/`in=`, `looseness=`, `min distance=` | `bend`, `out`/`in`, `looseness`, `minDistance` | ✅ |
 | `(A) -\| (B)`, `(A) \|- (B)` (cut at the borders) | `routing: 'horizontal-vertical'`, `'vertical-horizontal'` | ✅ |
 | `loop above` … | `loop: 'above'` | ✅ TikZ's angles and size |
 | `node[midway, above]{x}`, `node[auto, swap]` on an edge, several of them | `label: { text, pos, at \| swap, distance, style }`, `labels: [...]` | ✅ |

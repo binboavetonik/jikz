@@ -42,7 +42,7 @@ export default function render(container: HTMLElement) {
   // Chain-base annotation (TikZ: attack the base of the chain)
   // Below the board, clear of the pawn it points at (the chain base is
   // on b2, and a label hung off that square covered the disc).
-  pic.text(sq(1, 1), 'chain base — attack it', { at: 'south', distance: 10, textAnchor: 'start', style: { fontSize: 10, fill: '#7c3aed' } })
+  pic.text(sq(1, 1), 'chain base — attack it', { at: 'south', distance: 16, anchor: 'west', style: { fontSize: 10, fill: '#7c3aed' } })
 
   pic.mount(container, { fit: true, padding: 10 })
 }

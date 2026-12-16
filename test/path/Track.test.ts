@@ -11,8 +11,8 @@ const shapes: Record<string, Path> = {
   'a corner': path().moveTo(point(0, 0)).lineTo(point(30, 0)).lineTo(point(30, 100)),
   'a lopsided curve': lopsided(),
   'a curve with a cusp': path().moveTo(point(0, 0)).curveTo(point(100, 100), point(0, 100), point(100, 0)),
-  'an ellipse arc': path().moveTo(point(0, 0)).arcTo(80, 20, 30, false, true, point(90, 40)),
-  'two strokes': path().moveTo(point(0, 0)).lineTo(point(50, 0)).moveTo(point(0, 20)).circularArcTo(25, true, true, point(50, 20)),
+  'an ellipse arc': path().moveTo(point(0, 0)).arcTo(point(90, 40), { xRadius: 80, yRadius: 20, rotation: 30 }),
+  'two strokes': path().moveTo(point(0, 0)).lineTo(point(50, 0)).moveTo(point(0, 20)).arcTo(point(50, 20), { radius: 25, largeArc: true }),
   'a closed outline': path().moveTo(point(0, 0)).lineTo(point(60, 0)).curveTo(point(80, 20), point(80, 40), point(60, 60)).close(),
 }
 

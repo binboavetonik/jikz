@@ -4,7 +4,7 @@ import type { ShapeOptions } from '../geometry/Shape'
 import type { ShapeKind, ShapeSet } from '../geometry/ShapeKind'
 import type { PointLike } from '../core/types'
 import { Transform } from '../core/Transform'
-import { type AnchorSpec, type Anchorable } from '../core/Anchor'
+import type { AnchorSpec, Anchorable, StandardAnchor } from '../core/Anchor'
 import {
   DEFAULT_LABEL_FONT_SIZE,
   Node,
@@ -40,6 +40,7 @@ import { Frame, screen } from './Frame'
 import { path } from '../path/Path'
 import { everyText, Paint, type EveryOptions, type StyleLevel } from './cascade'
 import type { Registry } from './registry'
+import { bendDegrees } from '../path/bezier'
 
 export type { EveryOptions, StyleChain, StyleLevel } from './cascade'
 
@@ -60,10 +61,13 @@ export interface PictureTextOptions {
   math?: boolean
   /** Colour and font. Absent, text follows the pen. */
   style?: TextStyle
-  /** Horizontal alignment on the point (default `'middle'`). */
-  textAnchor?: 'start' | 'middle' | 'end'
-  /** Vertical alignment on the point (default `'middle'`). */
-  dominantBaseline?: 'auto' | 'middle' | 'hanging' | 'alphabetic'
+  /**
+   * The part of the text that goes there — TikZ `anchor`: `'west'` runs
+   * right from the point, `'north'` hangs below it, `'base west'`
+   * begins on it with its baseline. Default: centred on the point, or
+   * with `at` the side that faces it.
+   */
+  anchor?: StandardAnchor
   /** Rotate the text about its point, degrees, in the picture's frame (clockwise by default). */
   rotate?: number
   className?: string
@@ -395,7 +399,7 @@ function framedEdge(frame: Frame, o: EdgeOptions): EdgeOptions {
   const out: EdgeOptions = { ...o }
   if (o.out !== undefined) out.out = frame.angle(o.out)
   if (o.in !== undefined) out.in = frame.angle(o.in)
-  if (o.bendAngle !== undefined) out.bendAngle = frame.bend(o.bendAngle)
+  if (o.bend !== undefined) out.bend = frame.bend(bendDegrees(o.bend))
   if (o.fromAnchor !== undefined) out.fromAnchor = anchor(o.fromAnchor)
   if (o.toAnchor !== undefined) out.toAnchor = anchor(o.toAnchor)
   if (o.bendPoints) out.bendPoints = o.bendPoints.map((b) => frame.point(b))
@@ -737,7 +741,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
    * const org = tree({ name: 'org', at: point(20, 20) }).root('CEO').children(['CTO', 'CFO']).build()
    * picture({ shapes: allShapes })
    *   .add(org, { nodes: { style: green }, edges: { style: { stroke: '#64748b' } } })
-   *   .edge('org-1', 'org-2', { bendAngle: 40 })
+   *   .edge('org-1', 'org-2', { bend: 40 })
    * ```
    */
   add(
@@ -769,7 +773,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
           kind: 'text',
           at: frame.point({ x: x + 6, y: y + 4 + style.fontSize / 2 }),
           text: label,
-          options: { textAnchor: 'start', style },
+          options: { anchor: 'west', style },
         })
       }
     }

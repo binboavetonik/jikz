@@ -28,6 +28,6 @@ export default function render(container: HTMLElement) {
     { label: 'rapid', marks: { name: 'o', size: 6 }, labelInData: 'end' }
   )
 
-  pic.text(point(48, 18), 'rapid rating, 12 months', { textAnchor: 'start', style: { fontSize: 10 } })
+  pic.text(point(48, 18), 'rapid rating, 12 months', { anchor: 'west', style: { fontSize: 10 } })
   pic.mount(container, { width: 460, height: 230 })
 }

@@ -25,8 +25,8 @@ check('polar(270,10).y', polar(270, 10).y, -10)
 
 // point ops
 check('toward 0.5 x', point(0, 0).toward(point(10, 20), 0.5).x, 5)
-check('horAt = (this.x, other.y)', JSON.stringify(point(1, 2).horAt(point(3, 4)).toArray()), JSON.stringify([1, 4]))
-check('verAt = (other.x, this.y)', JSON.stringify(point(1, 2).verAt(point(3, 4)).toArray()), JSON.stringify([3, 2]))
+check('horAt = (this.x, other.y)', JSON.stringify(point(1, 2).withYOf(point(3, 4)).toArray()), JSON.stringify([1, 4]))
+check('verAt = (other.x, this.y)', JSON.stringify(point(1, 2).withXOf(point(3, 4)).toArray()), JSON.stringify([3, 2]))
 
 // circle-line intersection: unit circle at origin, horizontal line y=0 → ±1
 const hits = intersectLineCircle(line(point(-2, 0), point(2, 0)), circle(point(0, 0), 1)).points

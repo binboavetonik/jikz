@@ -23,7 +23,7 @@ export default function render(container: HTMLElement) {
       [kit.currentSource(), 'current source'],
       [kit.opAmp(), 'op amp'],
     ]
-    pic.text(point(20, top), title, { textAnchor: 'start', style: { fontSize: 13, fontWeight: 'bold' } })
+    pic.text(point(20, top), title, { anchor: 'west', style: { fontSize: 13, fontWeight: 'bold' } })
     cells.forEach(([options, label], i) => {
       const at = point(55 + (i % 5) * 90, top + 30 + Math.floor(i / 5) * 55)
       pic.node(`${title}${i}`, { ...options, at })

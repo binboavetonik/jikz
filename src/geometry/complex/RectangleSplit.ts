@@ -24,7 +24,7 @@ const ORDINALS =
  * text each are to come, and will change this.
  */
 export class RectangleSplit extends OutlineShape<RectangleSplitOptions> {
-  readonly type = 'rectangle split' as const
+  readonly kind = 'rectangle split' as const
 
   protected draw(width: number, height: number): Drawing {
     const { parts = 2, horizontal = false } = this.options

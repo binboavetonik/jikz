@@ -60,7 +60,7 @@ export const fitTrapezium = turned((content: Size, options: TrapeziumOptions): S
  * sides (`'left side'`, …).
  */
 export class Trapezium extends OutlineShape<TrapeziumOptions> {
-  readonly type = 'trapezium' as const
+  readonly kind = 'trapezium' as const
 
   protected draw(width: number, height: number): Drawing {
     return drawTrapezium(width, height, this.options)

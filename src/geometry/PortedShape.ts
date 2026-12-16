@@ -37,7 +37,7 @@ export type SymbolStandard = 'ansi' | 'iec'
  * endpoint) when the node is rotated.
  */
 export abstract class PortedShape implements Shape {
-  abstract readonly type: string
+  abstract readonly kind: string
   readonly center: Point
   readonly width: number
   readonly height: number

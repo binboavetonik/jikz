@@ -137,7 +137,7 @@ describe('Triangle', () => {
     it('all medians pass through centroid', () => {
       const centroid = t.centroid
       for (const median of t.medians) {
-        expect(median.containsPoint(centroid)).toBe(true)
+        expect(median.passesThrough(centroid)).toBe(true)
       }
     })
   })
@@ -162,7 +162,7 @@ describe('Triangle', () => {
     it('perpBisectorA bisects and is perpendicular to sideA', () => {
       const pb = t.perpBisectorA
       expect(t.sideA.isPerpendicularTo(pb)).toBe(true)
-      expect(pb.containsPoint(t.sideA.midpoint)).toBe(true)
+      expect(pb.passesThrough(t.sideA.midpoint)).toBe(true)
     })
 
     it('perpendicularBisectors returns all three', () => {
@@ -172,7 +172,7 @@ describe('Triangle', () => {
     it('all perpendicular bisectors pass through circumcenter', () => {
       const cc = t.circumcenter
       for (const pb of t.perpendicularBisectors) {
-        expect(pb.containsPoint(cc)).toBe(true)
+        expect(pb.passesThrough(cc)).toBe(true)
       }
     })
   })
@@ -182,9 +182,9 @@ describe('Triangle', () => {
 
     it('circumcircle passes through all vertices', () => {
       const cc = t.circumcircle
-      expect(cc.containsPoint(t.A)).toBe(true)
-      expect(cc.containsPoint(t.B)).toBe(true)
-      expect(cc.containsPoint(t.C)).toBe(true)
+      expect(cc.passesThrough(t.A)).toBe(true)
+      expect(cc.passesThrough(t.B)).toBe(true)
+      expect(cc.passesThrough(t.C)).toBe(true)
     })
 
     it('circumradius equals circumcircle radius', () => {

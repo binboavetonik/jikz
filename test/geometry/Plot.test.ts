@@ -24,13 +24,13 @@ describe('Plot', () => {
     it('creates a plot from points', () => {
       const pts = [point(0, 0), point(1, 1), point(2, 0)]
       const p = new Plot(pts)
-      expect(p.length).toBe(3)
+      expect(p.points.length).toBe(3)
       expect(p.closed).toBe(false)
     })
 
     it('creates a closed plot', () => {
       const pts = [point(0, 0), point(1, 1), point(2, 0)]
-      const p = new Plot(pts, true)
+      const p = new Plot(pts, { closed: true })
       expect(p.closed).toBe(true)
     })
   })
@@ -70,7 +70,7 @@ describe('Plot', () => {
 
     it('scaleXY applies different factors', () => {
       const p = new Plot([point(1, 2)])
-      const scaled = p.scaleXY(2, 3)
+      const scaled = p.scale(2, 3)
       expect(scaled.points[0]!.x).toBe(2)
       expect(scaled.points[0]!.y).toBe(6)
     })
@@ -94,7 +94,7 @@ describe('Plot', () => {
     })
 
     it('adds Z for closed plots', () => {
-      const p = new Plot([point(0, 0), point(10, 10), point(20, 0)], true)
+      const p = new Plot([point(0, 0), point(10, 10), point(20, 0)], { closed: true })
       const path = p.toSVGPath()
       expect(path).toContain('Z')
     })
@@ -106,13 +106,13 @@ describe('Plot', () => {
       const p = new Plot(pts)
       const subsampled = p.subsample(10)
 
-      expect(subsampled.length).toBeLessThanOrEqual(12)  // ~10 + possible last point
+      expect(subsampled.points.length).toBeLessThanOrEqual(12)  // ~10 + possible last point
     })
 
     it('preserves plot if already small enough', () => {
       const p = new Plot([point(0, 0), point(1, 1)])
       const subsampled = p.subsample(10)
-      expect(subsampled.length).toBe(2)
+      expect(subsampled.points.length).toBe(2)
     })
   })
 })
@@ -120,7 +120,7 @@ describe('Plot', () => {
 describe('plot function', () => {
   it('plots y = x', () => {
     const p = plot(x => x, { domain: [0, 10], samples: 11 })
-    expect(p.length).toBe(11)
+    expect(p.points.length).toBe(11)
     expect(p.points[0]!.x).toBeCloseTo(0)
     expect(p.points[0]!.y).toBeCloseTo(0)
     expect(p.points[10]!.x).toBeCloseTo(10)
@@ -129,7 +129,7 @@ describe('plot function', () => {
 
   it('plots y = x²', () => {
     const p = plot(x => x * x, { domain: [-2, 2], samples: 5 })
-    expect(p.length).toBe(5)
+    expect(p.points.length).toBe(5)
 
     // Check midpoint (x=0, y=0)
     expect(p.points[2]!.x).toBeCloseTo(0)
@@ -138,7 +138,7 @@ describe('plot function', () => {
 
   it('plots sin function', () => {
     const p = plot(Math.sin, { domain: [0, Math.PI], samples: 5 })
-    expect(p.length).toBe(5)
+    expect(p.points.length).toBe(5)
 
     // sin(π/2) = 1
     expect(p.points[2]!.y).toBeCloseTo(1)
@@ -163,13 +163,13 @@ describe('plot function', () => {
   it('clips to range', () => {
     const p = plot(x => x * 10, { domain: [0, 10], samples: 11, range: [0, 50] })
     // Should skip points where y > 50 (x > 5)
-    expect(p.length).toBe(6)  // x = 0, 1, 2, 3, 4, 5
+    expect(p.points.length).toBe(6)  // x = 0, 1, 2, 3, 4, 5
   })
 
   it('skips NaN values', () => {
     const p = plot(x => x < 0 ? NaN : x, { domain: [-1, 1], samples: 3 })
     // Only x=0 and x=1 should produce valid points
-    expect(p.length).toBe(2)
+    expect(p.points.length).toBe(2)
   })
 })
 
@@ -180,7 +180,7 @@ describe('plotParametric', () => {
       { domain: [0, 2 * Math.PI], samples: 5 }
     )
 
-    expect(p.length).toBe(5)
+    expect(p.points.length).toBe(5)
     expect(p.points[0]!.x).toBeCloseTo(1)
     expect(p.points[0]!.y).toBeCloseTo(0)
   })
@@ -199,7 +199,7 @@ describe('plotParametric', () => {
 describe('plotPolar', () => {
   it('plots a circle', () => {
     const p = plotPolar(theta => 50, { domain: [0, 360], samples: 5 })
-    expect(p.length).toBe(5)
+    expect(p.points.length).toBe(5)
 
     // All points should be at distance 50 from origin
     for (const pt of p.points) {
@@ -222,7 +222,7 @@ describe('convenience functions', () => {
   describe('plotSin', () => {
     it('creates a sine wave', () => {
       const p = plotSin({ samples: 50 })
-      expect(p.length).toBe(50)
+      expect(p.points.length).toBe(50)
 
       // Check peak around π/2
       const peakIndex = Math.floor(50 * 0.25)
@@ -233,7 +233,7 @@ describe('convenience functions', () => {
   describe('plotCos', () => {
     it('creates a cosine wave', () => {
       const p = plotCos({ samples: 50 })
-      expect(p.length).toBe(50)
+      expect(p.points.length).toBe(50)
 
       // Starts at y=1
       expect(p.points[0]!.y).toBeCloseTo(1)
@@ -267,7 +267,7 @@ describe('convenience functions', () => {
   describe('plotGaussian', () => {
     it('creates a bell curve', () => {
       const p = plotGaussian(0, 1, { samples: 50 })
-      expect(p.length).toBe(50)
+      expect(p.points.length).toBe(50)
 
       // Peak should be at mean (center of samples)
       const peakIndex = Math.floor(50 / 2)
@@ -283,35 +283,35 @@ describe('convenience functions', () => {
     it('creates a closed circular plot', () => {
       const p = plotCircle(50, { x: 0, y: 0 }, 8)
       expect(p.closed).toBe(true)
-      expect(p.length).toBe(8)
+      expect(p.points.length).toBe(8)
     })
   })
 
   describe('plotLissajous', () => {
     it('creates a Lissajous curve', () => {
       const p = plotLissajous(3, 2)
-      expect(p.length).toBeGreaterThan(0)
+      expect(p.points.length).toBeGreaterThan(0)
     })
   })
 
   describe('plotSpiral', () => {
     it('creates a spiral', () => {
       const p = plotSpiral(1, 0.5, 2)
-      expect(p.length).toBeGreaterThan(0)
+      expect(p.points.length).toBeGreaterThan(0)
     })
   })
 
   describe('plotRose', () => {
     it('creates a rose curve', () => {
       const p = plotRose(5, 50)
-      expect(p.length).toBeGreaterThan(0)
+      expect(p.points.length).toBeGreaterThan(0)
     })
   })
 
   describe('plotCardioid', () => {
     it('creates a cardioid', () => {
       const p = plotCardioid(50)
-      expect(p.length).toBe(100)
+      expect(p.points.length).toBe(100)
     })
   })
 })
@@ -319,7 +319,7 @@ describe('convenience functions', () => {
 describe('plotFromCoords', () => {
   it('creates plot from coordinate pairs', () => {
     const p = plotFromCoords([[0, 0], [10, 10], [20, 0]])
-    expect(p.length).toBe(3)
+    expect(p.points.length).toBe(3)
     expect(p.points[1]!.x).toBe(10)
   })
 })
@@ -328,6 +328,6 @@ describe('plotFromPoints', () => {
   it('creates plot from point array', () => {
     const pts = [point(0, 0), point(10, 10)]
     const p = plotFromPoints(pts)
-    expect(p.length).toBe(2)
+    expect(p.points.length).toBe(2)
   })
 })

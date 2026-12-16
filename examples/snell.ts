@@ -45,7 +45,7 @@ export default function render(container: HTMLElement) {
     pic.text(point(356, 195), 'water', { style: { fontSize: 11 } })
     pic.text(point(24, 24),
       'incidence: ' + deg + '°  →  refraction: ' + (t2 * 180 / Math.PI).toFixed(1) + '°',
-      { textAnchor: 'start', style: { fontSize: 10, fill: '#475569' } })
+      { anchor: 'west', style: { fontSize: 10, fill: '#475569' } })
 
     pic.mount(out, { width: 420, height: 230 })
   }

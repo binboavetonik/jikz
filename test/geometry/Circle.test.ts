@@ -60,9 +60,9 @@ describe('Circle', () => {
       const c = circleEnclosing3(point(0, 0), point(10, 0), point(5, 5))
       expect(c).not.toBeNull()
       // All three points should be on or inside the circle
-      expect(c.containsPointInside(point(0, 0))).toBe(true)
-      expect(c.containsPointInside(point(10, 0))).toBe(true)
-      expect(c.containsPointInside(point(5, 5))).toBe(true)
+      expect(c.contains(point(0, 0))).toBe(true)
+      expect(c.contains(point(10, 0))).toBe(true)
+      expect(c.contains(point(5, 5))).toBe(true)
     })
   })
 
@@ -89,11 +89,11 @@ describe('Circle', () => {
     const c = circle(point(0, 0), 10)
 
     it('pointAt() returns point at angle', () => {
-      const p0 = c.pointAt(0)
+      const p0 = c.pointAtAngle(0)
       expect(p0.x).toBeCloseTo(10)
       expect(p0.y).toBeCloseTo(0)
 
-      const p90 = c.pointAt(90)
+      const p90 = c.pointAtAngle(90)
       expect(p90.x).toBeCloseTo(0)
       expect(p90.y).toBeCloseTo(10)
     })
@@ -104,16 +104,16 @@ describe('Circle', () => {
     })
 
     it('cardinal points are correct', () => {
-      expect(c.pointAt(90).y).toBeCloseTo(10)
-      expect(c.pointAt(270).y).toBeCloseTo(-10)
-      expect(c.pointAt(0).x).toBeCloseTo(10)
-      expect(c.pointAt(180).x).toBeCloseTo(-10)
+      expect(c.pointAtAngle(90).y).toBeCloseTo(10)
+      expect(c.pointAtAngle(270).y).toBeCloseTo(-10)
+      expect(c.pointAtAngle(0).x).toBeCloseTo(10)
+      expect(c.pointAtAngle(180).x).toBeCloseTo(-10)
     })
 
     it('diagonal points are correct', () => {
       const diag = 10 * Math.cos(Math.PI / 4)
-      expect(c.pointAt(45).x).toBeCloseTo(diag)
-      expect(c.pointAt(45).y).toBeCloseTo(diag)
+      expect(c.pointAtAngle(45).x).toBeCloseTo(diag)
+      expect(c.pointAtAngle(45).y).toBeCloseTo(diag)
     })
   })
 
@@ -121,15 +121,15 @@ describe('Circle', () => {
     const c = circle(point(0, 0), 10)
 
     it('containsPoint() checks if on circle boundary', () => {
-      expect(c.containsPoint(point(10, 0))).toBe(true)
-      expect(c.containsPoint(point(0, 10))).toBe(true)
-      expect(c.containsPoint(point(5, 0))).toBe(false)
+      expect(c.passesThrough(point(10, 0))).toBe(true)
+      expect(c.passesThrough(point(0, 10))).toBe(true)
+      expect(c.passesThrough(point(5, 0))).toBe(false)
     })
 
     it('containsPointInside() checks if inside or on boundary', () => {
-      expect(c.containsPointInside(point(10, 0))).toBe(true)
-      expect(c.containsPointInside(point(5, 0))).toBe(true)
-      expect(c.containsPointInside(point(15, 0))).toBe(false)
+      expect(c.contains(point(10, 0))).toBe(true)
+      expect(c.contains(point(5, 0))).toBe(true)
+      expect(c.contains(point(15, 0))).toBe(false)
     })
 
     it('distanceToPoint() returns signed distance', () => {
@@ -180,8 +180,8 @@ describe('Circle', () => {
       expect(scaled.radius).toBe(20)
     })
 
-    it('scaleAround() scales from point', () => {
-      const scaled = c.scaleAround(point(10, 0), 2)
+    it('scale() about another point moves the centre', () => {
+      const scaled = c.scale(2, point(10, 0))
       expect(scaled.center.x).toBeCloseTo(-10)
       expect(scaled.radius).toBe(20)
     })

@@ -8,7 +8,7 @@ export type EllipseCalloutOptions = CalloutOptions
 
 /** A round speech bubble. Anchor: `'pointer'`, its tip; the compass points are the bubble's. */
 export class EllipseCallout extends OutlineShape<EllipseCalloutOptions> {
-  readonly type = 'ellipse callout' as const
+  readonly kind = 'ellipse callout' as const
 
   protected draw(width: number, height: number): Drawing {
     const [a, b] = [width / 2, height / 2]
@@ -25,7 +25,7 @@ export class EllipseCallout extends OutlineShape<EllipseCalloutOptions> {
     const pace = Math.hypot(a * Math.sin(at), b * Math.cos(at))
     const half = Math.min((this.options.pointerWidth ?? 15) / 2 / pace, Math.PI / 4)
     return {
-      outline: path().moveTo(on(at + half)).arcTo(a, b, 0, true, true, on(at - half)).lineTo(tip).close(),
+      outline: path().moveTo(on(at + half)).arcTo(on(at - half), { xRadius: a, yRadius: b, largeArc: true }).lineTo(tip).close(),
       anchors,
     }
   }

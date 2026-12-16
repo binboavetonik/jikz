@@ -47,7 +47,7 @@ export function intersectLineLine(
   const t =
     ((line2.start.x - line1.start.x) * d2.y - (line2.start.y - line1.start.y) * d2.x) / cross
 
-  const intersection = line1.at(t)
+  const intersection = line1.pointAt(t)
   return { points: [intersection], coincident: false }
 }
 
@@ -248,7 +248,7 @@ export function intersectLineArc(
 ): IntersectionResult {
   const circleResult = intersectLineCircle(line, arc.circle, epsilon)
 
-  const validPoints = circleResult.points.filter((p) => arc.containsPoint(p, epsilon))
+  const validPoints = circleResult.points.filter((p) => arc.passesThrough(p, epsilon))
 
   return { points: validPoints, coincident: false }
 }
@@ -303,12 +303,12 @@ export function intersectArcArc(arc1: Arc, arc2: Arc, epsilon = EPSILON): Inters
         }
       }
     }
-    const points = angles.map((a) => arc1.circle.pointAt(a))
+    const points = angles.map((a) => arc1.circle.pointAtAngle(a))
     return { points, coincident: hasContinuousOverlap }
   }
 
   const validPoints = circleResult.points.filter(
-    (p) => arc1.containsPoint(p, epsilon) && arc2.containsPoint(p, epsilon)
+    (p) => arc1.passesThrough(p, epsilon) && arc2.passesThrough(p, epsilon)
   )
 
   return { points: validPoints, coincident: false }

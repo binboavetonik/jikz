@@ -35,7 +35,7 @@ export const fitTriangle = turned((content: Size, options: IsoscelesTriangleOpti
  * triangle standing on its base.
  */
 export class IsoscelesTriangle extends OutlineShape<IsoscelesTriangleOptions> {
-  readonly type = 'isosceles triangle' as const
+  readonly kind = 'isosceles triangle' as const
 
   protected draw(width: number, height: number): Drawing {
     const apex = point(0, -height / 2)

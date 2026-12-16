@@ -37,6 +37,11 @@ export interface BezierRouteOptions {
   minDistance?: number
 }
 
+/** A bend in degrees: positive, or `'left'` for 30, to the left of travel. */
+export function bendDegrees(bend: BezierRouteOptions['bend'] = 0): number {
+  return bend === 'left' ? 30 : bend === 'right' ? -30 : bend
+}
+
 function ctrl(p: Point, dist: number, angle: number): Point {
   return point(
     p.x + dist * Math.cos(degToRad(angle)),
@@ -65,8 +70,7 @@ export function bezierControlPoints(
   options: BezierRouteOptions = {}
 ): [Point, Point] {
   const { out, in: inAngle, looseness = 1, outLooseness, inLooseness, minDistance = 0 } = options
-  const bend = options.bend ?? 0
-  const bendAngle = bend === 'left' ? 30 : bend === 'right' ? -30 : bend
+  const bend = bendDegrees(options.bend)
 
   const length = from.distanceTo(to)
   const effectiveLength = length < EPSILON ? 40 : length
@@ -82,9 +86,9 @@ export function bezierControlPoints(
     return [ctrl(from, outDist, outAng), ctrl(to, inDist, inAng)]
   }
 
-  if (bendAngle !== 0) {
-    const outAngle = baseAngle - bendAngle
-    const inAngle = baseAngle + 180 + bendAngle
+  if (bend !== 0) {
+    const outAngle = baseAngle - bend
+    const inAngle = baseAngle + 180 + bend
     return [ctrl(from, outDist, outAngle), ctrl(to, inDist, inAngle)]
   }
 

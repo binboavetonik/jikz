@@ -67,8 +67,8 @@ describe('a name has one home', () => {
     expect(figure).toBeInstanceOf(Triangle)
     expect([figure.A.x, figure.C.y]).toEqual([0, 40])
 
-    expect(shapes.regularPolygon({ sides: 7, width: 40 }).type).toBe('regular polygon')
-    expect(shapes.isoscelesTriangle({ width: 40, height: 40 }).type).toBe('isosceles triangle')
+    expect(shapes.regularPolygon({ sides: 7, width: 40 }).kind).toBe('regular polygon')
+    expect(shapes.isoscelesTriangle({ width: 40, height: 40 }).kind).toBe('isosceles triangle')
   })
 
   it('every shape of the catalogue has its factory in /shapes', () => {

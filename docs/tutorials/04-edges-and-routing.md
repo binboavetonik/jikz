@@ -37,13 +37,14 @@ Tutorial 3 applies verbatim.
 ## Curving: bend, out/in, loops
 
 ```ts
-pic.edge('A', 'B', { bendAngle: 35, label: 'bend left' })  // TikZ bend left=35
+pic.edge('A', 'B', { bend: 35, label: 'bend left' })       // TikZ bend left=35
 pic.edge('B', 'C', { out: 315, in: 225 })                  // leaves up-right, comes in from up-left
 pic.edge('C', 'C', { loop: 'above' })                      // TikZ to[loop above]
 pic.edge('D', 'D')                                         // self-edge → loop above
 ```
 
-- `bendAngle` — positive bends **left of travel** (screen-independent,
+- `bend` — degrees, or `'left'` and `'right'` for TikZ's 30; positive
+  bends **left of travel** (screen-independent,
   so it means the same as in TikZ).
 - `out`/`in` — absolute angles in
   [screen convention](../concepts/coordinate-system.md) (270 = north).
@@ -67,7 +68,7 @@ In a `layered()` graph a loop goes out on the side that does not run
 into the neighbouring levels. Edges that would cover each other — two
 between the same nodes, or there and back, or two loops — are drawn
 apart there and in `graph()`. In a picture you bend them yourself:
-`pic.edge('A', 'B', { bendAngle: 20 }).edge('B', 'A', { bendAngle: 20 })`.
+`pic.edge('A', 'B', { bend: 20 }).edge('B', 'A', { bend: 20 })`.
 
 ## Arrow tips
 
@@ -123,7 +124,7 @@ everything on this page — five nodes, bent transition edges with
 labels, and a self-loop:
 
 ```ts
-pic.edge('CLOSED', 'SYN', { arrowEnd: 'stealth', label: 'send SYN', bendAngle: 15 })
+pic.edge('CLOSED', 'SYN', { arrowEnd: 'stealth', label: 'send SYN', bend: 15 })
 pic.edge('EST', 'EST',    { arrowEnd: 'stealth', loop: 'above', label: 'data' })
 ```
 

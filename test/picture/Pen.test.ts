@@ -79,10 +79,10 @@ describe('pen path geometry', () => {
     expect(svg).toContain('Q 150 50, 150 0')
   })
 
-  it('through / bendTo compile cubic segments ending at the target', () => {
+  it('through and to compile cubic segments ending at the target', () => {
     const pic = picture()
     pic.pen().moveTo(0, 0).through(point(50, -20), point(100, 0))
-    pic.pen().moveTo(0, 50).bendTo(point(100, 50), 30)
+    pic.pen().moveTo(0, 50).to(point(100, 50), { bend: 30 })
     const svg = pic.toSVG({ width: 120, height: 80 })
     // `through` passes THROUGH its point: two cubics joined there.
     expect(svg).toMatch(
@@ -91,14 +91,15 @@ describe('pen path geometry', () => {
     expect(svg).toMatch(/M 0 50 C [\d.]+ [\d.-]+, [\d.]+ [\d.-]+, 100 50/)
   })
 
-  it('bendTo bends the same way as to({ bend }) and as an edge', () => {
+  it('to({ bend }) bends the same way as an edge', () => {
     const a = picture()
-    a.pen().moveTo(0, 50).bendTo(point(100, 50), 30)
+    a.pen().moveTo(0, 50).to(point(100, 50), { bend: 30 })
     const b = picture()
-    b.pen().moveTo(0, 50).to(point(100, 50), { bend: 30 })
+    b.edge(point(0, 50), point(100, 50), { bend: 30 })
     const svgA = a.toSVG({ width: 120, height: 80 })
     const svgB = b.toSVG({ width: 120, height: 80 })
-    expect(svgA).toBe(svgB)
+    const curve = (svg: string) => /d="(M [^"]+)"/.exec(svg)![1]
+    expect(curve(svgA)).toBe(curve(svgB))
     // Positive bend is LEFT of travel; heading east on screen that is up.
     const cp = svgA.match(/C ([\d.]+) ([\d.-]+),/)!
     expect(Number(cp[2])).toBeLessThan(50)
@@ -155,8 +156,8 @@ describe('pen path geometry', () => {
 
   it('arcTo / circularArcTo compile SVG arc segments', () => {
     const pic = picture()
-    pic.pen().moveTo(0, 0).arcTo(30, 20, 0, false, true, point(60, 0))
-    pic.pen().moveTo(0, 50).circularArcTo(25, false, true, point(50, 50))
+    pic.pen().moveTo(0, 0).arcTo(point(60, 0), { xRadius: 30, yRadius: 20 })
+    pic.pen().moveTo(0, 50).arcTo(point(50, 50), { radius: 25 })
     const svg = pic.toSVG({ width: 100, height: 100 })
     expect(svg).toContain('M 0 0 A 30 20 0 0 1 60 0')
     expect(svg).toContain('M 0 50 A 25 25 0 0 1 50 50')
@@ -219,7 +220,7 @@ describe('pen labels', () => {
     // semicircle (0,50) → (100,50), sweep=true bulges up: apex (50, 0)
     pic.pen()
       .moveTo(0, 50)
-      .circularArcTo(50, false, true, point(100, 50))
+      .arcTo(point(100, 50), { radius: 50 })
       .label('a', { pos: 0.5, at: 'center' })
     const xy = textXY(pic.toSVG({ width: 120, height: 80 }), 'a')
     expect(xy.x).toBeCloseTo(50, 9)
@@ -231,7 +232,7 @@ describe('pen labels', () => {
     // at the apex the pen travels east → left is north (up)
     pic.pen()
       .moveTo(0, 50)
-      .circularArcTo(50, false, true, point(100, 50))
+      .arcTo(point(100, 50), { radius: 50 })
       .label('a', { pos: 0.5, distance: 8 })
     const xy = textXY(pic.toSVG({ width: 120, height: 80 }), 'a')
     expect(xy.x).toBeCloseTo(50, 9)
@@ -240,7 +241,7 @@ describe('pen labels', () => {
 
   it('fit viewBox covers an arc bulge', () => {
     const pic = picture()
-    pic.pen().moveTo(0, 50).circularArcTo(50, false, true, point(100, 50))
+    pic.pen().moveTo(0, 50).arcTo(point(100, 50), { radius: 50 })
     const svg = pic.toSVG({ fit: true, padding: 0 })
     // bulge apex is (50, 0); chord ends at y=50 → viewBox starts at y=0
     expect(svg).toMatch(/viewBox="0 0 100 50/)

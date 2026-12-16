@@ -39,8 +39,8 @@ describe('Shape contract', () => {
   for (const { name, shape, cx, cy } of candidates) {
     describe(name, () => {
       it('exposes a non-empty type tag', () => {
-        expect(typeof shape.type).toBe('string')
-        expect(shape.type.length).toBeGreaterThan(0)
+        expect(typeof shape.kind).toBe('string')
+        expect(shape.kind.length).toBeGreaterThan(0)
       })
 
       it('has a center near the expected point', () => {

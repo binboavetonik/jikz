@@ -17,7 +17,7 @@ describe('attribute precision', () => {
   const svg = () => new SVGBuilder()
 
   it('rounds long decimals in numeric attributes', () => {
-    const out = svg().circle(10).attr({ cx: 59.99999999999999, cy: 110 })
+    const out = svg().el('circle', { cx: 59.99999999999999, cy: 110 })
     const s = out.node.attrs
     const b = svg()
     b.node.children.push(out.node)
@@ -28,7 +28,7 @@ describe('attribute precision', () => {
 
   it('rounds long decimals inside path data', () => {
     const b = svg()
-    b.path('M 0.1234567891234 0 L 131.42857142857142 97.99416799999999')
+    b.el('path', { d: 'M 0.1234567891234 0 L 131.42857142857142 97.99416799999999' })
 
     const out = b.toSVG({ width: 10, height: 10 })
     expect(out).toContain('d="M 0.123457 0 L 131.428571 97.994168"')
@@ -37,13 +37,13 @@ describe('attribute precision', () => {
 
   it('rounds what is written with an exponent to what it is', () => {
     const b = svg()
-    b.path('M 0 1.2246467991473532e-15 L 1e-7 -2.5e-12 L 1.5e-3 12.5')
+    b.el('path', { d: 'M 0 1.2246467991473532e-15 L 1e-7 -2.5e-12 L 1.5e-3 12.5' })
     expect(b.toSVG()).toContain('d="M 0 0 L 0 0 L 0.0015 12.5"')
   })
 
   it('strips trailing zeros rather than padding to six places', () => {
     const b = svg()
-    b.circle(1).attr({ cx: 59.99999999999999, cy: 2.5 })
+    b.el('circle', { r: 0.5, cx: 59.99999999999999, cy: 2.5 })
 
     const out = b.toSVG({ width: 10, height: 10 })
     expect(out).toContain('cx="60"')
@@ -53,7 +53,7 @@ describe('attribute precision', () => {
 
   it('keeps six decimal places of real precision', () => {
     const b = svg()
-    b.circle(1).attr({ cx: 131.4285714285, cy: -0.500004 })
+    b.el('circle', { r: 0.5, cx: 131.4285714285, cy: -0.500004 })
 
     const out = b.toSVG({ width: 10, height: 10 })
     expect(out).toContain('cx="131.428571"')
@@ -62,7 +62,7 @@ describe('attribute precision', () => {
 
   it('collapses sub-threshold noise to zero', () => {
     const b = svg()
-    b.circle(1).attr({ cx: 1e-15, cy: -1e-15 })
+    b.el('circle', { r: 0.5, cx: 1e-15, cy: -1e-15 })
 
     const out = b.toSVG({ width: 10, height: 10 })
     expect(out).toContain('cx="0"')
@@ -72,7 +72,7 @@ describe('attribute precision', () => {
 
   it('leaves non-numeric attributes alone', () => {
     const b = svg()
-    b.circle(1).attr({ fill: '#dc2626', class: 'pt-1.2345678901', id: 'a.b.c' })
+    b.el('circle', { r: 0.5, fill: '#dc2626', class: 'pt-1.2345678901', id: 'a.b.c' })
 
     const out = b.toSVG({ width: 10, height: 10 })
     expect(out).toContain('fill="#dc2626"')
@@ -81,14 +81,14 @@ describe('attribute precision', () => {
 
   it('does not round text content, which may be a user label', () => {
     const b = svg()
-    b.text('pi = 3.14159265358979')
+    b.el('text', {}, 'pi = 3.14159265358979')
 
     expect(b.toSVG({ width: 10, height: 10 })).toContain('pi = 3.14159265358979')
   })
 
   it('rounds transform and viewBox too', () => {
     const b = svg()
-    b.circle(1).attr({ transform: 'rotate(45.000000000000014, 1.9999999999999998, 0)' })
+    b.el('circle', { r: 0.5, transform: 'rotate(45.000000000000014, 1.9999999999999998, 0)' })
 
     const out = b.toSVG({ width: 10.000000000001, height: 10 })
     expect(out).toContain('rotate(45, 2, 0)')
@@ -98,7 +98,7 @@ describe('attribute precision', () => {
   it('is byte-identical across repeated renders', () => {
     const build = () => {
       const b = svg()
-      b.path(`M ${Math.sin(1) * 100} ${Math.cos(1) * 100} L ${Math.sqrt(2) * 50} 0`)
+      b.el('path', { d: `M ${Math.sin(1) * 100} ${Math.cos(1) * 100} L ${Math.sqrt(2) * 50} 0` })
       return b.toSVG({ width: 100, height: 100 })
     }
     expect(build()).toBe(build())
@@ -108,7 +108,7 @@ describe('attribute precision', () => {
   it('throws on a coordinate that is not a number, and says where', () => {
     const of = (attrs: Parameters<ReturnType<typeof svg>['attr']>[0]) => {
       const b = svg()
-      b.circle(1).attr(attrs)
+      b.el('circle', attrs)
       return () => b.toSVG()
     }
     expect(of({ cx: NaN })).toThrow('<circle> would have cx="NaN"')
@@ -126,7 +126,7 @@ describe('attribute precision', () => {
   it('leaves ids, data and labels exactly as they are written', () => {
     const b = svg()
     const exact = { id: 'v-1.23456789', class: 'pt-1.2345678901', 'data-x': 0.12345678901, 'aria-label': 'pi is 3.14159265358979', href: '#v-1.23456789' }
-    b.circle(1).attr(exact)
+    b.el('circle', exact)
     const out = b.toSVG()
     for (const [name, value] of Object.entries(exact)) expect(out).toContain(`${name}="${value}"`)
   })

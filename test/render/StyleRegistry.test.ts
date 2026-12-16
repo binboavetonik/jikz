@@ -5,7 +5,7 @@ import { picture } from '../../src/picture/Picture'
 import {
   registerStyle,
   hasStyle,
-  registeredStyleNames,
+  registeredStyles,
   resolveStyle,
   parseStyleString,
 } from '../../src/render/StyleMapper'
@@ -29,7 +29,7 @@ describe('named style registry', () => {
     expect(hasStyle('mystyle')).toBe(true)
     expect(hasStyle('thick')).toBe(true)     // built-in
     expect(hasStyle('nope')).toBe(false)
-    expect(registeredStyleNames()).toContain('mystyle')
+    expect(registeredStyles()).toContain('mystyle')
   })
 
   it('parseStyleString resolves registered names alongside built-ins', () => {

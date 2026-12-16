@@ -16,7 +16,7 @@ export interface ForbiddenSignOptions extends ShapeOptions {
 
 /** A circle with a bar across it. */
 export class ForbiddenSign extends OutlineShape<ForbiddenSignOptions> {
-  readonly type = 'forbidden sign' as const
+  readonly kind = 'forbidden sign' as const
 
   protected override box(asked: Partial<Size>): Size {
     return squareBox(asked)

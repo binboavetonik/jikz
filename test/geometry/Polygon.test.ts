@@ -119,8 +119,8 @@ describe('Polygon', () => {
     })
 
     it('containsOnBoundary() checks boundary', () => {
-      expect(sq.containsOnBoundary(point(5, 0))).toBe(true)
-      expect(sq.containsOnBoundary(point(5, 5))).toBe(false)
+      expect(sq.passesThrough(point(5, 0))).toBe(true)
+      expect(sq.passesThrough(point(5, 5))).toBe(false)
     })
 
     it('closestPoint() returns nearest point on boundary', () => {

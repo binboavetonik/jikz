@@ -2,9 +2,28 @@ import { Point, point } from '../core/Point'
 import type { PointLike } from '../core/types'
 import { Transform } from '../core/Transform'
 import { degToRad } from '../utils/math'
+import { scaling } from '../geometry/scaling'
 import { mapRadii } from './arcMath'
 import { Track } from './Track'
 import { bezierControlPoints, type BezierRouteOptions } from './bezier'
+
+/** Keys of `arcTo`, lengths in coordinate units. */
+export interface ArcToOptions extends PenCircleOptions {
+  /** How far the ellipse is turned, degrees, the way angles go in the picture's frame. Default 0. */
+  rotation?: number
+  /** The longer way round. Default false. */
+  largeArc?: boolean
+  /**
+   * Which way to turn, as seen on the page. Default true. (A path
+   * written with y up, for a `frame: 'math'` picture, is turned over
+   * with everything in it; a pen takes care of that.)
+   */
+  clockwise?: boolean
+}
+
+/** A place given as a point or as `x, y`. */
+const spot = (a: PointLike | number, y: unknown): Point =>
+  typeof a === 'number' ? point(a, y as number) : point(a.x, a.y)
 
 /**
  * Path segment types
@@ -148,15 +167,19 @@ export class Path {
   /**
    * Move to a point (starts a new subpath)
    */
-  moveTo(p: PointLike): Path {
-    return new Path([...this._segments, { type: 'M', points: [point(p.x, p.y)] }])
+  moveTo(p: PointLike): Path
+  moveTo(x: number, y: number): Path
+  moveTo(a: PointLike | number, y?: number): Path {
+    return new Path([...this._segments, { type: 'M', points: [spot(a, y)] }])
   }
 
   /**
    * Draw a line to a point
    */
-  lineTo(p: PointLike): Path {
-    return this.draw({ type: 'L', points: [point(p.x, p.y)] })
+  lineTo(p: PointLike): Path
+  lineTo(x: number, y: number): Path
+  lineTo(a: PointLike | number, y?: number): Path {
+    return this.draw({ type: 'L', points: [spot(a, y)] })
   }
 
   /**
@@ -206,24 +229,16 @@ export class Path {
   }
 
   /**
-   * Draw an arc to a point
+   * A piece of a circle or an ellipse to a point: SVG's endpoint arc,
+   * the shorter way round unless `largeArc`. A radius too small to reach
+   * is made just large enough. TikZ's `arc`, by its angles, is {@link arc}.
    */
-  arcTo(
-    rx: number,
-    ry: number,
-    rotation: number,
-    largeArc: boolean,
-    sweep: boolean,
-    end: PointLike
-  ): Path {
-    return this.draw({ type: 'A', points: [point(end.x, end.y)], rx, ry, rotation, largeArc, sweep })
-  }
-
-  /**
-   * Draw a circular arc to a point
-   */
-  circularArcTo(radius: number, largeArc: boolean, sweep: boolean, end: PointLike): Path {
-    return this.arcTo(radius, radius, 0, largeArc, sweep, end)
+  arcTo(end: PointLike, options: ArcToOptions): Path
+  arcTo(x: number, y: number, options: ArcToOptions): Path
+  arcTo(a: PointLike | number, b: number | ArcToOptions, c?: ArcToOptions): Path {
+    const { radius = 1, xRadius: rx = radius, yRadius: ry = radius, rotation = 0, largeArc = false, clockwise: sweep = true } =
+      c ?? (b as ArcToOptions)
+    return this.draw({ type: 'A', points: [spot(a, b)], rx, ry, rotation, largeArc, sweep })
   }
 
   /** Close the piece being drawn: a line back to where it began, which is the current point again. */
@@ -248,8 +263,11 @@ export class Path {
    * path().moveTo(a).to(b, { out: 30, in: 150 })
    * ```
    */
-  to(p: PointLike, options?: BezierRouteOptions): Path {
-    const end = point(p.x, p.y)
+  to(p: PointLike, options?: BezierRouteOptions): Path
+  to(x: number, y: number, options?: BezierRouteOptions): Path
+  to(a: PointLike | number, b?: number | BezierRouteOptions, c?: BezierRouteOptions): Path {
+    const end = spot(a, b)
+    const options = typeof b === 'object' ? b : c
     if (!options || !hasRouting(options)) return this.lineTo(end)
     const [c1, c2] = bezierControlPoints(this._currentPoint, end, options)
     return this.curveTo(c1, c2, end)
@@ -258,15 +276,21 @@ export class Path {
   /**
    * TikZ -| operator: horizontal then vertical
    */
-  hvTo(p: PointLike): Path {
-    return this.horizontalTo(p.x).verticalTo(p.y)
+  hvTo(p: PointLike): Path
+  hvTo(x: number, y: number): Path
+  hvTo(a: PointLike | number, b?: number): Path {
+    const { x, y } = spot(a, b)
+    return this.horizontalTo(x).verticalTo(y)
   }
 
   /**
    * TikZ |- operator: vertical then horizontal
    */
-  vhTo(p: PointLike): Path {
-    return this.verticalTo(p.y).horizontalTo(p.x)
+  vhTo(p: PointLike): Path
+  vhTo(x: number, y: number): Path
+  vhTo(a: PointLike | number, b?: number): Path {
+    const { x, y } = spot(a, b)
+    return this.verticalTo(y).horizontalTo(x)
   }
 
   /**
@@ -292,19 +316,14 @@ export class Path {
   }
 
   /**
-   * Bent curve — TikZ `to[bend left=<angle>]`; a negative angle bends
-   * right. Sugar for `to(end, { bend: angle })`.
-   */
-  bendTo(end: PointLike, angle: number): Path {
-    return this.to(end, { bend: angle })
-  }
-
-  /**
    * TikZ `rectangle (corner)`: the upright rectangle between the current
    * point and `corner`, a closed piece of its own. The current point
    * moves to `corner`, as in TikZ.
    */
-  rectangle(corner: PointLike): Path {
+  rectangle(corner: PointLike): Path
+  rectangle(x: number, y: number): Path
+  rectangle(a: PointLike | number, b?: number): Path {
+    const corner = spot(a, b)
     const { x, y } = this._currentPoint
     return (this.moved ? this : this.moveTo(this._currentPoint))
       .lineTo(point(corner.x, y))
@@ -332,8 +351,8 @@ export class Path {
     const bare = this.moved ? new Path(this._segments.slice(0, -1)) : this
     return bare
       .moveTo(right)
-      .arcTo(rx, ry, 0, false, true, left)
-      .arcTo(rx, ry, 0, false, true, right)
+      .arcTo(left, { xRadius: rx, yRadius: ry })
+      .arcTo(right, { xRadius: rx, yRadius: ry })
       .close()
       .park(this._currentPoint)
   }
@@ -381,7 +400,11 @@ export class Path {
    * the origin wherever the box starts. The current point moves to
    * `corner`.
    */
-  grid(corner: PointLike, options: PenGridOptions = {}): Path {
+  grid(corner: PointLike, options?: PenGridOptions): Path
+  grid(x: number, y: number, options?: PenGridOptions): Path
+  grid(a: PointLike | number, b?: number | PenGridOptions, c?: PenGridOptions): Path {
+    const corner = spot(a, b)
+    const options = (typeof b === 'object' ? b : c) ?? {}
     const from = this._currentPoint
     const { step = 1, xstep = step, ystep = step } = options
     const [x0, x1] = from.x < corner.x ? [from.x, corner.x] : [corner.x, from.x]
@@ -521,18 +544,16 @@ export class Path {
     return this.transform(Transform.translation(dx, dy))
   }
 
-  /**
-   * Scale the path around a center point
-   */
-  scale(sx: number, sy: number = sx, center: PointLike = { x: 0, y: 0 }): Path {
-    return this.transform(new Transform([sx, 0, 0, sy, center.x * (1 - sx), center.y * (1 - sy)]))
+  /** Scale about a point, the origin if none is given. */
+  scale(factor: number, about?: PointLike): Path
+  scale(sx: number, sy: number, about?: PointLike): Path
+  scale(a: number, b?: number | PointLike, c?: PointLike): Path {
+    return this.transform(scaling(a, b, c, { x: 0, y: 0 }))
   }
 
-  /**
-   * Rotate the path around a center point
-   */
-  rotate(angle: number, center: PointLike = { x: 0, y: 0 }): Path {
-    return this.transform(Transform.rotationAround(center.x, center.y, angle))
+  /** Turn about a point, the origin if none is given. */
+  rotate(angle: number, about: PointLike = { x: 0, y: 0 }): Path {
+    return this.transform(Transform.rotationAround(about.x, about.y, angle))
   }
 
   /**
@@ -682,8 +703,8 @@ export function circlePath(center: PointLike, radius: number): Path {
   const cy = center.y
   return path()
     .moveTo(point(cx + radius, cy))
-    .arcTo(radius, radius, 0, false, true, point(cx - radius, cy))
-    .arcTo(radius, radius, 0, false, true, point(cx + radius, cy))
+    .arcTo(point(cx - radius, cy), { radius })
+    .arcTo(point(cx + radius, cy), { radius })
     .close()
 }
 
@@ -695,8 +716,8 @@ export function ellipsePath(center: PointLike, rx: number, ry: number): Path {
   const cy = center.y
   return path()
     .moveTo(point(cx + rx, cy))
-    .arcTo(rx, ry, 0, false, true, point(cx - rx, cy))
-    .arcTo(rx, ry, 0, false, true, point(cx + rx, cy))
+    .arcTo(point(cx - rx, cy), { xRadius: rx, yRadius: ry })
+    .arcTo(point(cx + rx, cy), { xRadius: rx, yRadius: ry })
     .close()
 }
 

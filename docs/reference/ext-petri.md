@@ -98,7 +98,7 @@ too — `textColor` and `fontSize` carry TikZ's white `\tiny` along:
 for (const t of tokens(at, 3, { size: 12, labels: ['a', 'b', 'c'] })) {
   pic.fill(circle(t.center, t.radius), { style: { fill: t.color } })
   if (t.text) {
-    pic.text(t.center, t.text, { textAnchor: 'middle', dominantBaseline: 'middle', style: { fontSize: t.fontSize, fill: t.textColor } })
+    pic.text(t.center, t.text, { style: { fontSize: t.fontSize, fill: t.textColor } })
   }
 }
 ```
@@ -121,7 +121,7 @@ you want to draw the dots yourself.
 
 ```ts
 pic.edge('p1', 't1', petriArcs.post)
-pic.edge('p3', 't2', { ...petriArcs.post, bendAngle: 20 })
+pic.edge('p3', 't2', { ...petriArcs.post, bend: 20 })
 ```
 
 Each names both ends rather than leaning on jikz's defaults, so

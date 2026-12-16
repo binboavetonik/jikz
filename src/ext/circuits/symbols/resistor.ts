@@ -24,7 +24,7 @@ const ZIGZAG_SEGMENTS = 6
  * tip), `out` (east lead tip).
  */
 export class Resistor extends TwoTerminalSymbol {
-  readonly type = 'resistor' as const
+  readonly kind = 'resistor' as const
 
   constructor(
     center: PointLike,

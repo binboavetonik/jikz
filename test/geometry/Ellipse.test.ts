@@ -14,15 +14,15 @@ describe('Ellipse', () => {
       const e = new Ellipse({ x: 100, y: 100 }, 50, 30)
       expect(e.center.x).toBe(100)
       expect(e.center.y).toBe(100)
-      expect(e.a).toBe(50)
-      expect(e.b).toBe(30)
+      expect(e.rx).toBe(50)
+      expect(e.ry).toBe(30)
       expect(e.rotation).toBe(0)
     })
 
     it('takes absolute value of radii', () => {
       const e = ellipse({ x: 0, y: 0 }, -50, -30)
-      expect(e.a).toBe(50)
-      expect(e.b).toBe(30)
+      expect(e.rx).toBe(50)
+      expect(e.ry).toBe(30)
     })
 
     it('accepts rotation angle', () => {
@@ -69,24 +69,24 @@ describe('Ellipse', () => {
     it('returns correct cardinal points', () => {
       const e = ellipse({ x: 100, y: 100 }, 50, 30)
 
-      expect(e.pointAt(0).x).toBeCloseTo(150)
-      expect(e.pointAt(0).y).toBeCloseTo(100)
+      expect(e.pointAtAngle(0).x).toBeCloseTo(150)
+      expect(e.pointAtAngle(0).y).toBeCloseTo(100)
 
-      expect(e.pointAt(180).x).toBeCloseTo(50)
-      expect(e.pointAt(180).y).toBeCloseTo(100)
+      expect(e.pointAtAngle(180).x).toBeCloseTo(50)
+      expect(e.pointAtAngle(180).y).toBeCloseTo(100)
 
-      expect(e.pointAt(90).x).toBeCloseTo(100)
-      expect(e.pointAt(90).y).toBeCloseTo(130)
+      expect(e.pointAtAngle(90).x).toBeCloseTo(100)
+      expect(e.pointAtAngle(90).y).toBeCloseTo(130)
 
-      expect(e.pointAt(270).x).toBeCloseTo(100)
-      expect(e.pointAt(270).y).toBeCloseTo(70)
+      expect(e.pointAtAngle(270).x).toBeCloseTo(100)
+      expect(e.pointAtAngle(270).y).toBeCloseTo(70)
     })
 
     it('returns points on rotated ellipse', () => {
       const e = ellipse({ x: 0, y: 0 }, 50, 30, 90)
 
       // After 90° rotation, east becomes north direction
-      const eastPoint = e.pointAt(0)
+      const eastPoint = e.pointAtAngle(0)
       expect(eastPoint.x).toBeCloseTo(0)
       expect(eastPoint.y).toBeCloseTo(50)
     })
@@ -96,29 +96,29 @@ describe('Ellipse', () => {
     it('returns true for points on the ellipse', () => {
       const e = ellipse({ x: 0, y: 0 }, 50, 30)
 
-      expect(e.containsPoint({ x: 50, y: 0 })).toBe(true)
-      expect(e.containsPoint({ x: 0, y: 30 })).toBe(true)
-      expect(e.containsPoint({ x: -50, y: 0 })).toBe(true)
+      expect(e.passesThrough({ x: 50, y: 0 })).toBe(true)
+      expect(e.passesThrough({ x: 0, y: 30 })).toBe(true)
+      expect(e.passesThrough({ x: -50, y: 0 })).toBe(true)
     })
 
     it('returns false for points not on the ellipse', () => {
       const e = ellipse({ x: 0, y: 0 }, 50, 30)
 
-      expect(e.containsPoint({ x: 0, y: 0 })).toBe(false)
-      expect(e.containsPoint({ x: 100, y: 0 })).toBe(false)
+      expect(e.passesThrough({ x: 0, y: 0 })).toBe(false)
+      expect(e.passesThrough({ x: 100, y: 0 })).toBe(false)
     })
   })
 
   describe('containsPointInside', () => {
     it('returns true for points inside', () => {
       const e = ellipse({ x: 0, y: 0 }, 50, 30)
-      expect(e.containsPointInside({ x: 0, y: 0 })).toBe(true)
-      expect(e.containsPointInside({ x: 25, y: 10 })).toBe(true)
+      expect(e.contains({ x: 0, y: 0 })).toBe(true)
+      expect(e.contains({ x: 25, y: 10 })).toBe(true)
     })
 
     it('returns false for points outside', () => {
       const e = ellipse({ x: 0, y: 0 }, 50, 30)
-      expect(e.containsPointInside({ x: 100, y: 0 })).toBe(false)
+      expect(e.contains({ x: 100, y: 0 })).toBe(false)
     })
   })
 
@@ -128,14 +128,14 @@ describe('Ellipse', () => {
       const moved = e.translate(10, 20)
       expect(moved.center.x).toBe(10)
       expect(moved.center.y).toBe(20)
-      expect(moved.a).toBe(50)
+      expect(moved.rx).toBe(50)
     })
 
     it('scale changes the radii', () => {
       const e = ellipse({ x: 0, y: 0 }, 50, 30)
       const scaled = e.scale(2)
-      expect(scaled.a).toBe(100)
-      expect(scaled.b).toBe(60)
+      expect(scaled.rx).toBe(100)
+      expect(scaled.ry).toBe(60)
     })
 
     it('rotate changes the rotation', () => {
@@ -184,8 +184,8 @@ describe('factory functions', () => {
       const minorEnd = point(0, 30)  // b = 30
 
       const e = ellipseFromAxes(center, majorEnd, minorEnd)
-      expect(e.a).toBeCloseTo(50)
-      expect(e.b).toBeCloseTo(30)
+      expect(e.rx).toBeCloseTo(50)
+      expect(e.ry).toBeCloseTo(30)
     })
   })
 
@@ -200,8 +200,8 @@ describe('factory functions', () => {
       const e = ellipseFromFoci(f1, f2, p)
       expect(e.center.x).toBeCloseTo(0)
       expect(e.center.y).toBeCloseTo(0)
-      expect(e.a).toBeCloseTo(5)
-      expect(e.b).toBeCloseTo(3)
+      expect(e.rx).toBeCloseTo(5)
+      expect(e.ry).toBeCloseTo(3)
     })
   })
 
@@ -210,8 +210,8 @@ describe('factory functions', () => {
       const e = ellipseInRect(0, 0, 100, 60)
       expect(e.center.x).toBe(50)
       expect(e.center.y).toBe(30)
-      expect(e.a).toBe(50)
-      expect(e.b).toBe(30)
+      expect(e.rx).toBe(50)
+      expect(e.ry).toBe(30)
     })
   })
 })

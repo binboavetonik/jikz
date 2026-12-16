@@ -10,7 +10,7 @@ import type { Shape } from './Shape'
  * directly (anchors, boundary points, SVG path, hit-testing, transformations).
  */
 export class Circle implements Shape {
-  readonly type = 'circle' as const
+  readonly kind = 'circle' as const
   readonly center: Point
   readonly radius: number
 
@@ -60,7 +60,7 @@ export class Circle implements Shape {
    * Screen convention: 0° = east (+x), angles increase clockwise in
    * y-down space, so 90° = south (visual bottom) and 270° = north.
    */
-  pointAt(angle: number, options?: AngleOptions): Point {
+  pointAtAngle(angle: number, options?: AngleOptions): Point {
     const rad = options?.unit === 'rad' ? angle : degToRad(angle)
     return point(
       this.center.x + this.radius * Math.cos(rad),
@@ -79,19 +79,11 @@ export class Circle implements Shape {
   // Geometric Operations
   // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Check if a point lies on the circle
-   */
-  containsPoint(p: PointLike, epsilon = EPSILON): boolean {
+  /** Whether a point is on the circle itself. */
+  passesThrough(p: PointLike, epsilon = EPSILON): boolean {
     return approxEqual(this.center.distanceTo(p), this.radius, epsilon)
   }
 
-  /**
-   * Check if a point is inside the circle
-   */
-  containsPointInside(p: PointLike, epsilon = EPSILON): boolean {
-    return this.center.distanceTo(p) <= this.radius + epsilon
-  }
 
   /**
    * Distance from a point to the circle boundary
@@ -108,7 +100,7 @@ export class Circle implements Shape {
     const dist = this.center.distanceTo(p)
     if (dist === 0) {
       // Point is at center, return east point
-      return this.pointAt(0)
+      return this.pointAtAngle(0)
     }
     return this.center.towardByDistance(p, this.radius)
   }
@@ -136,8 +128,8 @@ export class Circle implements Shape {
     const baseAngle = this.center.angleTo(p)
 
     return [
-      this.pointAt(baseAngle + angle * 180 / Math.PI),
-      this.pointAt(baseAngle - angle * 180 / Math.PI),
+      this.pointAtAngle(baseAngle + angle * 180 / Math.PI),
+      this.pointAtAngle(baseAngle - angle * 180 / Math.PI),
     ]
   }
 
@@ -160,14 +152,12 @@ export class Circle implements Shape {
    * Point on the circle boundary at the given angle (degrees).
    */
   boundaryPoint(angle: number): Point {
-    return this.pointAt(angle)
+    return this.pointAtAngle(angle)
   }
 
-  /**
-   * Whether a point lies inside the circle (boundary inclusive).
-   */
-  contains(p: PointLike): boolean {
-    return this.center.distanceTo(p) <= this.radius + EPSILON
+  /** Whether a point is inside the circle, or on it. */
+  contains(p: PointLike, epsilon = EPSILON): boolean {
+    return this.center.distanceTo(p) <= this.radius + epsilon
   }
 
   /**
@@ -204,20 +194,13 @@ export class Circle implements Shape {
     return new Circle(this.center.add(dx, dy), this.radius)
   }
 
-  /**
-   * Scale the circle (around its center)
-   */
-  scale(factor: number): Circle {
-    return new Circle(this.center, this.radius * Math.abs(factor))
+  /** Scale about a point, its centre if none is given. */
+  scale(factor: number, about: PointLike = this.center): Circle {
+    const { x, y } = this.center
+    const center = point(about.x + (x - about.x) * factor, about.y + (y - about.y) * factor)
+    return new Circle(center, this.radius * Math.abs(factor))
   }
 
-  /**
-   * Scale around a point
-   */
-  scaleAround(p: PointLike, factor: number): Circle {
-    const newCenter = point(p.x, p.y).toward(this.center, factor)
-    return new Circle(newCenter, this.radius * Math.abs(factor))
-  }
 
   // ─────────────────────────────────────────────────────────────────────────────
   // Utilities

@@ -26,7 +26,7 @@ export default function render(container: HTMLElement) {
   wire(pic, [point(60, 190), point(290, 190)])
 
   pic.fill(junctionDot(point(290, 60)))
-  pic.text(point(310, 63), 'out', { textAnchor: 'start', style: { fontSize: 12 } })
+  pic.text(point(310, 63), 'out', { anchor: 'west', style: { fontSize: 12 } })
   pic.text(point(130, 45), 'R', { style: { fontSize: 12 } })
   pic.text(point(210, 45), 'L', { style: { fontSize: 12 } })
   pic.text(point(308, 130), 'C', { style: { fontSize: 12 } })

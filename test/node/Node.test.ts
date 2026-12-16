@@ -9,7 +9,7 @@ describe('Node', () => {
       const n = new Node()
       expect(n.center.x).toBe(0)
       expect(n.center.y).toBe(0)
-      expect(n.shape.type).toBe('rectangle')
+      expect(n.shape.kind).toBe('rectangle')
     })
 
     it('node() factory creates a Node', () => {
@@ -21,7 +21,7 @@ describe('Node', () => {
 
     it('takes any of the basic shapes', () => {
       for (const [name, shape] of Object.entries(basicShapes)) {
-        expect(node({ shape, width: 80, height: 40 }).shape.type).toBe(name)
+        expect(node({ shape, width: 80, height: 40 }).shape.kind).toBe(name)
       }
     })
 

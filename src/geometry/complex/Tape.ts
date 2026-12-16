@@ -38,13 +38,13 @@ function wave(p: Path, x: number, height: number, bend: TapeBend): Path {
   const large = rise > half / 2
   const out = bend === 'out and in'
   return p
-    .arcTo(radius, radius, 0, large, out, point((from + x) / 2, y))
-    .arcTo(radius, radius, 0, large, !out, point(x, y))
+    .arcTo(point((from + x) / 2, y), { radius, largeArc: large, clockwise: out })
+    .arcTo(point(x, y), { radius, largeArc: large, clockwise: !out })
 }
 
 /** A rectangle whose top and bottom wave: the flowchart's paper tape. */
 export class Tape extends OutlineShape<TapeOptions> {
-  readonly type = 'tape' as const
+  readonly kind = 'tape' as const
 
   protected draw(width: number, height: number): Drawing {
     const { bendTop, bendBottom, ...asked } = read(this.options)

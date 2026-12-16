@@ -13,14 +13,14 @@ import { point } from '../../src/core/Point'
 
 describe('arc length (circular — exact)', () => {
   it('semicircle: length = πr', () => {
-    const p = path().moveTo(point(0, 0)).circularArcTo(50, false, true, point(100, 0))
+    const p = path().moveTo(point(0, 0)).arcTo(point(100, 0), { radius: 50 })
     expect(p.length).toBeCloseTo(Math.PI * 50, 6)
   })
 
   it('quarter circle: length = πr/2', () => {
     // east point → south point of a radius-100 circle centered at (0,0),
     // traveling clockwise on screen (sweep=true), small arc
-    const p = path().moveTo(point(100, 0)).circularArcTo(100, false, true, point(0, 100))
+    const p = path().moveTo(point(100, 0)).arcTo(point(0, 100), { radius: 100 })
     expect(p.length).toBeCloseTo((Math.PI * 100) / 2, 6)
   })
 
@@ -32,7 +32,7 @@ describe('arc length (circular — exact)', () => {
     const p = path()
       .moveTo(point(0, 0))
       .lineTo(point(50, 0)) // 50
-      .circularArcTo(25, false, true, point(100, 0)) // π·25
+      .arcTo(point(100, 0), { radius: 25 }) // π·25
     expect(p.length).toBeCloseTo(50 + Math.PI * 25, 6)
   })
 })
@@ -50,21 +50,21 @@ describe('arc length (elliptical — sampled)', () => {
 
 describe('arc pointAt', () => {
   it('semicircle midpoint is the apex (sweep=true bulges up)', () => {
-    const p = path().moveTo(point(0, 0)).circularArcTo(50, false, true, point(100, 0))
+    const p = path().moveTo(point(0, 0)).arcTo(point(100, 0), { radius: 50 })
     const apex = p.pointAt(0.5)
     expect(apex.x).toBeCloseTo(50, 6)
     expect(apex.y).toBeCloseTo(-50, 6)
   })
 
   it('sweep=false bulges the other way', () => {
-    const p = path().moveTo(point(0, 0)).circularArcTo(50, false, false, point(100, 0))
+    const p = path().moveTo(point(0, 0)).arcTo(point(100, 0), { radius: 50, clockwise: false })
     const apex = p.pointAt(0.5)
     expect(apex.x).toBeCloseTo(50, 6)
     expect(apex.y).toBeCloseTo(50, 6)
   })
 
   it('quarter-circle midpoint at 45°', () => {
-    const p = path().moveTo(point(100, 0)).circularArcTo(100, false, true, point(0, 100))
+    const p = path().moveTo(point(100, 0)).arcTo(point(0, 100), { radius: 100 })
     const mid = p.pointAt(0.5)
     const c = 100 * Math.cos(Math.PI / 4)
     expect(mid.x).toBeCloseTo(c, 4)
@@ -72,7 +72,7 @@ describe('arc pointAt', () => {
   })
 
   it('endpoints: pointAt(0) = start, pointAt(1) = end', () => {
-    const p = path().moveTo(point(10, 20)).arcTo(60, 30, 30, true, true, point(90, 80))
+    const p = path().moveTo(point(10, 20)).arcTo(point(90, 80), { xRadius: 60, yRadius: 30, rotation: 30, largeArc: true })
     expect(p.pointAt(0).x).toBeCloseTo(10, 6)
     expect(p.pointAt(0).y).toBeCloseTo(20, 6)
     expect(p.pointAt(1).x).toBeCloseTo(90, 6)
@@ -85,7 +85,7 @@ describe('arc pointAt', () => {
     const p = path()
       .moveTo(point(0, 0))
       .lineTo(point(50, 0))
-      .circularArcTo(25, false, true, point(100, 0))
+      .arcTo(point(100, 0), { radius: 25 })
     const joint = p.pointAt(lineLen / (lineLen + arcLen))
     expect(joint.x).toBeCloseTo(50, 4)
     expect(joint.y).toBeCloseTo(0, 4)
@@ -93,7 +93,7 @@ describe('arc pointAt', () => {
 
   it('rotated ellipse: endpoints invariant under rotation', () => {
     for (const rotation of [0, 45, 90, 137]) {
-      const p = path().moveTo(point(10, 20)).arcTo(60, 30, rotation, true, true, point(90, 80))
+      const p = path().moveTo(point(10, 20)).arcTo(point(90, 80), { xRadius: 60, yRadius: 30, rotation, largeArc: true })
       expect(p.pointAt(1).x).toBeCloseTo(90, 4)
       expect(p.pointAt(1).y).toBeCloseTo(80, 4)
     }
@@ -102,7 +102,7 @@ describe('arc pointAt', () => {
 
 describe('arc degenerate cases (F.6.6)', () => {
   it('rx = 0 behaves as a straight line', () => {
-    const p = path().moveTo(point(0, 0)).arcTo(0, 0, 0, false, true, point(60, 80))
+    const p = path().moveTo(point(0, 0)).arcTo(point(60, 80), { radius: 0 })
     expect(p.length).toBeCloseTo(100, 6)
     const mid = p.pointAt(0.5)
     expect(mid.x).toBeCloseTo(30, 6)
@@ -113,14 +113,14 @@ describe('arc degenerate cases (F.6.6)', () => {
     const p = path()
       .moveTo(point(0, 0))
       .lineTo(point(50, 0))
-      .arcTo(30, 30, 0, true, true, point(50, 0))
+      .arcTo(point(50, 0), { radius: 30, largeArc: true })
       .lineTo(point(100, 0))
     expect(p.length).toBeCloseTo(100, 6)
   })
 
   it('undersized radii scale up (radius correction): chord > 2r still arcs', () => {
     // chord 100 with r=10 → radii scale to 50 → semicircle
-    const p = path().moveTo(point(0, 0)).circularArcTo(10, false, true, point(100, 0))
+    const p = path().moveTo(point(0, 0)).arcTo(point(100, 0), { radius: 10 })
     expect(p.length).toBeCloseTo(Math.PI * 50, 4)
     const end = p.pointAt(1)
     expect(end.x).toBeCloseTo(100, 6)
@@ -130,7 +130,7 @@ describe('arc degenerate cases (F.6.6)', () => {
 
 describe('arc bounds', () => {
   it('semicircle bounds include the bulge extreme', () => {
-    const p = path().moveTo(point(0, 0)).circularArcTo(50, false, true, point(100, 0))
+    const p = path().moveTo(point(0, 0)).arcTo(point(100, 0), { radius: 50 })
     const [minX, minY, maxX, maxY] = p.bounds
     expect(minX).toBeCloseTo(0, 9)
     expect(minY).toBeCloseTo(-50, 9)
@@ -139,7 +139,7 @@ describe('arc bounds', () => {
   })
 
   it('sweep=false bulges down', () => {
-    const p = path().moveTo(point(0, 0)).circularArcTo(50, false, false, point(100, 0))
+    const p = path().moveTo(point(0, 0)).arcTo(point(100, 0), { radius: 50, clockwise: false })
     const [minX, minY, maxX, maxY] = p.bounds
     expect(minX).toBeCloseTo(0, 9)
     expect(minY).toBeCloseTo(0, 9)
@@ -158,7 +158,7 @@ describe('arc bounds', () => {
   it('rotated ellipse bounds include rotated extremes', () => {
     // half of an rx=60 ry=30 ellipse rotated 45°, largeArc — just check
     // the bounds contain every sample point (no bulge escapes)
-    const p = path().moveTo(point(10, 20)).arcTo(60, 30, 45, true, true, point(90, 80))
+    const p = path().moveTo(point(10, 20)).arcTo(point(90, 80), { xRadius: 60, yRadius: 30, rotation: 45, largeArc: true })
     const [minX, minY, maxX, maxY] = p.bounds
     for (let i = 0; i <= 100; i++) {
       const pt = p.pointAt(i / 100)
@@ -172,7 +172,7 @@ describe('arc bounds', () => {
 
 describe('consumers: decorations over arcs', () => {
   it('zigzagPath over a half-circle arc — no NaN, points on/near the arc', () => {
-    const base = path().moveTo(point(0, 50)).circularArcTo(50, false, true, point(100, 50))
+    const base = path().moveTo(point(0, 50)).arcTo(point(100, 50), { radius: 50 })
     const zig = zigzagPath(base)
     expect(zig.segments.length).toBeGreaterThan(2)
     for (const seg of zig.segments) {

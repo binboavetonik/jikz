@@ -46,7 +46,7 @@ describe('the root element', () => {
   it('is the same in a string and in a page, and what is set by hand stays', () => {
     const b = new SVGBuilder()
     b.attr({ width: '100%', class: 'mine' })
-    b.circle(4)
+    b.el('circle', { r: 2 })
     const spec = { x: -5, y: -5, width: 10, height: 10 }
     const container = document.createElement('div')
     b.mount(container, spec)

@@ -26,7 +26,7 @@ import type { ShapeOptions } from '../../geometry/Shape'
 import { PortedShape, intrinsicSize, type SymbolStandard } from '../../geometry/PortedShape'
 import { sign, type SignName } from '../../geometry/signs'
 
-/** Gate type — doubles as the name in the shape sets. */
+/** The kinds of gate, which are their names in the shape sets too. */
 export type GateKind =
   | 'and'
   | 'nand'
@@ -43,9 +43,9 @@ export type UnaryGateKind = 'not' | 'buffer'
 /** Gate kinds with two inputs or more. */
 export type NaryGateKind = Exclude<GateKind, UnaryGateKind>
 
-/** Whether `type` is a one-input gate — narrows to {@link UnaryGateKind}. */
-export function isUnaryGate(type: GateKind): type is UnaryGateKind {
-  return GATES[type].unary
+/** Whether `kind` is a one-input gate — narrows to {@link UnaryGateKind}. */
+export function isUnaryGate(kind: GateKind): kind is UnaryGateKind {
+  return GATES[kind].unary
 }
 
 /** What every gate takes. */
@@ -146,7 +146,7 @@ export abstract class LogicGate extends PortedShape {
     center: PointLike,
     width: number,
     height: number,
-    readonly type: GateKind,
+    readonly kind: GateKind,
     /** Number of input ports: 1 for `not`/`buffer`, else 2 or more. */
     readonly inputs: number,
     readonly standard: SymbolStandard = 'ansi',
@@ -154,11 +154,11 @@ export abstract class LogicGate extends PortedShape {
     readonly inverted: readonly number[] = []
   ) {
     super(center, width, height)
-    const { unary } = GATES[type]
+    const { unary } = GATES[kind]
     if (!Number.isInteger(inputs) || (unary ? inputs !== 1 : inputs < 2)) {
       throw new JikzError(
         'invalid-argument',
-        `gate: "${type}" takes ${unary ? 'one input' : 'two inputs or more'} (got ${inputs}).`
+        `gate: "${kind}" takes ${unary ? 'one input' : 'two inputs or more'} (got ${inputs}).`
       )
     }
     const odd = inverted.find((i) => !Number.isInteger(i) || i < 1 || i > inputs)
@@ -192,7 +192,7 @@ export abstract class LogicGate extends PortedShape {
 
   /** The tip of an input's lead, counted from 1 at the top. */
   input(i: number): Point {
-    return this.anchor(GATES[this.type].unary && i === 1 ? 'in' : `in${i}`)
+    return this.anchor(GATES[this.kind].unary && i === 1 ? 'in' : `in${i}`)
   }
 
   /** The output lead tip (east box edge) — every gate has one. */
@@ -217,12 +217,12 @@ export abstract class LogicGate extends PortedShape {
     if (this.standard === 'iec') {
       const height = Math.min(SIGN, this.height * 0.3)
       const y = g.top + Math.min(SIGN_INSET, this.height * 0.35)
-      parts.push(sign(GATES[this.type].sign, this.center.x, y, height, turned))
+      parts.push(sign(GATES[this.kind].sign, this.center.x, y, height, turned))
     }
 
     // Negation bubble + output lead. The bubble fills the output lead
     // region — its right edge is the `out` port, so no separate lead.
-    if (GATES[this.type].negated) {
+    if (GATES[this.kind].negated) {
       parts.push(circle(point(g.eastX - BUBBLE_R, g.cy), BUBBLE_R).toSVGPath())
     } else {
       parts.push(`M ${g.x2} ${g.cy} L ${g.eastX} ${g.cy}`)
@@ -239,9 +239,9 @@ export abstract class LogicGate extends PortedShape {
    * one they come to, the exclusive arc.
    */
   private leadEndX(g: GateGeometry, y: number): number {
-    const { type } = this
-    if (this.standard === 'iec' || !/or$/.test(type)) return g.x1
-    const back = type.startsWith('x') ? g.x1 - XOR_OFFSET : g.x1
+    const { kind } = this
+    if (this.standard === 'iec' || !/or$/.test(kind)) return g.x1
+    const back = kind.startsWith('x') ? g.x1 - XOR_OFFSET : g.x1
     const r = OR_RADIUS * g.halfH * 2
     const arcCx = back - Math.sqrt(r * r - g.halfH * g.halfH)
     const dy = y - g.cy
@@ -255,7 +255,7 @@ export abstract class LogicGate extends PortedShape {
       return `M ${x1} ${top} L ${x2} ${top} L ${x2} ${bot} L ${x1} ${bot} Z`
     }
 
-    switch (this.type) {
+    switch (this.kind) {
       case 'and':
       case 'nand': {
         // Half-ellipse nose sweeping RIGHT, so the body meets the output
@@ -279,7 +279,7 @@ export abstract class LogicGate extends PortedShape {
         const body =
           `M ${x1} ${top} A ${r} ${r} 0 0 1 ${x1} ${bot} L ${flat} ${bot}` +
           ` A ${rx} ${2 * halfH} 0 0 0 ${x2} ${cy} A ${rx} ${2 * halfH} 0 0 0 ${flat} ${top} Z`
-        if (!this.type.startsWith('x')) return body
+        if (!this.kind.startsWith('x')) return body
         // Traced out and back: the exclusive arc encloses no area, so a
         // filled gate doesn't paint the sliver between it and the body.
         const ex = x1 - XOR_OFFSET
@@ -308,17 +308,17 @@ const px = (v: number) => Number(v.toFixed(3))
  * A one-input gate (`not`, `buffer`): ports `in` and `out`.
  */
 export class UnaryGate extends LogicGate {
-  declare readonly type: UnaryGateKind
+  declare readonly kind: UnaryGateKind
 
   constructor(
     center: PointLike,
     width: number,
     height: number,
-    type: UnaryGateKind,
+    kind: UnaryGateKind,
     standard?: SymbolStandard,
     inverted?: readonly number[]
   ) {
-    super(center, width, height, type, 1, standard, inverted)
+    super(center, width, height, kind, 1, standard, inverted)
   }
 
   protected portTable(): Record<string, Point> {
@@ -332,7 +332,7 @@ export class UnaryGate extends LogicGate {
   }
 
   protected recreate(center: PointLike, width: number, height: number): UnaryGate {
-    return new UnaryGate(center, width, height, this.type, this.standard, this.inverted)
+    return new UnaryGate(center, width, height, this.kind, this.standard, this.inverted)
   }
 }
 
@@ -341,18 +341,18 @@ export class UnaryGate extends LogicGate {
  * `xnor`): ports `in1`, `in2`, … from the top, and `out`.
  */
 export class NaryGate extends LogicGate {
-  declare readonly type: NaryGateKind
+  declare readonly kind: NaryGateKind
 
   constructor(
     center: PointLike,
     width: number,
     height: number,
-    type: NaryGateKind,
+    kind: NaryGateKind,
     inputs = 2,
     standard?: SymbolStandard,
     inverted?: readonly number[]
   ) {
-    super(center, width, height, type, inputs, standard, inverted)
+    super(center, width, height, kind, inputs, standard, inverted)
   }
 
   protected portTable(): Record<string, Point> {
@@ -374,7 +374,7 @@ export class NaryGate extends LogicGate {
   }
 
   protected recreate(center: PointLike, width: number, height: number): NaryGate {
-    return new NaryGate(center, width, height, this.type, this.inputs, this.standard, this.inverted)
+    return new NaryGate(center, width, height, this.kind, this.inputs, this.standard, this.inverted)
   }
 }
 
@@ -384,13 +384,13 @@ export class NaryGate extends LogicGate {
  *
  * The kind picks the class: `not`/`buffer` give a {@link UnaryGate}
  * (port `in`), the rest a {@link NaryGate} (ports `in1`, `in2`, …), so
- * the ports a gate actually has are the ports its type exposes.
+ * the ports a gate actually has are the ports its class has.
  */
-export function gate(type: UnaryGateKind, options?: UnaryGateOptions): UnaryGate
-export function gate(type: NaryGateKind, options?: LogicGateOptions): NaryGate
-export function gate(type: GateKind, options?: LogicGateOptions): LogicGate
-export function gate(type: GateKind, options: LogicGateOptions = {}): LogicGate {
-  const { standard, inverted, inputs = isUnaryGate(type) ? 1 : 2 } = options
+export function gate(kind: UnaryGateKind, options?: UnaryGateOptions): UnaryGate
+export function gate(kind: NaryGateKind, options?: LogicGateOptions): NaryGate
+export function gate(kind: GateKind, options?: LogicGateOptions): LogicGate
+export function gate(kind: GateKind, options: LogicGateOptions = {}): LogicGate {
+  const { standard, inverted, inputs = isUnaryGate(kind) ? 1 : 2 } = options
   const center = options.center ?? point(0, 0)
   const taller = Math.max(0, inputs * INPUT_SEP - GATE_DEFAULT_HEIGHT) || 0
   const { width, height } = intrinsicSize(
@@ -398,9 +398,9 @@ export function gate(type: GateKind, options: LogicGateOptions = {}): LogicGate 
     GATE_DEFAULT_WIDTH + (standard === 'iec' ? 0 : taller),
     GATE_DEFAULT_HEIGHT + taller
   )
-  return isUnaryGate(type) && inputs === 1
-    ? new UnaryGate(center, width, height, type, standard, inverted)
-    : new NaryGate(center, width, height, type as NaryGateKind, inputs, standard, inverted)
+  return isUnaryGate(kind) && inputs === 1
+    ? new UnaryGate(center, width, height, kind, standard, inverted)
+    : new NaryGate(center, width, height, kind as NaryGateKind, inputs, standard, inverted)
 }
 
 /** AND gate. */

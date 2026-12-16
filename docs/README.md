@@ -33,7 +33,7 @@ A guided path — each builds one small figure and one set of ideas:
 1. [Your first picture](tutorials/01-first-picture.md) — the four path
    verbs, and why a picture is just a string.
 2. [Points & coordinates](tutorials/02-points-and-coordinates.md) —
-   calc operators: `toward`, `horAt`/`verAt`, `polar`, named coordinates.
+   calc operators: `toward`, `withYOf`/`withXOf`, `polar`, named coordinates.
 3. [Nodes, anchors & labels](tutorials/03-nodes-anchors-labels.md) —
    compass anchors, label distance, auto-sizing.
 4. [Edges & routing](tutorials/04-edges-and-routing.md) — boundary

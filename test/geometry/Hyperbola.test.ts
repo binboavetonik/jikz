@@ -147,33 +147,20 @@ describe('Hyperbola', () => {
       const h = hyperbola({ x: 0, y: 0 }, 3, 4)
 
       // Vertex
-      expect(h.containsPoint({ x: 3, y: 0 })).toBe(true)
-      expect(h.containsPoint({ x: -3, y: 0 })).toBe(true)
+      expect(h.passesThrough({ x: 3, y: 0 })).toBe(true)
+      expect(h.passesThrough({ x: -3, y: 0 })).toBe(true)
 
       // Check a point using parametric form
       const t = 1
       const px = 3 * Math.cosh(t)
       const py = 4 * Math.sinh(t)
-      expect(h.containsPoint({ x: px, y: py })).toBe(true)
+      expect(h.passesThrough({ x: px, y: py })).toBe(true)
     })
 
     it('returns false for points not on the hyperbola', () => {
       const h = hyperbola({ x: 0, y: 0 }, 3, 4)
-      expect(h.containsPoint({ x: 0, y: 0 })).toBe(false)  // Center
-      expect(h.containsPoint({ x: 1, y: 1 })).toBe(false)
-    })
-  })
-
-  describe('containsPointInside', () => {
-    it('returns true for points between branches', () => {
-      const h = hyperbola({ x: 0, y: 0 }, 3, 4)
-      expect(h.containsPointInside({ x: 0, y: 0 })).toBe(true)
-      expect(h.containsPointInside({ x: 1, y: 0 })).toBe(true)
-    })
-
-    it('returns false for points outside branches', () => {
-      const h = hyperbola({ x: 0, y: 0 }, 3, 4)
-      expect(h.containsPointInside({ x: 10, y: 0 })).toBe(false)
+      expect(h.passesThrough({ x: 0, y: 0 })).toBe(false)  // Center
+      expect(h.passesThrough({ x: 1, y: 1 })).toBe(false)
     })
   })
 
@@ -194,14 +181,6 @@ describe('Hyperbola', () => {
 
       expect(scaled.a).toBe(6)
       expect(scaled.b).toBe(8)
-    })
-
-    it('scaleAxes changes axes independently', () => {
-      const h = hyperbola({ x: 0, y: 0 }, 3, 4)
-      const scaled = h.scaleAxes(2, 3)
-
-      expect(scaled.a).toBe(6)
-      expect(scaled.b).toBe(12)
     })
 
     it('rotate changes the rotation', () => {

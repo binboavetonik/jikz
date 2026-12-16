@@ -15,7 +15,7 @@ export type CircleSplitOptions = ShapeOptions
  * two parts. Parts with a text each are to come, and will change this.
  */
 export class CircleSplit extends OutlineShape {
-  readonly type = 'circle split' as const
+  readonly kind = 'circle split' as const
 
   protected override box(asked: Partial<Size>): Size {
     return squareBox(asked)

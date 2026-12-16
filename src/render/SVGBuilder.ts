@@ -1,17 +1,7 @@
 /**
- * SVGBuilder — a minimal structured AST for SVG emission.
- *
- * Two exits:
- *   - `toSVG(viewBox?)` returns an SVG string (runs in any environment,
- *     including Node with zero DOM dependency).
- *   - `mount(domContainer)` creates real DOM elements via
- *     `document.createElementNS` (browser only, ~50 LOC).
- *
- * SVGBuilder also satisfies the subset of the SVG.js API that SVGRenderer
- * uses (`circle`, `line`, `rect`, `ellipse`, `path`, `text`, `group`,
- * `foreignObject`, `defs`, `marker`, `.attr`, `.addClass`, `.id`, `.font`,
- * `.move`, `.center`). Existing renderer code continues to call those
- * methods unchanged.
+ * SVGBuilder — a small tree of SVG elements, and two ways out of it:
+ * `toSVG(viewBox?)` gives a string and needs no DOM, `mount(container)`
+ * makes the elements in a browser's.
  */
 
 import { JikzError } from '../core/errors'
@@ -88,83 +78,6 @@ export class SVGHandle {
     this.node.children.push({ tag: spec.kind ?? 'animate', attrs, children: [] })
     return this
   }
-
-  /**
-   * SVG.js-style font options. Maps the SVG.js key aliases (family/size/
-   * weight/anchor/style) onto the actual SVG attribute names.
-   */
-  font(opts: Attrs): this {
-    const keyMap: Record<string, string> = {
-      family: 'font-family',
-      size: 'font-size',
-      weight: 'font-weight',
-      style: 'font-style',
-      anchor: 'text-anchor',
-      leading: 'data-leading',
-      fill: 'fill',
-    }
-    for (const [k, v] of Object.entries(opts)) {
-      const mapped = keyMap[k] ?? k
-      this.node.attrs[mapped] = v
-    }
-    return this
-  }
-
-  move(x: number, y: number): this {
-    this.node.attrs.x = x
-    this.node.attrs.y = y
-    return this
-  }
-
-  /**
-   * SVG.js semantics: positions the element's center at (x, y). For text
-   * we record middle alignment attributes; the rasterizer (or mount()
-   * target) interprets them the same way SVG natively would.
-   */
-  center(x: number, y: number): this {
-    this.node.attrs['text-anchor'] = 'middle'
-    this.node.attrs['dominant-baseline'] = 'middle'
-    this.node.attrs.x = x
-    this.node.attrs.y = y
-    return this
-  }
-
-  /**
-   * Lay a `<text>` element's content out as lines. SVG collapses a
-   * newline inside `<text>` to a space, so a two-line label measured
-   * (and sized) as two lines used to render as one. Each line becomes
-   * a `<tspan x=… dy=…>`; single-line content stays plain text so the
-   * common case emits exactly what it did before.
-   *
-   * Call after `move`/`center`, since the lines take their `x` from the
-   * element. With `dominant-baseline: middle` (the `center` case) the
-   * block is centred on `y`, matching how `measureText` sizes it;
-   * otherwise the first line sits on `y` and the rest hang below.
-   *
-   * @param lineHeight line advance in px — `fontSize × LINE_HEIGHT`
-   */
-  lines(content: string, lineHeight: number): this {
-    const lines = content.split('\n')
-    if (lines.length === 1) {
-      this.node.text = content
-      return this
-    }
-    const x = this.node.attrs.x ?? 0
-    const y = Number(this.node.attrs.y ?? 0)
-    if (this.node.attrs['dominant-baseline'] === 'middle') {
-      this.node.attrs.y = y - ((lines.length - 1) / 2) * lineHeight
-    }
-    delete this.node.text
-    this.node.children.push(
-      ...lines.map((line, i) => ({
-        tag: 'tspan',
-        attrs: i === 0 ? { x } : { x, dy: lineHeight },
-        children: [],
-        text: line,
-      }))
-    )
-    return this
-  }
 }
 
 /**
@@ -178,18 +91,19 @@ export class SVGBuilder extends SVGHandle {
     super(node ?? { tag: 'svg', attrs: {}, children: [] })
   }
 
-  // ───────────────────────────────────────────────────────────────
-  // Generic element construction
-  // ───────────────────────────────────────────────────────────────
-
   /**
-   * Append a child element with the given tag and attrs. Returns a
-   * builder anchored at the new element so further calls chain.
+   * Append an element, with text in it if given (which is escaped).
+   * Returns a builder for the new element, so that calls chain.
    */
-  el(tag: string, attrs: Attrs = {}): SVGBuilder {
-    const child: SVGNode = { tag, attrs, children: [] }
+  el(tag: string, attrs: Attrs = {}, text?: string): SVGBuilder {
+    const child: SVGNode = { tag, attrs, children: [], ...(text === undefined ? {} : { text }) }
     this.node.children.push(child)
     return new SVGBuilder(child)
+  }
+
+  /** Append a `<g>`. */
+  group(): SVGBuilder {
+    return this.el('g')
   }
 
   /**
@@ -215,70 +129,6 @@ export class SVGBuilder extends SVGHandle {
     this.node.children.push(child)
   }
 
-  // ───────────────────────────────────────────────────────────────
-  // SVG.js-compatible container API
-  // ───────────────────────────────────────────────────────────────
-
-  circle(diameter: number): SVGHandle {
-    return new SVGHandle(this.pushChild({
-      tag: 'circle',
-      attrs: { r: diameter / 2 },
-      children: [],
-    }))
-  }
-
-  line(x1: number, y1: number, x2: number, y2: number): SVGHandle {
-    return new SVGHandle(
-      this.pushChild({ tag: 'line', attrs: { x1, y1, x2, y2 }, children: [] })
-    )
-  }
-
-  rect(width: number, height: number): SVGHandle {
-    return new SVGHandle(
-      this.pushChild({ tag: 'rect', attrs: { width, height }, children: [] })
-    )
-  }
-
-  ellipse(width: number, height: number): SVGHandle {
-    return new SVGHandle(
-      this.pushChild({
-        tag: 'ellipse',
-        attrs: { rx: width / 2, ry: height / 2 },
-        children: [],
-      })
-    )
-  }
-
-  path(d: string): SVGHandle {
-    return new SVGHandle(
-      this.pushChild({ tag: 'path', attrs: { d }, children: [] })
-    )
-  }
-
-  text(content: string): SVGHandle {
-    return new SVGHandle(
-      this.pushChild({ tag: 'text', attrs: {}, children: [], text: content })
-    )
-  }
-
-  group(): SVGBuilder {
-    const g: SVGNode = { tag: 'g', attrs: {}, children: [] }
-    this.node.children.push(g)
-    return new SVGBuilder(g)
-  }
-
-  foreignObject(width: number, height: number): SVGBuilder {
-    // Returns a full builder (not just SVGHandle) so callers can append
-    // children — e.g. KaTeX HTML via .raw() — without touching the DOM.
-    return new SVGBuilder(
-      this.pushChild({
-        tag: 'foreignObject',
-        attrs: { width, height },
-        children: [],
-      })
-    )
-  }
-
   clear(): void {
     this.node.children.length = 0
   }
@@ -298,32 +148,6 @@ export class SVGBuilder extends SVGHandle {
     const defs: SVGNode = { tag: 'defs', attrs: {}, children: [] }
     this.node.children.unshift(defs)
     return new SVGBuilder(defs)
-  }
-
-  /**
-   * SVG.js-compatible marker creator. `callback` receives a builder over
-   * the new <marker> so the caller can populate its contents (`add.path(d)`
-   * etc.). Sets viewBox="0 0 w h" like SVG.js does — without it the
-   * artwork is NOT scaled into the markerWidth x markerHeight viewport,
-   * and strict renderers clip the overflow (bottom-clipped arrowheads).
-   */
-  marker(
-    width: number,
-    height: number,
-    callback: (add: SVGBuilder) => void
-  ): SVGHandle {
-    const m: SVGNode = {
-      tag: 'marker',
-      attrs: {
-        markerWidth: width,
-        markerHeight: height,
-        viewBox: `0 0 ${width} ${height}`,
-      },
-      children: [],
-    }
-    this.node.children.push(m)
-    callback(new SVGBuilder(m))
-    return new SVGHandle(m)
   }
 
   // ───────────────────────────────────────────────────────────────
@@ -369,11 +193,6 @@ export class SVGBuilder extends SVGHandle {
         ...this.node.attrs,
       },
     }
-  }
-
-  private pushChild(child: SVGNode): SVGNode {
-    this.node.children.push(child)
-    return child
   }
 }
 

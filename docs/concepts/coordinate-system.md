@@ -52,7 +52,7 @@ ports a Beamer TikZ slide line-for-line using exactly these rules.
 - **Edge routing**: `out: 315, in: 225` leaves to the upper right and
   comes in on the target's upper left — both angles are seen from their
   own end, as TikZ's `out=45, in=135`;
-  `bendAngle` positive bends left of travel — same as TikZ, because
+  `bend` positive bends left of travel — same as TikZ, because
   "left of travel" is convention-free.
 - **Arcs**: `arc(c, r, from, to)` goes from `from` to `to` as written,
   as TikZ's `arc (from:to:r)` does: `0, 90` turns clockwise, `90, 0`

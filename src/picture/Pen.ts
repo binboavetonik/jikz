@@ -17,8 +17,8 @@
  *
  * Beyond `--` the pen speaks the full path vocabulary: `hvTo`/`vhTo`
  * (TikZ `-|`/`|-`), `curveTo`/`smoothCurveTo`/`quadraticTo` (`..
- * controls ..`), `through`/`bendTo` (smooth curves), `arcTo`/
- * `circularArcTo` (SVG endpoint arcs), and `close` (`-- cycle`).
+ * controls ..`), `to` (bent and routed curves), `through`,
+ * `arc` and `arcTo`, and `close` (`-- cycle`).
  *
  * Two more TikZ idioms:
  *   - `coordinate(name)` names the current pen position (TikZ
@@ -54,12 +54,13 @@ import {
   path,
   Path,
   type PenArcOptions,
+  type ArcToOptions,
   type PenCircleOptions,
   type PenGridOptions,
   type PathSegment,
 } from '../path/Path'
 import { shortenPath } from '../path/PathOperations'
-import { bezierControlPoints, type BezierRouteOptions } from '../path/bezier'
+import { bendDegrees, bezierControlPoints, type BezierRouteOptions } from '../path/bezier'
 import {
   placeText,
   DEFAULT_LABEL_FONT_SIZE,
@@ -209,8 +210,7 @@ export class Pen {
       const [p, q] = [this.px(from), this.px(to)]
       const out = options.out === undefined ? undefined : frame.angle(options.out)
       const back = options.in === undefined ? undefined : frame.angle(options.in)
-      const asked = options.bend ?? 0
-      const bend = frame.bend(asked === 'left' ? 30 : asked === 'right' ? -30 : asked)
+      const bend = frame.bend(bendDegrees(options.bend))
       const start = from.node?.anchor(out ?? p.angleTo(q) - bend) ?? p
       const end = to.node?.anchor(back ?? q.angleTo(p) + bend) ?? q
       return [start, ...bezierControlPoints(start, end, { ...options, out, in: back, bend }), end]
@@ -280,35 +280,22 @@ export class Pen {
   }
 
   /**
-   * SVG-style endpoint arc: ellipse radii `rx`/`ry`, x-axis `rotation`
-   * (degrees), `largeArc`/`sweep` flags, to `end`. (TikZ's center-based
-   * `arc(start:end:r)` is the `arc()` shape, not this verb.)
+   * A piece of a circle or an ellipse to a point: SVG's endpoint arc,
+   * the shorter way round and clockwise on the page unless told
+   * otherwise. TikZ's `arc`, by its angles, is {@link arc}.
    */
-  arcTo(
-    rx: number,
-    ry: number,
-    rotation: number,
-    largeArc: boolean,
-    sweep: boolean,
-    end: PenPoint
-  ): this {
-    return this.line('arcTo', this.place(end), (p, to) => p.arcTo(rx, ry, rotation, largeArc, sweep, to))
+  arcTo(p: PenPoint, options: ArcToOptions): this
+  arcTo(x: number, y: number, options: ArcToOptions): this
+  arcTo(a: PenPoint | number, b: number | ArcToOptions, c?: ArcToOptions): this {
+    const [y, options] = typeof b === 'number' ? [b, c!] : [undefined, b]
+    const clockwise = (options.clockwise ?? true) !== this.frame.flipsY
+    return this.line('arcTo', this.place(a, y), (p, to) => p.arcTo(to, { ...options, clockwise }))
   }
 
-  /** Circular endpoint arc — {@link arcTo} with `rx = ry = radius`. */
-  circularArcTo(radius: number, largeArc: boolean, sweep: boolean, end: PenPoint): this {
-    return this.arcTo(radius, radius, 0, largeArc, sweep, end)
-  }
-
-  /** Smooth curve through an intermediate point (TikZ `..` looseness). */
+  /** A smooth curve to `end` that passes through `p` on its way. */
   through(p: PenPoint, end: PenPoint): this {
     const mid = this.pt(p)
     return this.line('through', this.place(end), (b, to) => b.through(mid, to))
-  }
-
-  /** Bent curve — TikZ `bend left=<angle>` / `bend right=<angle>`. */
-  bendTo(end: PenPoint, angle: number): this {
-    return this.to(end, { bend: angle })
   }
 
   /**

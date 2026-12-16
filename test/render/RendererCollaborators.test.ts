@@ -22,13 +22,13 @@ describe('DefsManager', () => {
   it('adds a definition once, named by all that is in it', () => {
     const builder = new SVGBuilder()
     const defs = new DefsManager(builder)
-    const dot = (r: number) => defs.define('dot', 'marker', { refX: 1 }, (m) => m.circle(r))
+    const dot = (r: number) => defs.define('dot', 'marker', { refX: 1 }, (m) => m.el('circle', { r }))
 
     const id = dot(4)
     expect(id).toMatch(/^dot-[0-9a-z]+$/)
     expect(dot(4)).toBe(id)
     expect(dot(5)).not.toBe(id)
-    expect(defs.define('dot', 'marker', { refX: 2 }, (m) => m.circle(4))).not.toBe(id)
+    expect(defs.define('dot', 'marker', { refX: 2 }, (m) => m.el('circle'))).not.toBe(id)
     expect(defs.has(id)).toBe(true)
     expect(builder.toSVG().match(/<marker /g)).toHaveLength(3)
     expect(builder.toSVG()).toContain(`<marker id="${id}" refX="1"><circle`)

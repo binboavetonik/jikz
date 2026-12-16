@@ -23,7 +23,7 @@ export const fitPolygon = fitCircle<RegularPolygonOptions>(undefined, (o) => 1 /
  * side that follows the corner.
  */
 export class RegularPolygon extends OutlineShape<RegularPolygonOptions> {
-  readonly type = 'regular polygon' as const
+  readonly kind = 'regular polygon' as const
 
   protected override box(asked: Partial<Size>): Size {
     return squareBox(asked)

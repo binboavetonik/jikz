@@ -165,18 +165,18 @@ export class Point implements PointLike {
   }
 
   /**
-   * TikZ `|-` operator: the vertical line through this point meets the
-   * horizontal line through `other`. Returns (this.x, other.y).
+   * This point with the y of another — TikZ `(this |- other)`: straight
+   * down or up from here, level with `other`.
    */
-  horAt(other: PointLike): Point {
+  withYOf(other: PointLike): Point {
     return new Point(this.x, other.y)
   }
 
   /**
-   * TikZ `-|` operator: the horizontal line through this point meets the
-   * vertical line through `other`. Returns (other.x, this.y).
+   * This point with the x of another — TikZ `(this -| other)`: level with
+   * this one, straight above or below `other`.
    */
-  verAt(other: PointLike): Point {
+  withXOf(other: PointLike): Point {
     return new Point(other.x, this.y)
   }
 

@@ -4,13 +4,14 @@ import { anchorOnRect, type AnchorSpec } from '../core/Anchor'
 import { EPSILON, approxEqual } from '../utils/math'
 import { Line } from './Line'
 import type { Shape } from './Shape'
+import { scaling } from './scaling'
 
 /**
  * An axis-aligned rectangle.
  * Implements the geometry-level {@link Shape} contract.
  */
 export class Rectangle implements Shape {
-  readonly type = 'rectangle' as const
+  readonly kind = 'rectangle' as const
   readonly x: number // left edge
   readonly y: number // top edge
   readonly width: number
@@ -146,7 +147,7 @@ export class Rectangle implements Shape {
    * Get a point at relative position (0-1 on each axis)
    * (0, 0) = top-left, (1, 1) = bottom-right
    */
-  pointAt(tx: number, ty: number): Point {
+  pointAtFraction(tx: number, ty: number): Point {
     return point(this.x + this.width * tx, this.y + this.height * ty)
   }
 
@@ -170,7 +171,7 @@ export class Rectangle implements Shape {
   /**
    * Check if point is inside the rectangle
    */
-  containsPoint(p: PointLike, epsilon = EPSILON): boolean {
+  contains(p: PointLike, epsilon = EPSILON): boolean {
     return (
       p.x >= this.left - epsilon &&
       p.x <= this.right + epsilon &&
@@ -179,10 +180,8 @@ export class Rectangle implements Shape {
     )
   }
 
-  /**
-   * Check if point is strictly inside (not on boundary)
-   */
-  containsPointStrict(p: PointLike, epsilon = EPSILON): boolean {
+  /** Inside, and not on a side. */
+  private isInside(p: PointLike, epsilon = EPSILON): boolean {
     return (
       p.x > this.left + epsilon &&
       p.x < this.right - epsilon &&
@@ -191,11 +190,9 @@ export class Rectangle implements Shape {
     )
   }
 
-  /**
-   * Check if point is on the boundary
-   */
-  containsPointOnBoundary(p: PointLike, epsilon = EPSILON): boolean {
-    return this.containsPoint(p, epsilon) && !this.containsPointStrict(p, epsilon)
+  /** Whether a point is on one of the sides. */
+  passesThrough(p: PointLike, epsilon = EPSILON): boolean {
+    return this.contains(p, epsilon) && !this.isInside(p, epsilon)
   }
 
   /**
@@ -259,7 +256,7 @@ export class Rectangle implements Shape {
     const px = Math.max(this.left, Math.min(this.right, p.x))
     const py = Math.max(this.top, Math.min(this.bottom, p.y))
 
-    if (this.containsPointStrict(p)) {
+    if (this.isInside(p)) {
       // Point is inside - find closest edge
       const dLeft = p.x - this.left
       const dRight = this.right - p.x
@@ -293,13 +290,6 @@ export class Rectangle implements Shape {
   // Shape interface (remaining members — anchor/boundaryPoint/bounds above)
   // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Whether a point lies inside the rectangle (boundary inclusive).
-   * Shape-interface form of {@link containsPoint}.
-   */
-  contains(p: PointLike): boolean {
-    return this.containsPoint(p, EPSILON)
-  }
 
   /**
    * SVG path data for the rectangle outline.
@@ -331,33 +321,12 @@ export class Rectangle implements Shape {
     return new Rectangle(this.x + dx, this.y + dy, this.width, this.height)
   }
 
-  /**
-   * Scale the rectangle around its center
-   */
-  scale(factor: number): Rectangle
-  scale(sx: number, sy: number): Rectangle
-  scale(sx: number, sy?: number): Rectangle {
-    const actualSy = sy ?? sx
-    const newWidth = this.width * sx
-    const newHeight = this.height * actualSy
-    const cx = this.center.x
-    const cy = this.center.y
-    return new Rectangle(cx - newWidth / 2, cy - newHeight / 2, newWidth, newHeight)
-  }
-
-  /**
-   * Scale around a specific point
-   */
-  scaleAround(p: PointLike, factor: number): Rectangle
-  scaleAround(p: PointLike, sx: number, sy: number): Rectangle
-  scaleAround(p: PointLike, sx: number, sy?: number): Rectangle {
-    const actualSy = sy ?? sx
-    return new Rectangle(
-      p.x + (this.x - p.x) * sx,
-      p.y + (this.y - p.y) * actualSy,
-      this.width * sx,
-      this.height * actualSy
-    )
+  /** Scale about a point, its centre if none is given. */
+  scale(factor: number, about?: PointLike): Rectangle
+  scale(sx: number, sy: number, about?: PointLike): Rectangle
+  scale(a: number, b?: number | PointLike, c?: PointLike): Rectangle {
+    const t = scaling(a, b, c, this.center)
+    return rectFromCorners(t.apply(this.topLeft), t.apply(this.bottomRight))
   }
 
   /**

@@ -5,24 +5,23 @@ import { degToRad, EPSILON, approxEqual } from '../utils/math'
 import type { Shape } from './Shape'
 
 /**
- * An ellipse defined by center, semi-major axis (a), and semi-minor axis (b).
- *
- * The ellipse equation: (x-cx)²/a² + (y-cy)²/b² = 1
- *
- * Can also be rotated by an angle.
+ * An ellipse: a center, a radius each way, and a rotation.
  * Implements the geometry-level {@link Shape} contract.
  */
 export class Ellipse implements Shape {
-  readonly type = 'ellipse' as const
+  readonly kind = 'ellipse' as const
   readonly center: Point
-  readonly a: number  // semi-major axis (horizontal radius when rotation=0)
-  readonly b: number  // semi-minor axis (vertical radius when rotation=0)
-  readonly rotation: number  // rotation angle in degrees
+  /** Radius across: along x, before the rotation. */
+  readonly rx: number
+  /** Radius down: along y, before the rotation. */
+  readonly ry: number
+  /** Degrees, clockwise on the page. */
+  readonly rotation: number
 
-  constructor(center: PointLike, a: number, b: number, rotation = 0) {
+  constructor(center: PointLike, rx: number, ry: number, rotation = 0) {
     this.center = point(center.x, center.y)
-    this.a = Math.abs(a)
-    this.b = Math.abs(b)
+    this.rx = Math.abs(rx)
+    this.ry = Math.abs(ry)
     this.rotation = rotation
   }
 
@@ -31,29 +30,29 @@ export class Ellipse implements Shape {
   // ─────────────────────────────────────────────────────────────────────────────
 
   /**
-   * Check if this is actually a circle (a ≈ b)
+   * Whether the two radii are the same.
    */
   get isCircle(): boolean {
-    return approxEqual(this.a, this.b, EPSILON)
+    return approxEqual(this.rx, this.ry, EPSILON)
   }
 
   /**
-   * Eccentricity: e = sqrt(1 - b²/a²) for a > b
+   * Eccentricity: sqrt(1 - minor² / major²).
    * 0 = circle, approaches 1 as ellipse becomes more elongated
    */
   get eccentricity(): number {
-    const major = Math.max(this.a, this.b)
-    const minor = Math.min(this.a, this.b)
+    const major = Math.max(this.rx, this.ry)
+    const minor = Math.min(this.rx, this.ry)
     return Math.sqrt(1 - (minor * minor) / (major * major))
   }
 
   /**
    * Focal distance from center
-   * c = sqrt(a² - b²) where a > b
+   * sqrt(major² - minor²)
    */
   get focalDistance(): number {
-    const major = Math.max(this.a, this.b)
-    const minor = Math.min(this.a, this.b)
+    const major = Math.max(this.rx, this.ry)
+    const minor = Math.min(this.rx, this.ry)
     return Math.sqrt(major * major - minor * minor)
   }
 
@@ -65,7 +64,7 @@ export class Ellipse implements Shape {
     const rotRad = degToRad(this.rotation)
 
     // Foci are along the major axis
-    const isHorizontalMajor = this.a >= this.b
+    const isHorizontalMajor = this.rx >= this.ry
 
     let dx: number, dy: number
     if (isHorizontalMajor) {
@@ -83,19 +82,19 @@ export class Ellipse implements Shape {
   }
 
   /**
-   * Area of the ellipse: π * a * b
+   * Area of the ellipse: π · rx · ry
    */
   get area(): number {
-    return Math.PI * this.a * this.b
+    return Math.PI * this.rx * this.ry
   }
 
   /**
    * Approximate circumference using Ramanujan's formula
    */
   get circumference(): number {
-    const h = ((this.a - this.b) * (this.a - this.b)) /
-              ((this.a + this.b) * (this.a + this.b))
-    return Math.PI * (this.a + this.b) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)))
+    const h = ((this.rx - this.ry) * (this.rx - this.ry)) /
+              ((this.rx + this.ry) * (this.rx + this.ry))
+    return Math.PI * (this.rx + this.ry) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)))
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -106,13 +105,13 @@ export class Ellipse implements Shape {
    * Get point on ellipse at given angle (in degrees)
    * Angle is measured from the center, 0° is along positive x-axis (before rotation)
    */
-  pointAt(angle: number, options?: AngleOptions): Point {
+  pointAtAngle(angle: number, options?: AngleOptions): Point {
     const rad = options?.unit === 'rad' ? angle : degToRad(angle)
     const rotRad = degToRad(this.rotation)
 
     // Point on unrotated ellipse
-    const x = this.a * Math.cos(rad)
-    const y = this.b * Math.sin(rad)
+    const x = this.rx * Math.cos(rad)
+    const y = this.ry * Math.sin(rad)
 
     // Rotate and translate
     const cosRot = Math.cos(rotRad)
@@ -133,7 +132,7 @@ export class Ellipse implements Shape {
     const step = 360 / segments
 
     for (let angle = 0; angle < 360; angle += step) {
-      points.push(this.pointAt(angle))
+      points.push(this.pointAtAngle(angle))
     }
 
     return points
@@ -168,34 +167,32 @@ export class Ellipse implements Shape {
    * degrees; 'center' returns the center.
    */
   anchor(spec: AnchorSpec): Point {
-    return anchorOnEllipse(this.center, this.a, this.b, spec, this.rotation)
+    return anchorOnEllipse(this.center, this.rx, this.ry, spec, this.rotation)
   }
 
   /**
    * The point of the outline in the direction `angle` (degrees) from the
-   * centre. ({@link pointAt} takes the ellipse's own parameter instead.)
+   * centre. ({@link pointAtAngle} takes the ellipse's own parameter instead.)
    */
   boundaryPoint(angle: number): Point {
     return this.anchor(angle)
   }
 
-  /**
-   * Whether a point lies inside the ellipse (boundary inclusive).
-   */
-  contains(p: PointLike): boolean {
-    return this.containsPointInside(p)
+  /** Whether a point is inside the ellipse, or on it. */
+  contains(p: PointLike, epsilon = EPSILON): boolean {
+    return this.level(p) <= 1 + epsilon
   }
 
   /**
    * Copy with center at `newCenter`, axes and rotation preserved.
    */
   moveTo(newCenter: PointLike): Ellipse {
-    return new Ellipse(newCenter, this.a, this.b, this.rotation)
+    return new Ellipse(newCenter, this.rx, this.ry, this.rotation)
   }
 
   /**
    * Copy resized so its (axis-aligned) bounding box matches width × height.
-   * For an unrotated ellipse this sets `a = width/2`, `b = height/2`.
+   * For an unrotated ellipse this sets `rx = width/2`, `ry = height/2`.
    * Rotation is cleared — fitting a rotated ellipse into an arbitrary
    * bounding box is not generally well-defined in one step.
    */
@@ -207,26 +204,17 @@ export class Ellipse implements Shape {
   // Geometric Operations
   // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Check if a point lies on the ellipse
-   */
-  containsPoint(p: PointLike, epsilon = EPSILON): boolean {
-    // Transform point to ellipse's local coordinates
-    const local = this.toLocalCoords(p)
-    const value = (local.x * local.x) / (this.a * this.a) +
-                  (local.y * local.y) / (this.b * this.b)
-    return approxEqual(value, 1, epsilon)
+  /** Whether a point is on the ellipse itself. */
+  passesThrough(p: PointLike, epsilon = EPSILON): boolean {
+    return approxEqual(this.level(p), 1, epsilon)
   }
 
-  /**
-   * Check if a point is inside the ellipse
-   */
-  containsPointInside(p: PointLike): boolean {
-    const local = this.toLocalCoords(p)
-    const value = (local.x * local.x) / (this.a * this.a) +
-                  (local.y * local.y) / (this.b * this.b)
-    return value <= 1
+  /** 1 on the ellipse, less inside and more outside. */
+  private level(p: PointLike): number {
+    const { x, y } = this.toLocalCoords(p)
+    return (x / this.rx) ** 2 + (y / this.ry) ** 2
   }
+
 
   /**
    * Transform a point to the ellipse's local coordinate system
@@ -247,26 +235,21 @@ export class Ellipse implements Shape {
    * Translate the ellipse
    */
   translate(dx: number, dy: number): Ellipse {
-    return new Ellipse(this.center.add(dx, dy), this.a, this.b, this.rotation)
+    return new Ellipse(this.center.add(dx, dy), this.rx, this.ry, this.rotation)
   }
 
-  /**
-   * Scale the ellipse uniformly
-   */
-  scale(factor: number): Ellipse {
-    return new Ellipse(
-      this.center,
-      this.a * Math.abs(factor),
-      this.b * Math.abs(factor),
-      this.rotation
-    )
+  /** Scale about a point, its centre if none is given. */
+  scale(factor: number, about: PointLike = this.center): Ellipse {
+    const { x, y } = this.center
+    const center = point(about.x + (x - about.x) * factor, about.y + (y - about.y) * factor)
+    return new Ellipse(center, this.rx * factor, this.ry * factor, this.rotation)
   }
 
   /**
    * Rotate the ellipse by additional degrees
    */
-  rotate(degrees: number): Ellipse {
-    return new Ellipse(this.center, this.a, this.b, this.rotation + degrees)
+  rotate(angle: number, about: PointLike = this.center): Ellipse {
+    return new Ellipse(this.center.rotateAround(about, angle), this.rx, this.ry, this.rotation + angle)
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -278,15 +261,15 @@ export class Ellipse implements Shape {
    */
   toSVGPath(): string {
     // Use two arc commands to draw a complete ellipse
-    const start = this.pointAt(0)
-    const mid = this.pointAt(180)
+    const start = this.pointAtAngle(0)
+    const mid = this.pointAtAngle(180)
 
     const largeArc = 0
     const sweep = 1
 
     return `M ${start.x} ${start.y} ` +
-           `A ${this.a} ${this.b} ${this.rotation} ${largeArc} ${sweep} ${mid.x} ${mid.y} ` +
-           `A ${this.a} ${this.b} ${this.rotation} ${largeArc} ${sweep} ${start.x} ${start.y} Z`
+           `A ${this.rx} ${this.ry} ${this.rotation} ${largeArc} ${sweep} ${mid.x} ${mid.y} ` +
+           `A ${this.rx} ${this.ry} ${this.rotation} ${largeArc} ${sweep} ${start.x} ${start.y} Z`
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -299,10 +282,10 @@ export class Ellipse implements Shape {
   get bounds(): [number, number, number, number] {
     if (this.rotation === 0) {
       return [
-        this.center.x - this.a,
-        this.center.y - this.b,
-        this.center.x + this.a,
-        this.center.y + this.b,
+        this.center.x - this.rx,
+        this.center.y - this.ry,
+        this.center.x + this.rx,
+        this.center.y + this.ry,
       ]
     }
 
@@ -312,10 +295,10 @@ export class Ellipse implements Shape {
     const sin = Math.sin(rotRad)
 
     // Half-widths of bounding box
-    const ux = this.a * cos
-    const uy = this.a * sin
-    const vx = this.b * sin
-    const vy = this.b * cos
+    const ux = this.rx * cos
+    const uy = this.rx * sin
+    const vx = this.ry * sin
+    const vy = this.ry * cos
 
     const halfWidth = Math.sqrt(ux * ux + vx * vx)
     const halfHeight = Math.sqrt(uy * uy + vy * vy)
@@ -331,14 +314,14 @@ export class Ellipse implements Shape {
   equals(other: Ellipse, epsilon = EPSILON): boolean {
     return (
       this.center.equals(other.center, epsilon) &&
-      approxEqual(this.a, other.a, epsilon) &&
-      approxEqual(this.b, other.b, epsilon) &&
+      approxEqual(this.rx, other.rx, epsilon) &&
+      approxEqual(this.ry, other.ry, epsilon) &&
       approxEqual(this.rotation % 360, other.rotation % 360, epsilon)
     )
   }
 
   toString(): string {
-    return `Ellipse(${this.center}, a=${this.a}, b=${this.b}, rot=${this.rotation}°)`
+    return `Ellipse(${this.center}, rx=${this.rx}, ry=${this.ry}, rot=${this.rotation}°)`
   }
 }
 
@@ -349,8 +332,8 @@ export class Ellipse implements Shape {
 /**
  * Create an ellipse from center and semi-axes
  */
-export function ellipse(center: PointLike, a: number, b: number, rotation = 0): Ellipse {
-  return new Ellipse(center, a, b, rotation)
+export function ellipse(center: PointLike, rx: number, ry: number, rotation = 0): Ellipse {
+  return new Ellipse(center, rx, ry, rotation)
 }
 
 /**

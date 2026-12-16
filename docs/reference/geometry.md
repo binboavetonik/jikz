@@ -16,6 +16,24 @@ Full API details: <a href="../api/index.html" target="_blank">generated API refe
 | `lineFromAngle(p, deg, len)` | ray from `p` at screen-convention angle |
 | `horizontalLine(y, x0, x1)` / `verticalLine(x, y0, y1)` | axis-aligned shortcuts |
 
+## What they share
+
+A word means one thing, whichever class has it:
+
+| member | |
+|---|---|
+| `kind` | what it is: `'circle'`, `'line'`, `'path'`, a shape's own name |
+| `contains(p, epsilon?)` | `p` is inside, or on the border; on a line, between its ends |
+| `passesThrough(p, epsilon?)` | `p` is on the line itself: on the border of a figure, anywhere along a straight line |
+| `pointAt(t)` | a share of the way along, 0 to 1, on lines, arcs and paths |
+| `pointAtAngle(deg)`, `pointAtFraction(tx, ty)` | on a circle or an ellipse, in a rectangle |
+| `bounds` | `[minX, minY, maxX, maxY]` |
+| `translate(dx, dy)`, `rotate(deg, about?)` | a changed copy |
+| `scale(factor, about?)`, `scale(sx, sy, about?)` | a changed copy; circles and conics take only the first |
+
+Without `about` a figure turns and grows about its own middle; a path
+and a plot, which have none, about the origin.
+
 ## Circles
 
 | factory | purpose |
@@ -27,7 +45,7 @@ Full API details: <a href="../api/index.html" target="_blank">generated API refe
 | `circleEnclosing2(a, b)` / `circleEnclosing3(a, b, c)` | minimal enclosing circle |
 
 Properties: `center`, `radius`, `diameter`, `circumference`, `area`,
-`foci` (both coincide), `pointAt(deg)`, `contains(p)`.
+`foci` (both coincide); methods `pointAtAngle(deg)`, `contains(p)`.
 
 ## Arcs
 
@@ -36,14 +54,14 @@ Properties: `center`, `radius`, `diameter`, `circumference`, `area`,
 | `arc(c, r, fromDeg, toDeg)` | center, radius and angles — TikZ `arc (from:to:r)` |
 | `arcThrough(a, b, c)` | arc from `a` through `b` to `c` (`null` if collinear) |
 | `arcFromBulge(a, b, bulge)` | `bulge` = tan(sweep/4); positive turns clockwise on screen (`null` for 0) |
-| `arcFromRadius(a, b, r, largeArc?, clockwise?)` | SVG's endpoint form (`null` if `r` is too small) |
+| `arcFromRadius(a, b, r, { largeArc, clockwise })` | SVG's endpoint form, the smaller arc and clockwise unless told otherwise (`null` if `r` is too small) |
 
 The angles are taken as written: they say which way the arc turns and
 how far, and may run past 360°. Properties: `startAngle`, `endAngle`,
 `delta` (signed sweep), `sweep` (`|delta|`), `clockwise` (as seen on
 screen), `isFullCircle`, `length`, `start`, `end`, `midpoint`, `circle`,
 `bounds`; methods `pointAt(t)`, `angleAt(t)`, `parameterOfAngle(deg)`,
-`containsPoint(p)`, `closestPoint(p)`, `reverse()`, `split(t)`,
+`passesThrough(p)`, `closestPoint(p)`, `reverse()`, `split(t)`,
 `subArc(t1, t2)`.
 
 ## Rectangles
@@ -72,7 +90,8 @@ Triangles: `triangle(a, b, c)`, `rightTriangle(corner, legX, legY)`,
 
 ## Conics
 
-`ellipse(c, a, b)` — with `foci`, `pointAt(deg)`, `focalDistance`.
+`ellipse(c, rx, ry, rotation)` — with `foci`, `pointAtAngle(deg)`,
+`focalDistance`.
 `parabola(vertex, focalLength)`, `hyperbola(c, a, b)`. The
 [earth-orbit example](../../examples/earth-orbit.ts) sits the Sun on
 `orbit.foci[1]`.

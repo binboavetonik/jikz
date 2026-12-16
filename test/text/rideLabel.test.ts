@@ -44,8 +44,8 @@ describe('a label beside a straight line', () => {
 })
 
 describe('a label beside a curve', () => {
-  it.each([30, 45, 60])('never touches an edge bent by %i°, outside or inside the bend', (bendAngle) => {
-    const { path: p } = edge(point(0, 0), point(160, 0), { bendAngle })
+  it.each([30, 45, 60])('never touches an edge bent by %i°, outside or inside the bend', (bend) => {
+    const { path: p } = edge(point(0, 0), point(160, 0), { bend })
     for (const swap of [false, true]) {
       for (const pos of [0.3, 0.5, 0.7]) {
         expect(gap(p, rideLabel(p, { text: 'label', swap, pos })), `${swap} ${pos}`).toBeGreaterThan(1)

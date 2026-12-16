@@ -54,7 +54,7 @@ export function tipOf(
 
 /** A speech bubble with corners. Anchor: `'pointer'`, its tip; the compass points are the bubble's. */
 export class Callout extends OutlineShape<CalloutOptions> {
-  readonly type = 'rectangle callout' as const
+  readonly kind = 'rectangle callout' as const
 
   protected draw(width: number, height: number): Drawing {
     const [x, y] = [width / 2, height / 2]

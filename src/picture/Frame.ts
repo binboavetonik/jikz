@@ -38,7 +38,7 @@ import { Transform } from '../core/Transform'
 import { Path } from '../path/Path'
 import { isEven, mapRadii } from '../path/arcMath'
 import { toPath } from '../path/PathLike'
-import { isPaintable, type Renderable } from '../render/Renderer'
+import { isPaintable, nameOf, type Renderable } from '../render/Renderer'
 import type { ClipSpec } from '../render/StyleMapper'
 
 export type FrameName = 'screen' | 'math'
@@ -261,7 +261,7 @@ export class Frame {
     if (obj instanceof Point) return this.point(obj)
     if (obj instanceof Line) return new Line(this.point(obj.start), this.point(obj.end))
     if (obj instanceof Circle) return this.ellipse(obj.center, obj.radius, obj.radius, 0)
-    if (obj instanceof Ellipse) return this.ellipse(obj.center, obj.a, obj.b, obj.rotation)
+    if (obj instanceof Ellipse) return this.ellipse(obj.center, obj.rx, obj.ry, obj.rotation)
     if (obj instanceof Rectangle) {
       const { x, y, width, height } = obj
       const corners = [point(x, y), point(x + width, y), point(x + width, y + height), point(x, y + height)]
@@ -281,17 +281,12 @@ export class Frame {
         this.angle(obj.endAngle)
       )
     }
-    if (obj instanceof Plot) return new Plot(obj.points.map((p) => this.point(p)), obj.closed, obj.marks)
+    if (obj instanceof Plot) return new Plot(obj.points.map((p) => this.point(p)), obj)
     if (obj instanceof Path) return this.path(obj)
     if ('toSVGPath' in obj && !isPaintable(obj)) return this.path(toPath(obj))
-    const kind =
-      (obj as { kind?: string; type?: string }).kind ??
-      (obj as { type?: string }).type ??
-      obj.constructor?.name ??
-      'object'
     throw new JikzError(
       'unsupported',
-      `Picture: a ${kind} cannot be mapped into this frame — build it in screen px ` +
+      `Picture: a ${nameOf(obj)} cannot be mapped into this frame — build it in screen px ` +
         `(pic.point(x, y), pic.length(v)) and wrap it in screen(), or draw it in a ` +
         `scope with \`canvas\` instead of \`transform\`.`
     )

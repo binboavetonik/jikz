@@ -7,7 +7,7 @@ import { seat, seatBox } from '../figures'
 /** Options of the semicircle. */
 export type SemicircleOptions = BorderRotateOptions
 
-const HALF_DISC = path().moveTo(point(-1, 0)).arcTo(1, 1, 0, false, true, point(1, 0)).close()
+const HALF_DISC = path().moveTo(point(-1, 0)).arcTo(point(1, 0), { radius: 1 }).close()
 
 /** Where the middle of the text is, in radii from the flat side. */
 const TEXT_HEIGHT = 0.4
@@ -27,7 +27,7 @@ export const fitSemicircle = turned(({ width, height }: Size, options: Semicircl
  * `'arc end'` and `'chord center'`.
  */
 export class Semicircle extends OutlineShape<SemicircleOptions> {
-  readonly type = 'semicircle' as const
+  readonly kind = 'semicircle' as const
 
   protected override box(asked: Partial<Size>): Size {
     return seatBox(HALF_DISC, asked)

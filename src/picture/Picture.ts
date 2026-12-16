@@ -6,7 +6,7 @@ import { estimateLabelSize, measureFont } from '../text/labelLines'
 import type { Node } from '../node/Node'
 import { Edge } from '../node/Edge'
 import type { TextStyle } from '../text/Label'
-import type { PictureRenderer, Renderable, RenderOptions, TextOptions } from '../render/Renderer'
+import { nameOf, type PictureRenderer, type Renderable, type RenderOptions, type TextOptions } from '../render/Renderer'
 import type { RenderStyle, StyleSpec } from '../render/StyleMapper'
 import type { ArrowTipDefinition } from '../render/ArrowTip'
 import { SVGRenderer } from '../render/SVGRenderer'
@@ -17,7 +17,9 @@ import type {
   PanZoomOptions,
   ViewBoxRect,
 } from '../render/PanZoom'
-import { placeText } from '../text/placeText'
+import { DEFAULT_LABEL_DISTANCE, heading, placeText } from '../text/placeText'
+import { textPlace } from '../text/textPlace'
+import { parseAnchorSpec } from '../core/Anchor'
 import {
   ItemContainer,
   composeTransform,
@@ -573,11 +575,7 @@ function toTextOptions(
 ): TextOptions {
   const { at: _at, distance: _distance, style: own, ...rest } = options ?? {}
   const style = { ...everyText(levels), ...own }
-  const out: TextOptions = {
-    textAnchor: 'middle',
-    dominantBaseline: 'middle',
-    ...rest,
-  }
+  const out: TextOptions = { ...rest }
   if (style.fontSize !== undefined) out.fontSize = style.fontSize
   if (style.fontFamily !== undefined) out.fontFamily = style.fontFamily
   if (style.fontWeight !== undefined) out.fontWeight = style.fontWeight
@@ -637,7 +635,10 @@ function withPaint(
 function textCenter(item: Extract<PictureItem, { kind: 'text' }>, math: MathRenderer | undefined): Point {
   const o = item.options
   if (o?.at === undefined) return item.at
-  const { at, distance, style } = o
+  const { at, distance = DEFAULT_LABEL_DISTANCE, style } = o
+  // Told what goes there, `at` and `distance` say only where that is.
+  const angle = o.anchor === undefined ? null : parseAnchorSpec(at)
+  if (angle !== null) return item.at.add(heading(angle).scale(distance))
   const { fontSize, fontFamily } = style ?? {}
   return placeText(item.at, item.text, { at, distance, fontSize, fontFamily }, math)
 }
@@ -701,13 +702,8 @@ function growBounds(
       // and fail with "Cannot read properties of undefined (reading '0')"
       // four frames away from the drawing that caused it.
       if (!b) {
-        const kind =
-          (item.obj as { kind?: string; type?: string }).kind ??
-          (item.obj as { type?: string }).type ??
-          item.obj.constructor?.name ??
-          'object'
         throw new JikzError('unsupported', 
-          `Picture: cannot auto-fit the viewBox — a drawn ${kind} has no ` +
+          `Picture: cannot auto-fit the viewBox — a drawn ${nameOf(item.obj)} has no ` +
             `\`bounds\`. Give the shape a bounds getter, or mount with an ` +
             `explicit { width, height } instead of { fit: true }.`
         )
@@ -738,22 +734,13 @@ function growBounds(
   } else {
     let center = textCenter(item, math)
     const { width, height } = estimateLabelSize(item.text, measureFont(item.options?.style), math)
-    // Bare text without a placement sits on its point as its anchors
-    // say: `textAnchor: 'start'` runs right from it, `'end'` left; a
-    // hanging baseline hangs below, an alphabetic one sits above.
-    // Measuring it as centred clipped half of every start-anchored
-    // label at a fitted viewBox's edge.
-    const o = item.options
-    if (o?.at === undefined) {
-      const dx = o?.textAnchor === 'start' ? width / 2 : o?.textAnchor === 'end' ? -width / 2 : 0
-      const dy =
-        o?.dominantBaseline === 'hanging'
-          ? height / 2
-          : o?.dominantBaseline === 'auto' || o?.dominantBaseline === 'alphabetic'
-            ? -height * 0.35
-            : 0
-      if (dx || dy) center = point(center.x + dx, center.y + dy)
-    }
+    // Text with an anchor runs from its point: measured as centred, half
+    // of every label begun at the edge of a fitted view would be cut off.
+    const { side, level } = textPlace(item.options?.anchor)
+    center = center.add(
+      side === 'start' ? width / 2 : side === 'end' ? -width / 2 : 0,
+      level === 'north' ? height / 2 : level === 'south' ? -height / 2 : level === 'base' ? -height * 0.35 : 0
+    )
     add([
       center.x - width / 2,
       center.y - height / 2,

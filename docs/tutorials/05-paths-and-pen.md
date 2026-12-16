@@ -43,7 +43,8 @@ pic.pen({ style: { stroke: '#0f172a', strokeWidth: 1.6 } })
 | `.curveTo(c1, c2, p)` | `.. controls (c1) and (c2) .. (p)` |
 | `.vhTo(p)` | `\|- (p)` — vertical, then horizontal |
 | `.hvTo(p)` | `-\| (p)` — horizontal, then vertical |
-| `.circularArcTo(r, largeArc, sweep, p)` | `arc(...)` — SVG endpoint parameterization |
+| `.to(p, { bend: 'left' })` | `to[bend left] (p)` |
+| `.arcTo(p, { radius })` | none: an arc by where it ends, as in SVG; `largeArc` and `clockwise: false` pick the others |
 | `.close()` | `-- cycle` |
 
 Endpoints accept points, `rel(dx, dy)` steps, or **names**:

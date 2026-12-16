@@ -14,10 +14,10 @@ export default function render(container: HTMLElement) {
   const es = { stroke: '#64748b', strokeWidth: 1.2 }
   // A label goes on the left of the way its edge travels, TikZ's `auto`
   // — here, outside the ring — and `swap` puts it on the right.
-  pic.edge('CLOSED', 'SYN',    { arrowEnd: 'stealth', label: 'send SYN', bendAngle: 15, style: es })
-  pic.edge('SYN', 'EST',       { arrowEnd: 'stealth', label: 'SYN+ACK, ACK', bendAngle: 15, style: es })
-  pic.edge('EST', 'FIN',       { arrowEnd: 'stealth', label: 'close / FIN', bendAngle: 15, style: es })
-  pic.edge('FIN', 'CLOSED',    { arrowEnd: 'stealth', label: 'ACK / timeout', bendAngle: 15, style: es })
+  pic.edge('CLOSED', 'SYN',    { arrowEnd: 'stealth', label: 'send SYN', bend: 15, style: es })
+  pic.edge('SYN', 'EST',       { arrowEnd: 'stealth', label: 'SYN+ACK, ACK', bend: 15, style: es })
+  pic.edge('EST', 'FIN',       { arrowEnd: 'stealth', label: 'close / FIN', bend: 15, style: es })
+  pic.edge('FIN', 'CLOSED',    { arrowEnd: 'stealth', label: 'ACK / timeout', bend: 15, style: es })
   pic.edge('CLOSED', 'LISTEN', { arrowEnd: 'stealth', label: { text: 'passive open', swap: true }, style: es })
   pic.edge('EST', 'EST',       { arrowEnd: 'stealth', loop: 'above', label: 'data', style: { stroke: '#2563eb', strokeWidth: 1.2 } })
 

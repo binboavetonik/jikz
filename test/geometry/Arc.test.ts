@@ -33,9 +33,9 @@ describe('Arc', () => {
     it('arcThrough() creates arc through 3 points', () => {
       const a = arcThrough(point(10, 0), point(0, 10), point(-10, 0))
       expect(a).not.toBeNull()
-      expect(a!.containsPoint(point(10, 0))).toBe(true)
-      expect(a!.containsPoint(point(0, 10))).toBe(true)
-      expect(a!.containsPoint(point(-10, 0))).toBe(true)
+      expect(a!.passesThrough(point(10, 0))).toBe(true)
+      expect(a!.passesThrough(point(0, 10))).toBe(true)
+      expect(a!.passesThrough(point(-10, 0))).toBe(true)
     })
 
     it('arcThrough() passes the middle point on the way, whichever side it is on', () => {
@@ -88,14 +88,14 @@ describe('Arc', () => {
       const end = point(80, 50)
       for (const largeArc of [false, true]) {
         for (const clockwise of [false, true]) {
-          const a = arcFromRadius(start, end, 50, largeArc, clockwise)!
+          const a = arcFromRadius(start, end, 50, { largeArc, clockwise })!
           const label = `largeArc ${largeArc}, clockwise ${clockwise}`
           expect(a.start.distanceTo(start), label).toBeCloseTo(0)
           expect(a.end.distanceTo(end), label).toBeCloseTo(0)
           expect(a.sweep > 180, label).toBe(largeArc)
           expect(a.clockwise, label).toBe(clockwise)
           // The same arc from SVG's own endpoint form.
-          const svg = path().moveTo(start).arcTo(50, 50, 0, largeArc, clockwise, end)
+          const svg = path().moveTo(start).arcTo(end, { radius: 50, largeArc, clockwise })
           a.bounds.forEach((v, i) => expect(svg.bounds[i], label).toBeCloseTo(v))
         }
       }
@@ -194,8 +194,8 @@ describe('Arc', () => {
 
     it('containsPoint() checks if point is on arc', () => {
       const a = arc(point(0, 0), 10, 0, 90)
-      expect(a.containsPoint(a.pointAt(0.5))).toBe(true)
-      expect(a.containsPoint(point(-10, 0))).toBe(false) // on circle but not arc
+      expect(a.passesThrough(a.pointAt(0.5))).toBe(true)
+      expect(a.passesThrough(point(-10, 0))).toBe(false) // on circle but not arc
     })
 
     it('closestPoint() returns nearest point on arc', () => {

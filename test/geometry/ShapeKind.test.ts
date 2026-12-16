@@ -17,7 +17,7 @@ const SHAPES = allShapes
 
 /** Minimal user shape, the way an extension would define one. */
 class TriangleUpShape extends AnchoredPolygon {
-  readonly type = 'triangle up'
+  readonly kind = 'triangle up'
 
   get vertices(): Point[] {
     const hw = this.width / 2
@@ -63,7 +63,7 @@ describe('shape sets', () => {
 describe('shapes through Node', () => {
   it('a user kind works as a node shape', () => {
     const n = new Node({ shape: triangleUp, at: point(100, 100), width: 60, height: 60 })
-    expect(n.shape.type).toBe('triangle up')
+    expect(n.shape.kind).toBe('triangle up')
     expect(n.anchor('north').y).toBeLessThan(n.center.y)
   })
 
@@ -94,7 +94,7 @@ describe('shapes through Node', () => {
   })
 
   it('defaults to a rectangle when no shape is given', () => {
-    expect(new Node({ at: point(0, 0), width: 10, height: 10 }).shape.type).toBe('rectangle')
+    expect(new Node({ at: point(0, 0), width: 10, height: 10 }).shape.kind).toBe('rectangle')
   })
 })
 
@@ -132,7 +132,7 @@ describe('shapes through Picture', () => {
     const merged = { ...basicShapes, circle: square }
     expect(merged.circle.kindName).toBe('square')
     const n = new Node({ shape: merged.circle, at: point(10, 10), width: 20, height: 20 })
-    expect(n.shape.type).toBe('rectangle')
+    expect(n.shape.kind).toBe('rectangle')
   })
 })
 
@@ -164,7 +164,7 @@ describe('compile-time contract', () => {
     full.node('c', { at: point(0, 0), shape: allShapes.star, shapeOptions: { points: 7 } })
     // @ts-expect-error -- same check through the kind value
     full.node('d', { at: point(0, 0), shape: allShapes.star, shapeOptions: { pointz: 7 } })
-    expect(full.getNode('a')?.shape.type).toBe(full.getNode('c')?.shape.type)
+    expect(full.getNode('a')?.shape.kind).toBe(full.getNode('c')?.shape.kind)
   })
 
   it('a helper generic in the set accepts any picture; one for a set accepts those that have its shapes', () => {

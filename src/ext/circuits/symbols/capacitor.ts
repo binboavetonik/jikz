@@ -29,7 +29,7 @@ const PLATE_BEND = 3.5
  * there is a + beside the plate at `in`.
  */
 export class Capacitor extends TwoTerminalSymbol {
-  readonly type = 'capacitor' as const
+  readonly kind = 'capacitor' as const
   readonly variant: CapacitorVariant
 
   constructor(

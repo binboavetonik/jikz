@@ -38,7 +38,7 @@ export const ANGLE_RADIUS: number = mm(5)
 /** TikZ `angle eccentricity`, initially .6. */
 export const ANGLE_ECCENTRICITY: number = 0.6
 
-export interface AngleOptions {
+export interface AngleMarkOptions {
   /** Arc radius, px (TikZ `angle radius`). */
   radius?: number
   /** Label distance from the vertex as a multiple of the radius (TikZ `angle eccentricity`). */
@@ -65,7 +65,7 @@ export class AngleMark implements Paintable {
   /** Whether this is the right-angle (square) marker. */
   readonly right: boolean
 
-  constructor(A: PointLike, B: PointLike, C: PointLike, options: AngleOptions = {}, right = false) {
+  constructor(A: PointLike, B: PointLike, C: PointLike, options: AngleMarkOptions = {}, right = false) {
     this.A = point(A.x, A.y)
     this.B = point(B.x, B.y)
     this.C = point(C.x, C.y)
@@ -124,9 +124,9 @@ export class AngleMark implements Paintable {
     return this.arcInto(path().moveTo(this.ray(this.startAngle)))
   }
 
-  /** Append the arc from the start ray to the end ray (counter-clockwise on screen: sweep 0). */
+  /** Append the arc from the start ray to the end ray (counter-clockwise on screen). */
   private arcInto(p: Path): Path {
-    return p.circularArcTo(this.radius, this.degrees > 180, false, this.ray(this.endAngle))
+    return p.arcTo(this.ray(this.endAngle), { radius: this.radius, largeArc: this.degrees > 180, clockwise: false })
   }
 
   /** The point `radius` from B along a screen angle, snapped (cos 90° is 6e-17, not 0). */
@@ -162,8 +162,6 @@ export class AngleMark implements Paintable {
     if (this.label) {
       const text = { ...options?.textStyle, ...this.labelStyle }
       renderer.renderText(this.label, this.labelPoint(), {
-        textAnchor: 'middle',
-        dominantBaseline: 'middle',
         fontSize: text.fontSize,
         fontFamily: text.fontFamily,
         fontWeight: text.fontWeight,
@@ -186,11 +184,11 @@ export class AngleMark implements Paintable {
 }
 
 /** TikZ `pic {angle = A--B--C}`: the angle at `B`, swept from `A` to `C`. */
-export function angle(A: PointLike, B: PointLike, C: PointLike, options: AngleOptions = {}): AngleMark {
+export function angle(A: PointLike, B: PointLike, C: PointLike, options: AngleMarkOptions = {}): AngleMark {
   return new AngleMark(A, B, C, options)
 }
 
 /** TikZ `pic {right angle = A--B--C}`: the square marker at `B`. */
-export function rightAngle(A: PointLike, B: PointLike, C: PointLike, options: AngleOptions = {}): AngleMark {
+export function rightAngle(A: PointLike, B: PointLike, C: PointLike, options: AngleMarkOptions = {}): AngleMark {
   return new AngleMark(A, B, C, options, true)
 }

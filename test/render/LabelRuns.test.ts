@@ -219,21 +219,22 @@ describe('placing a mixed label on a point', () => {
   const at = (options: object) =>
     picture({ mathRenderer: measuredMath }).text(point(100, 50), 'ab $x$ cd\nef $y$', options).toSVG()
 
-  it('textAnchor sets every line against the point', () => {
+  it('its anchor sets every line against the point', () => {
     const width = (t: string) => measureText(t).width
-    const start = textRuns(at({ textAnchor: 'start' }))
+    const start = textRuns(at({ anchor: 'west' }))
     expect([start[0]!.x, start[2]!.x]).toEqual([100, 100])
-    const end = textRuns(at({ textAnchor: 'end' }))
+    const end = textRuns(at({ anchor: 'east' }))
     expect(end[1]!.x + width(' cd')).toBeCloseTo(100, 4)
     expect(end[2]!.x + width('ef ') + 20).toBeCloseTo(100, 4)
   })
 
-  it('dominantBaseline moves the first line as it does plain text', () => {
-    const first = (dominantBaseline: string) => textRuns(at({ dominantBaseline }))[0]!.y
-    expect(first('middle')).toBeCloseTo(50 - 17.5 / 2 + 0.3 * 14, 4)
-    expect(first('alphabetic')).toBeCloseTo(50, 4)
-    expect(first('auto')).toBe(first('alphabetic'))
-    expect(first('hanging')).toBeGreaterThan(55)
+  it('stands where plain text does', () => {
+    const baselines = (anchor: string) => [...new Set(textRuns(at({ anchor })).map((run) => run.y))]
+    const line = 17.5
+    expect(baselines('center')[0]).toBeCloseTo(50 - line / 2 + 0.3 * 14, 4)
+    expect(baselines('base')).toEqual([50 - line, 50]) // the last line's, as a node's
+    expect(baselines('north')[0]).toBeCloseTo(50 + 0.7 * 14, 4)
+    expect(baselines('south')[1]).toBeCloseTo(50 - 0.2 * 14, 4)
   })
 })
 
@@ -242,24 +243,22 @@ describe('placing a label that is one formula on a point', () => {
   const at = (options: object, measure: MathRenderer['measure'] = () => box) =>
     formulas(picture({ mathRenderer: { ...fakeMath, measure } }).text(point(100, 50), '$x$', options).toSVG())[0]!
 
-  it('textAnchor sets it against the point, like any other text', () => {
+  it('its anchor sets it against the point, like any other text', () => {
     expect(at({})).toEqual({ x: 100, y: 50 })
-    expect(at({ textAnchor: 'start' }).x).toBe(110)
-    expect(at({ textAnchor: 'end' }).x).toBe(90)
+    expect(at({ anchor: 'west' }).x).toBe(110)
+    expect(at({ anchor: 'east' }).x).toBe(90)
   })
 
-  it('dominantBaseline puts its own baseline on the point', () => {
-    for (const dominantBaseline of ['auto', 'alphabetic']) {
-      expect(at({ dominantBaseline }).y + box.height / 2 - box.depth).toBeCloseTo(50, 9)
-    }
-    expect(at({ dominantBaseline: 'hanging' }).y).toBeGreaterThan(50)
+  it('has a baseline of its own to put on the point', () => {
+    expect(at({ anchor: 'base' }).y + box.height / 2 - box.depth).toBeCloseTo(50, 9)
+    expect(at({ anchor: 'north' }).y).toBeGreaterThan(50)
     // Size unknown: centred on the line the baseline belongs to.
-    expect(at({ dominantBaseline: 'auto' }, () => undefined).y).toBeCloseTo(50 - 0.3 * 14, 9)
+    expect(at({ anchor: 'base' }, () => undefined).y).toBeCloseTo(50 - 0.3 * 14, 9)
   })
 
   it('holds when there is nothing to set it with', () => {
     const svg = picture({ mathRenderer: { renderToString: () => { throw new Error('no') } } })
-      .text(point(100, 50), '$x$', { textAnchor: 'end', dominantBaseline: 'hanging' })
+      .text(point(100, 50), '$x$', { anchor: 'north east' })
       .toSVG()
     expect(svg).toContain('text-anchor="end"')
     expect(svg).toContain('dominant-baseline="hanging"')

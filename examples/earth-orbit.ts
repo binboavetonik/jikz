@@ -32,7 +32,7 @@ export default function render(container: HTMLElement) {
   ]
   for (const [angle, name, label, labelAt] of anomalies) {
     pic.node(name, {
-      at: orbit.pointAt(angle), shape: 'circle', width: 10, height: 10,
+      at: orbit.pointAtAngle(angle), shape: 'circle', width: 10, height: 10,
       labels: label
         ? [{ text: label, at: labelAt, distance: 4, style: { fontSize: 10 } }]
         : [],

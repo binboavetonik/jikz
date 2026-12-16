@@ -24,8 +24,8 @@ function read({ handleAngle = 45, handleLength = 0.7, handleWidth = 0.15 }: Magn
   const side = polar(handleAngle + 90, half)
   return {
     end,
-    glass: path().moveTo(from).arcTo(1, 1, 0, true, true, to).lineTo(end.sub(side)).lineTo(end.add(side)).close(),
-    rim: path().moveTo(to).arcTo(1, 1, 0, false, true, from),
+    glass: path().moveTo(from).arcTo(to, { radius: 1, largeArc: true }).lineTo(end.sub(side)).lineTo(end.add(side)).close(),
+    rim: path().moveTo(to).arcTo(from, { radius: 1 }),
   }
 }
 
@@ -40,7 +40,7 @@ export function fitMagnifyingGlass(content: Size, options: MagnifyingGlassOption
  * end of the handle.
  */
 export class MagnifyingGlass extends OutlineShape<MagnifyingGlassOptions> {
-  readonly type = 'magnifying glass' as const
+  readonly kind = 'magnifying glass' as const
 
   protected override box(asked: Partial<Size>): Size {
     return seatBox(read(this.options).glass, asked)

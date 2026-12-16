@@ -112,7 +112,7 @@ describe('Path', () => {
     it('arcTo adds arc segment', () => {
       const p = path()
         .moveTo(point(0, 0))
-        .arcTo(50, 50, 0, false, true, point(100, 0))
+        .arcTo(point(100, 0), { radius: 50 })
       expect(p.segments[1]?.type).toBe('A')
       expect(p.segments[1]?.rx).toBe(50)
     })
@@ -148,8 +148,8 @@ describe('Path', () => {
       expect(p.currentPoint.y).toBe(50)
     })
 
-    it('bendTo creates curved path', () => {
-      const p = path().moveTo(point(0, 0)).bendTo(point(100, 0), 30)
+    it('to({ bend }) curves', () => {
+      const p = path().moveTo(point(0, 0)).to(point(100, 0), { bend: 30 })
       expect(p.segments[1]?.type).toBe('C')
     })
 
@@ -164,9 +164,9 @@ describe('Path', () => {
       expect(p.currentPoint.equals(to)).toBe(true)
     })
 
-    it('bendTo bends left for a positive angle, like an edge', () => {
+    it('to() bends left for a positive angle, like an edge', () => {
       // Heading east on screen, "left of travel" is up (negative y).
-      const p = path().moveTo(point(0, 0)).bendTo(point(100, 0), 30)
+      const p = path().moveTo(point(0, 0)).to(point(100, 0), { bend: 30 })
       const [c1, c2] = p.segments[1]!.points
       expect(c1!.y).toBeLessThan(0)
       expect(c2!.y).toBeLessThan(0)
@@ -359,7 +359,7 @@ describe('Path', () => {
     it('generates A command for arcTo', () => {
       const p = path()
         .moveTo(point(0, 0))
-        .arcTo(50, 30, 0, false, true, point(100, 0))
+        .arcTo(point(100, 0), { xRadius: 50, yRadius: 30 })
       expect(p.toSVGPath()).toContain('A 50 30 0 0 1 100 0')
     })
 

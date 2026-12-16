@@ -17,6 +17,7 @@ import type { Hyperbola } from '../geometry/Hyperbola'
 import type { StyleSpec, RenderStyle } from './StyleMapper'
 import type { GroupRenderOptions } from '../picture/Container'
 import type { TextStyle } from '../text/Label'
+import type { StandardAnchor } from '../core/Anchor'
 
 /** Axis-aligned bounds `[minX, minY, maxX, maxY]`. */
 export type Bounds = readonly [number, number, number, number]
@@ -208,14 +209,11 @@ export interface TextOptions extends RenderOptions {
   fontWeight?: 'normal' | 'bold' | number
 
   /**
-   * Text anchor (horizontal alignment)
+   * The part of the text that goes on its position — TikZ `anchor`:
+   * `'west'` runs right from it, `'north'` hangs below, `'base west'`
+   * begins there on its baseline. Default `'center'`.
    */
-  textAnchor?: 'start' | 'middle' | 'end'
-
-  /**
-   * Dominant baseline (vertical alignment)
-   */
-  dominantBaseline?: 'auto' | 'middle' | 'hanging' | 'alphabetic'
+  anchor?: StandardAnchor
 
   /** Rotate the text about its position, degrees clockwise (TikZ `sloped`, `rotate`). */
   rotate?: number
@@ -252,17 +250,17 @@ export interface PictureRenderer {
 }
 
 /**
- * Discriminator tag of a renderable: the `kind` field (Point, Path,
- * Line, Arc, Node, Edge) or the `type` field (Shape implementors:
- * Circle, Ellipse, Rectangle, Polygon, complex shapes). Returns
- * undefined for foreign objects, which fall back to structural checks.
+ * The `kind` of a renderable, which everything the library draws has.
+ * Undefined for foreign objects, which fall back to structural checks.
  */
 export function tagOf(obj: unknown): string | undefined {
-  if (typeof obj !== 'object' || obj === null) return undefined
-  const o = obj as { kind?: unknown; type?: unknown }
-  if (typeof o.kind === 'string') return o.kind
-  if (typeof o.type === 'string') return o.type
-  return undefined
+  const kind = (obj as { kind?: unknown } | null | undefined)?.kind
+  return typeof kind === 'string' ? kind : undefined
+}
+
+/** What to call a thing in a message about it. */
+export function nameOf(obj: object): string {
+  return tagOf(obj) ?? obj.constructor?.name ?? 'object'
 }
 
 /**
@@ -348,7 +346,7 @@ export function isLine(obj: unknown): obj is Line {
     obj !== null &&
     'start' in obj &&
     'end' in obj &&
-    typeof (obj as Line).at === 'function' &&
+    typeof (obj as Line).pointAt === 'function' &&
     !('arrowEnd' in obj)
   )
 }
@@ -364,7 +362,7 @@ export function isCircle(obj: unknown): obj is Circle {
     obj !== null &&
     'center' in obj &&
     'radius' in obj &&
-    typeof (obj as Circle).pointAt === 'function' &&
+    typeof (obj as Circle).pointAtAngle === 'function' &&
     !('startAngle' in obj)
   )
 }
@@ -412,9 +410,9 @@ export function isEllipse(obj: unknown): obj is Ellipse {
     typeof obj === 'object' &&
     obj !== null &&
     'center' in obj &&
-    'a' in obj &&
-    'b' in obj &&
-    typeof (obj as Ellipse).pointAt === 'function'
+    'rx' in obj &&
+    'ry' in obj &&
+    typeof (obj as Ellipse).pointAtAngle === 'function'
   )
 }
 

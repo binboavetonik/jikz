@@ -11,6 +11,7 @@ import { degToRad, EPSILON, approxEqual } from '../utils/math'
  * Can be rotated to open in any direction.
  */
 export class Parabola {
+  readonly kind = 'parabola' as const
   readonly vertex: Point
   readonly focalLength: number  // Distance from vertex to focus (p)
   readonly rotation: number     // Rotation angle in degrees (0 = opens up)
@@ -107,17 +108,9 @@ export class Parabola {
     return points
   }
 
-  /**
-   * Bounding box of the curve AS DRAWN — the same default parameter
-   * range `toSVGPath()` samples. An unbounded conic has no finite box
-   * of its own, so `fit: true` needs this to mean the visible extent;
-   * without it `Picture.contentBounds` read `undefined` and threw.
-   */
+  /** What is drawn unless told otherwise: from -2 to 2. */
   get bounds(): [number, number, number, number] {
-    const pts = this.getPoints()
-    const xs = pts.map((p) => p.x)
-    const ys = pts.map((p) => p.y)
-    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+    return this.boundsBetween(-2, 2)
   }
 
   /**
@@ -156,7 +149,7 @@ export class Parabola {
   /**
    * Check if a point lies on the parabola
    */
-  containsPoint(p: PointLike, epsilon = EPSILON): boolean {
+  passesThrough(p: PointLike, epsilon = EPSILON): boolean {
     const local = this.worldToLocal(p)
     const expectedY = (local.x * local.x) / (4 * this.focalLength)
     return approxEqual(local.y, expectedY, epsilon)
@@ -190,18 +183,21 @@ export class Parabola {
     return new Parabola(this.vertex.add(dx, dy), this.focalLength, this.rotation)
   }
 
-  /**
-   * Scale the parabola (affects focal length)
-   */
-  scale(factor: number): Parabola {
-    return new Parabola(this.vertex, this.focalLength * factor, this.rotation)
+  /** Scale about a point, its vertex if none is given. */
+  scale(factor: number, about: PointLike = this.vertex): Parabola {
+    const { x, y } = this.vertex
+    return new Parabola(
+      point(about.x + (x - about.x) * factor, about.y + (y - about.y) * factor),
+      this.focalLength * factor,
+      this.rotation
+    )
   }
 
   /**
    * Rotate the parabola by additional degrees
    */
-  rotate(degrees: number): Parabola {
-    return new Parabola(this.vertex, this.focalLength, this.rotation + degrees)
+  rotate(angle: number, about: PointLike = this.vertex): Parabola {
+    return new Parabola(this.vertex.rotateAround(about, angle), this.focalLength, this.rotation + angle)
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -299,7 +295,7 @@ export class Parabola {
   /**
    * Get bounding box for a segment of the parabola
    */
-  getBounds(tMin = -2, tMax = 2): [number, number, number, number] {
+  boundsBetween(tMin: number, tMax: number): [number, number, number, number] {
     const points = this.getPoints(tMin, tMax, 50)
     if (points.length === 0) {
       return [this.vertex.x, this.vertex.y, this.vertex.x, this.vertex.y]

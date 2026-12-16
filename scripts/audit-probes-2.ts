@@ -79,12 +79,12 @@ const T = Transform.translation(100, 50)
 check('translation maps origin', JSON.stringify(T.apply(origin).toArray()), JSON.stringify([100, 50]))
 
 // ── Edge routing: bend left of travel ───────────────────────────────
-// A→B going east (+x). bendAngle>0 should bow the path DOWN-screen?
+// A→B going east (+x). bend>0 should bow the path DOWN-screen?
 // TikZ: bend left of travel = toward north for eastward travel (y-up).
 // Screen: left of +x travel is -y (up on screen). Control point should
 // have y < start y.
 const pic = picture()
-pic.edge(point(0, 100), point(100, 100), { bendAngle: 45 })
+pic.edge(point(0, 100), point(100, 100), { bend: 45 })
 const svg = pic.toSVG({ width: 200, height: 200 })
 const m = svg.match(/d="M ([\d.]+) ([\d.]+) [QC] ([\d.]+) ([\d.-]+)/)
 if (m) {

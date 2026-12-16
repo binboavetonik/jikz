@@ -1,6 +1,7 @@
 import { Point, point } from '../core/Point'
 import type { PointLike } from '../core/types'
 import { degToRad, radToDeg, normalizeAngle, EPSILON, approxEqual } from '../utils/math'
+import type { ArcToOptions } from '../path/Path'
 import { Circle } from './Circle'
 
 /**
@@ -142,7 +143,7 @@ export class Arc {
   /**
    * Check if a point lies on the arc
    */
-  containsPoint(p: PointLike, epsilon = EPSILON): boolean {
+  passesThrough(p: PointLike, epsilon = EPSILON): boolean {
     // First check if point is on the circle
     if (!approxEqual(this.center.distanceTo(p), this.radius, epsilon)) {
       return false
@@ -207,7 +208,7 @@ export class Arc {
 
     // Check cardinal directions
     for (const angle of [0, 90, 180, 270]) {
-      if (this.containsAngle(angle)) points.push(this.circle.pointAt(angle))
+      if (this.containsAngle(angle)) points.push(this.circle.pointAtAngle(angle))
     }
 
     const xs = points.map((p) => p.x)
@@ -302,18 +303,18 @@ export function arcFromBulge(start: PointLike, end: PointLike, bulge: number): A
 }
 
 /**
- * Create an arc from start, end, and radius — SVG's endpoint form.
- * Returns the smaller arc unless largeArc is true, turning clockwise on
- * screen unless `clockwise` is false. Returns null when the radius is
+ * The circular arc between two points — SVG's endpoint form, and
+ * `path().arcTo()`'s: the smaller one unless `largeArc`, turning
+ * clockwise on screen unless `clockwise` is false. Returns null when the radius is
  * too small to span the points.
  */
 export function arcFromRadius(
   start: PointLike,
   end: PointLike,
   radius: number,
-  largeArc = false,
-  clockwise = true
+  options: Pick<ArcToOptions, 'largeArc' | 'clockwise'> = {}
 ): Arc | null {
+  const { largeArc = false, clockwise = true } = options
   const chord = point(start.x, start.y).distanceTo(end)
   if (chord > 2 * radius) return null
   const minor = radToDeg(2 * Math.asin(chord / (2 * radius)))

@@ -22,8 +22,8 @@ A.toward(B, 0.5)            // TikZ (A)!0.5!(B) — the midpoint
 A.toward(B, 0.25)           // a quarter of the way from A to B
 A.towardByDistance(B, 30)   // TikZ (A)!30pt!(B) — 30px from A toward B
 A.midpoint(B)               // shorthand for toward(B, 0.5)
-A.horAt(B)                  // TikZ (A |- B) — A's vertical meets B's horizontal
-A.verAt(B)                  // TikZ (A -| B) — A's horizontal meets B's vertical
+A.withYOf(B)                // TikZ (A |- B) — A, at B's height
+A.withXOf(B)                // TikZ (A -| B) — A, straight above or below B
 A.add(point(10, -5))        // TikZ (A)+(10,-5)
 A.distanceTo(B)             // length of AB
 A.angleTo(B)                // direction A→B, screen-convention degrees
@@ -47,8 +47,8 @@ const A = point(40, 130)
 const B = point(260, 40)
 
 const mid = A.toward(B, 0.5)   // (A)!0.5!(B)
-const upper = A.horAt(B)       // (A |- B) — straight up from A, then across
-const lower = A.verAt(B)       // (A -| B) — straight across from A, then up
+const upper = A.withYOf(B)     // (A |- B) — straight up from A, then across
+const lower = A.withXOf(B)     // (A -| B) — straight across from A, then up
 
 pic.draw(line(A, B), { style: { stroke: '#94a3b8', dash: 'dashed' } })
 for (const corner of [upper, lower]) {
@@ -84,9 +84,9 @@ Or register one directly: `pic.coordinate('P', point(30, 90))`.
 
 ## What to notice
 
-- **`horAt`/`verAt` name the line you end up travelling along.**
-  `A.horAt(B)` = `(A |- B)` = `point(A.x, B.y)`: you leave A vertically
-  and arrive at B along a *horizontal*. `A.verAt(B)` = `(A -| B)` =
+- **`withYOf`/`withXOf` name the coordinate that is taken.**
+  `A.withYOf(B)` = `(A |- B)` = `point(A.x, B.y)`: A, moved up or down
+  until it is level with B. `A.withXOf(B)` = `(A -| B)` =
   `point(B.x, A.y)` is the other corner of the same rectangle.
 - **Everything returns new points.** Points are immutable values;
   operators never mutate.

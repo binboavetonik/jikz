@@ -417,8 +417,8 @@ describe('Tree', () => {
           .child({ name: 'A' })
         .build()
 
-      expect(result.root.shape.type).toBe('circle')
-      expect(result.getNode('A')!.shape.type).toBe('circle')
+      expect(result.root.shape.kind).toBe('circle')
+      expect(result.getNode('A')!.shape.kind).toBe('circle')
     })
 
     it('allows per-node options', () => {
@@ -429,9 +429,9 @@ describe('Tree', () => {
           .child({ text: 'B', name: 'B', shape: SHAPES['diamond'] })
         .build()
 
-      expect(result.root.shape.type).toBe('ellipse')
-      expect(result.getNode('A')!.shape.type).toBe('circle')
-      expect(result.getNode('B')!.shape.type).toBe('diamond')
+      expect(result.root.shape.kind).toBe('ellipse')
+      expect(result.getNode('A')!.shape.kind).toBe('circle')
+      expect(result.getNode('B')!.shape.kind).toBe('diamond')
     })
   })
 
@@ -580,8 +580,8 @@ describe('Tree', () => {
         ]
       }, { at: point(100, 30) })
 
-      expect(result.root.shape.type).toBe('ellipse')
-      expect(result.getNode('A')!.shape.type).toBe('circle')
+      expect(result.root.shape.kind).toBe('ellipse')
+      expect(result.getNode('A')!.shape.kind).toBe('circle')
     })
   })
 

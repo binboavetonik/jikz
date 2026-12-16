@@ -101,7 +101,7 @@ describe('anchors and orientation', () => {
     for (const make of [shapes.semicircle, shapes.cylinder, shapes.dart, shapes.singleArrow, shapes.trapezium]) {
       const s = make({ width: 40, height: 80, borderRotate: 90 })
       const [x0, y0, x1, y1] = s.bounds
-      expect([x1 - x0, y1 - y0].map(Math.round), s.type).toEqual([40, 80])
+      expect([x1 - x0, y1 - y0].map(Math.round), s.kind).toEqual([40, 80])
     }
     expect(at(shapes.isoscelesTriangle({ ...box, borderRotate: 90 }), 'apex')).toEqual([40, 0])
   })

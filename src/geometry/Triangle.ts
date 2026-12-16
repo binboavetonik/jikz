@@ -4,6 +4,7 @@ import { EPSILON, approxEqual, clamp, circumcenterOf } from '../utils/math'
 import { Line } from './Line'
 import { Circle } from './Circle'
 import { Polygon } from './Polygon'
+import { scaling } from './scaling'
 
 /**
  * A triangle with specialized geometric properties.
@@ -12,7 +13,7 @@ import { Polygon } from './Polygon'
  * satisfies the interface (triangles are not preserved across resize).
  */
 export class Triangle extends Polygon {
-  override readonly type: string = 'triangle'
+  override readonly kind: string = 'triangle'
 
   constructor(p1: PointLike, p2: PointLike, p3: PointLike) {
     super([p1, p2, p3])
@@ -366,17 +367,15 @@ export class Triangle extends Polygon {
     )
   }
 
-  override scale(factor: number, center?: PointLike): Triangle {
-    const c = center ? point(center.x, center.y) : this.centroid
-    return new Triangle(
-      c.add(this.A.sub(c).scale(factor)),
-      c.add(this.B.sub(c).scale(factor)),
-      c.add(this.C.sub(c).scale(factor))
-    )
+  override scale(factor: number, about?: PointLike): Triangle
+  override scale(sx: number, sy: number, about?: PointLike): Triangle
+  override scale(a: number, b?: number | PointLike, c?: PointLike): Triangle {
+    const t = scaling(a, b, c, this.centroid)
+    return new Triangle(t.apply(this.A), t.apply(this.B), t.apply(this.C))
   }
 
-  override rotate(angle: number, center?: PointLike): Triangle {
-    const c = center ? point(center.x, center.y) : this.centroid
+  override rotate(angle: number, about?: PointLike): Triangle {
+    const c = about ? point(about.x, about.y) : this.centroid
     return new Triangle(
       this.A.rotateAround(c, angle),
       this.B.rotateAround(c, angle),

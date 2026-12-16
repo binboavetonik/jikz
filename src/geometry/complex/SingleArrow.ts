@@ -39,7 +39,7 @@ export const fitSingleArrow = turned((content: Size, options: SingleArrowOptions
  * `'before tip'`, `'after tip'`, `'after head'`, `'before tail'`.
  */
 export class SingleArrow extends OutlineShape<SingleArrowOptions> {
-  readonly type = 'single arrow' as const
+  readonly kind = 'single arrow' as const
 
   protected draw(width: number, height: number): Drawing {
     const x = width / 2

@@ -21,7 +21,7 @@ const SHAPES = allShapes
 // is covered here automatically.
 const ALL_SHAPE_NAMES = Object.keys(SHAPES) as (keyof typeof SHAPES)[]
 
-// Shapes whose underlying implementation may report a shape.type tag that
+// Shapes whose underlying implementation may report a shape.kind tag that
 // differs from the ShapeType string (e.g. shapes backed by Polygon report
 // 'polygon', and several node-layer shapes were authored before the shape-
 // type catalog stabilized). The dispatch test still validates that these
@@ -48,7 +48,7 @@ describe('shape-kind dispatch', () => {
         // (e.g. diamond → 'diamond', isosceles triangle → 'polygon'
         // because it's a 3-vertex polygon under the hood); we only
         // guard against the specific 'rectangle' fallback.
-        expect(n.shape.type).not.toBe('rectangle')
+        expect(n.shape.kind).not.toBe('rectangle')
       }
 
       // Every shape must also produce a non-empty SVG path and a finite
@@ -68,16 +68,16 @@ describe('shape-kind dispatch', () => {
     // The 4 basic shapes were rewired to geometry primitives in Stage 2.
     // Their `type` tags should match what `geometry.*` reports.
     expect(
-      node({ shape: SHAPES['rectangle'], width: 10, height: 10 }).shape.type
+      node({ shape: SHAPES['rectangle'], width: 10, height: 10 }).shape.kind
     ).toBe('rectangle')
     expect(
-      node({ shape: SHAPES['circle'], width: 10, height: 10 }).shape.type
+      node({ shape: SHAPES['circle'], width: 10, height: 10 }).shape.kind
     ).toBe('circle')
     expect(
-      node({ shape: SHAPES['ellipse'], width: 10, height: 10 }).shape.type
+      node({ shape: SHAPES['ellipse'], width: 10, height: 10 }).shape.kind
     ).toBe('ellipse')
     expect(
-      node({ shape: SHAPES['diamond'], width: 10, height: 10 }).shape.type
+      node({ shape: SHAPES['diamond'], width: 10, height: 10 }).shape.kind
     ).toBe('diamond')
   })
 
@@ -86,7 +86,7 @@ describe('shape-kind dispatch', () => {
     const n = node({ shape: preset })
     // Same reference — Node should not reconstruct when given an instance.
     expect(n.shape).toBe(preset)
-    expect(n.shape.type).toBe('circle')
+    expect(n.shape.kind).toBe('circle')
     expect(n.width).toBe(84)
   })
 

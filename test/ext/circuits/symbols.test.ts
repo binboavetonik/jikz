@@ -10,7 +10,7 @@ import {
   capacitor,
   inductor,
   diode,
-  createSwitch,
+  switchSymbol,
   voltageSource,
   currentSource,
   ground,
@@ -95,7 +95,7 @@ describe('diode', () => {
 
 describe('switch', () => {
   it('open: contact dots + angled blade', () => {
-    const s = createSwitch({ center: point(100, 50) })
+    const s = switchSymbol({ center: point(100, 50) })
     const d = s.toSVGPath()
     expect(d).toContain('A 1.5 1.5') // contact dots
     expect(d).toContain('M 85 50 L 116.5 36') // blade lifted 0.7·20
@@ -103,7 +103,7 @@ describe('switch', () => {
   })
 
   it('closed: straight blade through', () => {
-    const d = createSwitch({ center: point(100, 50), variant: 'closed' }).toSVGPath()
+    const d = switchSymbol({ center: point(100, 50), variant: 'closed' }).toSVGPath()
     expect(d).toContain('M 85 50 L 115 50')
   })
 })
@@ -289,7 +289,7 @@ describe('the two standards', () => {
 describe('bounds', () => {
   it('take in what sticks out of the box, which the anchors stay on', () => {
     const led = diode({ center: point(0, 0), variant: 'led' })
-    const open = createSwitch({ center: point(0, 0) })
+    const open = switchSymbol({ center: point(0, 0) })
     expect(led.bounds[1]).toBeCloseTo(-17.3, 6)
     expect(open.bounds[1]).toBeCloseTo(-14, 6)
     for (const s of [led, open]) {

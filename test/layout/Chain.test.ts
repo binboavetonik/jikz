@@ -272,8 +272,8 @@ describe('Chain', () => {
         .node({ text: 'B' })
         .build()
 
-      expect(result.nodes[0]!.shape.type).toBe('circle')
-      expect(result.nodes[1]!.shape.type).toBe('circle')
+      expect(result.nodes[0]!.shape.kind).toBe('circle')
+      expect(result.nodes[1]!.shape.kind).toBe('circle')
     })
 
     it('per-node options override global options', () => {
@@ -284,8 +284,8 @@ describe('Chain', () => {
         .node({ text: 'B', shape: SHAPES['rectangle'] })
         .build()
 
-      expect(result.nodes[0]!.shape.type).toBe('circle')
-      expect(result.nodes[1]!.shape.type).toBe('rectangle')
+      expect(result.nodes[0]!.shape.kind).toBe('circle')
+      expect(result.nodes[1]!.shape.kind).toBe('rectangle')
     })
   })
 

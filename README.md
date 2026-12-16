@@ -153,7 +153,7 @@ pic.pen({ style: { stroke: '#0f172a', strokeWidth: 1.6 } })
 
 - **Verbs**: `moveTo`/`lineTo`/`to` (`--`), `hvTo`/`vhTo` (`-|`,`|-`),
   `curveTo`/`smoothCurveTo`/`quadraticTo` (`.. controls ..`),
-  `through`/`bendTo`, `arcTo`/`circularArcTo`, `close()` (`-- cycle`).
+  `through`, `arc`/`arcTo`, `close()` (`-- cycle`).
   `to()` doubles as TikZ's `to` operation: `to('B', { out: 30, in: 150 })`
   or `to('B', { bend: 'left' })` draw a single Bézier whose control
   points derive from the angles — `to('B')` with no keys stays `--`.
@@ -202,7 +202,7 @@ describe the default screen frame, and what every geometry object holds.
   the bottom (90° = south) and `A.270` the top; in a `frame: 'math'`
   picture `A.90` is the top, as in TikZ. Named anchors mean the same
   in both.
-- Edge `out`/`in`/`bendAngle` use the same angle convention. Positive
+- Edge `out`/`in`/`bend` use the same angle convention. Positive
   bend is to the **left** of travel (`bend left`); labels sit on the
   left by default (TikZ `auto=left`), clear of the line; `swap: true`
   puts them on the right.
@@ -211,7 +211,7 @@ describe the default screen frame, and what every geometry object holds.
 
 | Area | Contents |
 |---|---|
-| `core` | Immutable `Point` with TikZ operators (`toward` = `(A)!t!(B)`, `horAt`/`verAt` = `\|-`/`-\|`), affine `Transform` |
+| `core` | Immutable `Point` with TikZ operators (`toward` = `(A)!t!(B)`, `withYOf`/`withXOf` = `\|-`/`-\|`), affine `Transform` |
 | `geometry` | Line, Circle, Arc, Rectangle, Polygon, Triangle, Ellipse, Parabola, Hyperbola, function plotting (Cartesian/parametric/polar) with scatter plot marks (`circle`, `square`, `triangle`, `diamond`, `pentagon`, `plus`, `cross`, `asterisk`, `oplus`, `otimes` — open or `*Filled`), pairwise intersections |
 | `node` | `Node` (any shape + text + inner/outer sep + TikZ-style `labels` = `label=<angle>:<text>`), `Edge` (auto boundary anchors, bend/out/in/looseness, loops, orthogonal and custom routes, labels, arrow tips), **33 shape kinds** via `allShapes`, TikZ-style positioning (`rightOf: 'A'`, …) |
 | `picture` | Named-node registry, named coordinates (`pic.coordinate('A', p)`), string anchor resolution (`'A.north'`), fluent path statements (`pic.pen()` — TikZ `\draw (a) -- (b) node[right]{x} -- cycle` as a chain, with `pos` labels, named endpoints, mid-statement restyling via `push`), `path`/`draw`/`fill`/`filldraw`/`shade` verbs with TikZ-style shape labels (`draw(l, { label: { text, at: 'east' } })` = `node[right]` inside a `\draw`), bare `text` with directional placement (`pic.text(p, 'h', { at: 'south east' })` = `\node[below right] at (p) {h}`), `toSVG`/`mount` with fixed or auto-fit viewBox (`{ fit: true }` sizes from content, TikZ-style) |
@@ -322,7 +322,7 @@ import { registerDecoration } from '@ozan.e/jikz/decorations'
 
 // 1. Custom shape: declare the corners, get anchors/bounds/contains/SVG for free
 class House extends AnchoredPolygon {
-  readonly type = 'house'
+  readonly kind = 'house'
   get vertices() {
     const { x, y } = this.center
     const hw = this.width / 2, hh = this.height / 2

@@ -97,13 +97,6 @@ export class Line {
   // Parametric Access
   // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Get point at parameter t (0 = start, 1 = end)
-   * t can be outside [0,1] for points on the extended line
-   */
-  at(t: number): Point {
-    return this.start.toward(this.end, t)
-  }
 
   /**
    * Get point at a fixed distance from start
@@ -131,7 +124,7 @@ export class Line {
     }
 
     // Verify the point is actually on the line
-    const projected = this.at(t)
+    const projected = this.pointAt(t)
     if (projected.equals(p, epsilon)) {
       return t
     }
@@ -169,17 +162,13 @@ export class Line {
     return Math.min(this.start.distanceTo(p), this.end.distanceTo(p))
   }
 
-  /**
-   * Check if a point lies on the infinite line
-   */
-  containsPoint(p: PointLike, epsilon = EPSILON): boolean {
+  /** Whether the line goes through a point, if it went on past its ends. */
+  passesThrough(p: PointLike, epsilon = EPSILON): boolean {
     return this.parameterOf(p, epsilon) !== null
   }
 
-  /**
-   * Check if a point lies on the line segment
-   */
-  containsPointSegment(p: PointLike, epsilon = EPSILON): boolean {
+  /** Whether a point is on the line between its ends. */
+  contains(p: PointLike, epsilon = EPSILON): boolean {
     const t = this.parameterOf(p, epsilon)
     return t !== null && t >= -epsilon && t <= 1 + epsilon
   }

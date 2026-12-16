@@ -69,6 +69,7 @@ import {
   type LabelRun,
 } from './MathRenderer'
 import type { GroupRenderOptions } from '../picture/Container'
+import { BASELINE_EM, textPlace, TO_BASELINE, type TextPlace } from '../text/textPlace'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Arrow markers
@@ -90,17 +91,39 @@ function isShapeLike(obj: unknown): obj is Shape {
 /** How much of a width lies before its reference edge or middle. */
 const LINE_SHARE = { start: 0, left: 0, middle: 0.5, center: 0.5, end: 1, right: 1 } as const
 
-/** From the middle of a line of text down to its baseline, em — where `Node`'s `base` anchor puts it. */
-const BASELINE_EM = 0.3
-
 /**
- * From a `dominant-baseline` down to the middle of the line it belongs
- * to, em (typical sans-serif metrics). Absent: the block is centred.
+ * A `<text>`. SVG collapses a newline to a space, so each line of
+ * several becomes a `<tspan>`: the block is centred on `y` when its
+ * baseline is the middle, as `measureText` sizes it, and else hangs
+ * from a first line there.
  */
-const BASELINE_TO_MIDDLE_EM: Readonly<Partial<Record<NonNullable<TextOptions['dominantBaseline']>, number>>> = {
-  auto: -BASELINE_EM,
-  alphabetic: -BASELINE_EM,
-  hanging: 0.4,
+function addText(
+  into: SVGBuilder,
+  content: string,
+  attrs: SVGAttributes & { x: number; y: number; 'font-size': number }
+): SVGBuilder {
+  const lines = content.split('\n')
+  if (lines.length === 1) return into.el('text', attrs, content)
+  const { x, y } = attrs
+  const lineHeight = attrs['font-size'] * LINE_HEIGHT
+  const first = attrs['dominant-baseline'] === 'middle' ? y - ((lines.length - 1) / 2) * lineHeight : y
+  const el = into.el('text', { ...attrs, y: first })
+  lines.forEach((line, i) => el.el('tspan', i === 0 ? { x } : { x, dy: lineHeight }, line))
+  return el
+}
+
+/** The height and the attributes that put plain text on a point by its `anchor`. */
+function standing(y: number, { side, level }: TextPlace, fontSize: number, content: string) {
+  // `south` is the baseline moved up: SVG has no baseline for it that browsers agree on.
+  const up =
+    level === 'base' || level === 'south' ? (content.split('\n').length - 1) * LINE_HEIGHT - TO_BASELINE[level] : 0
+  return {
+    y: y - up * fontSize,
+    attrs: {
+      'text-anchor': side,
+      'dominant-baseline': level === 'center' ? 'middle' : level === 'north' ? 'hanging' : 'auto',
+    },
+  }
 }
 
 /**
@@ -190,7 +213,7 @@ const METHODS = new Map<string | undefined, readonly [method: Method, property: 
   ['path', ['renderPath', 'segments']],
   ['line', ['renderLine', 'start']],
   ['arc', ['renderArc', 'startAngle']],
-  ['ellipse', ['renderEllipse', 'a']],
+  ['ellipse', ['renderEllipse', 'rx']],
   ['circle', ['renderCircle', 'radius']],
   ['rectangle', ['renderRect', 'x']],
   ['polygon', ['renderPolygon', 'vertices']],
@@ -332,7 +355,7 @@ export class SVGRenderer implements PictureRenderer {
     }
     return urlOf(
       this.defsManager.define(`arrow-${names}`, 'marker', attrs, (marker) => {
-        for (const { d, paint } of row.parts) marker.path(d).attr({ ...paint, opacity: opacity === 1 ? undefined : opacity })
+        for (const { d, paint } of row.parts) marker.el('path', { d, ...paint, opacity: opacity === 1 ? undefined : opacity })
       })
     )
   }
@@ -433,7 +456,7 @@ export class SVGRenderer implements PictureRenderer {
   }
 
   private clip(spec: ClipSpec): string {
-    return urlOf(this.defsManager.define('jikz-clip', 'clipPath', {}, (def) => def.path(spec.toSVGPath())))
+    return urlOf(this.defsManager.define('jikz-clip', 'clipPath', {}, (def) => def.el('path', { d: spec.toSVGPath() })))
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -464,7 +487,7 @@ export class SVGRenderer implements PictureRenderer {
     target: SVGBuilder,
     style: RenderStyle,
     d: string,
-    make: (into: SVGBuilder) => SVGHandle = (into) => into.path(d),
+    make: (into: SVGBuilder) => SVGHandle = (into) => into.el('path', { d }),
     tips: SVGAttributes = {}
   ): SVGHandle {
     const bounds = () => pathFromSVG(d).bounds
@@ -558,14 +581,13 @@ export class SVGRenderer implements PictureRenderer {
     const style = this.getStyle(options)
     const radius = pointMarkerRadius(style.strokeWidth)
 
-    const el = this.getTarget()
-      .circle(radius * 2)
-      .attr({
-        cx: p.x,
-        cy: p.y,
-        fill: style.stroke ?? '#000',
-        'fill-opacity': style.strokeOpacity ?? 1,
-      })
+    const el = this.getTarget().el('circle', {
+      r: radius,
+      cx: p.x,
+      cy: p.y,
+      fill: style.stroke ?? '#000',
+      'fill-opacity': style.strokeOpacity ?? 1,
+    })
 
     return this.applyOptions(el, options)
   }
@@ -577,14 +599,14 @@ export class SVGRenderer implements PictureRenderer {
     const d = `M ${start.x} ${start.y} L ${end.x} ${end.y}`
     if (tips.start.length > 0 || tips.end.length > 0) return this.renderPathData(d, options)
 
-    const el = this.paint(this.getTarget(), style, d, (into) => into.line(start.x, start.y, end.x, end.y))
+    const el = this.paint(this.getTarget(), style, d, (into) => into.el('line', { x1: start.x, y1: start.y, x2: end.x, y2: end.y }))
     return this.applyOptions(el, options)
   }
 
   renderCircle(circle: Circle, options?: RenderOptions): SVGHandle {
     const { radius, center } = circle
     const el = this.paint(this.getTarget(), this.getStyle(options), circle.toSVGPath(), (into) =>
-      into.circle(radius * 2).attr({ cx: center.x, cy: center.y })
+      into.el('circle', { r: radius, cx: center.x, cy: center.y })
     )
     return this.applyOptions(el, options)
   }
@@ -596,10 +618,10 @@ export class SVGRenderer implements PictureRenderer {
   renderEllipse(ellipse: Ellipse, options?: RenderOptions): SVGHandle {
     // Native <ellipse> only when axis-aligned; SVG has no rotated
     // ellipse element, so rotated ones go through the path pipeline.
-    const { a, b, center, rotation } = ellipse
+    const { rx, ry, center, rotation } = ellipse
     if (rotation % 360 !== 0) return this.renderPathData(ellipse.toSVGPath(), options)
     const el = this.paint(this.getTarget(), this.getStyle(options), ellipse.toSVGPath(), (into) =>
-      into.ellipse(a * 2, b * 2).attr({ cx: center.x, cy: center.y })
+      into.el('ellipse', { rx, ry, cx: center.x, cy: center.y })
     )
     return this.applyOptions(el, options)
   }
@@ -638,7 +660,7 @@ export class SVGRenderer implements PictureRenderer {
     const target = this.getTarget()
     for (let i = 0; i < plot.points.length; i += every) {
       const p = plot.points[i]!
-      target.path(markPath).attr({ ...markAttrs, transform: `translate(${p.x} ${p.y})` })
+      target.el('path', { d: markPath, ...markAttrs, transform: `translate(${p.x} ${p.y})` })
     }
 
     return el
@@ -649,7 +671,7 @@ export class SVGRenderer implements PictureRenderer {
     const { x, y, width, height } = rect
     const r = style.roundedCorners
     const el = this.paint(this.getTarget(), style, rect.toSVGPath(), (into) =>
-      into.rect(width, height).attr({ x, y, rx: r, ry: r })
+      into.el('rect', { width, height, x, y, rx: r, ry: r })
     )
     return this.applyOptions(el, options)
   }
@@ -682,7 +704,7 @@ export class SVGRenderer implements PictureRenderer {
       const place = `translate(${m.point.x} ${m.point.y}) rotate(${m.angle})`
       if (m.arrow) {
         const { d, paint, refX } = tipMark(m.arrow, { color, width: style.strokeWidth ?? 1 }, m.scale)
-        target.path(d).attr({ ...paint, transform: `${place} translate(${-refX} 0)` })
+        target.el('path', { d, ...paint, transform: `${place} translate(${-refX} 0)` })
         continue
       }
       const paint = !m.filled
@@ -694,7 +716,7 @@ export class SVGRenderer implements PictureRenderer {
         place +
         (m.scale !== 1 ? ` scale(${m.scale})` : '') +
         ` translate(${-m.refX} ${-m.refY})`
-      target.path(m.d).attr({ ...paint, transform })
+      target.el('path', { d: m.d, ...paint, transform })
     }
 
     return el
@@ -790,16 +812,17 @@ export class SVGRenderer implements PictureRenderer {
         }
       } else {
         const content = node.lines.join('\n')
-        const el = textTarget.text(content).center(node.textCenter.x, node.textCenter.y).font(textStyleAttrs)
         // TikZ `align=left/right`: anchor the lines on the block's edge.
-        if (node.align !== 'center' && node.lines.length > 1) {
-          const half = node.textBlock.width / 2
-          el.attr({
-            'text-anchor': node.align === 'left' ? 'start' : 'end',
-            x: node.align === 'left' ? node.textCenter.x - half : node.textCenter.x + half,
-          })
-        }
-        el.lines(content, textStyleAttrs['font-size'] * LINE_HEIGHT)
+        const side = node.lines.length > 1 ? { left: -0.5, center: 0, right: 0.5 }[node.align] : 0
+        const { x, y } = node.textCenter.add(side * node.textBlock.width, 0)
+        const anchor = side < 0 ? 'start' : side > 0 ? 'end' : 'middle'
+        addText(textTarget, content, {
+          'text-anchor': anchor,
+          'dominant-baseline': 'middle',
+          x,
+          y,
+          ...textStyleAttrs,
+        })
       }
     }
 
@@ -832,20 +855,18 @@ export class SVGRenderer implements PictureRenderer {
         continue
       }
       const content = labelBody(label.text)
-      const font: Record<string, unknown> = {
-        'font-family': textOpts.fontFamily ?? DEFAULT_FONT_FAMILY,
-        'font-size': fontSize,
+      addText(g, content, {
         'text-anchor': 'middle',
         'dominant-baseline': 'middle',
+        x: at.x,
+        y: at.y,
+        'font-family': textOpts.fontFamily ?? DEFAULT_FONT_FAMILY,
+        'font-size': fontSize,
         fill: textOpts.fill ?? style.stroke ?? '#000',
-      }
-      // Only when asked: `normal` is the SVG default, and emitting it
-      // would add a redundant attribute to every edge label ever drawn.
-      if (textOpts.fontWeight !== undefined) font['font-weight'] = textOpts.fontWeight
-      if (textOpts.fontStyle !== undefined) font['font-style'] = textOpts.fontStyle
-      const el = g.text(content).center(at.x, at.y).font(font)
-      if (slope !== undefined) el.attr({ transform: `rotate(${slope} ${at.x} ${at.y})` })
-      el.lines(content, fontSize * LINE_HEIGHT)
+        'font-weight': textOpts.fontWeight,
+        'font-style': textOpts.fontStyle,
+        ...(slope === undefined ? {} : { transform: `rotate(${slope} ${at.x} ${at.y})` }),
+      })
     }
 
     return this.applyOptions(g, options)
@@ -866,26 +887,23 @@ export class SVGRenderer implements PictureRenderer {
     }
 
     const content = labelBody(text)
-    const el = this.getTarget()
-      .text(content)
-      .move(position.x, position.y)
-      .font({
-        'font-family': options?.fontFamily ?? DEFAULT_FONT_FAMILY,
-        'font-size': options?.fontSize ?? DEFAULT_FONT_SIZE,
-        'font-weight': options?.fontWeight ?? 'normal',
-        ...(options?.fontStyle ? { 'font-style': options.fontStyle } : {}),
-        // Glyphs are painted with `fill`, but only an EXPLICIT one: the
-        // merged style carries DEFAULT_STYLE's `fill: 'none'`, which
-        // would render every unstyled label invisible. Absent that, text
-        // follows the pen, as it does in TikZ.
-        fill: this.ownStyle(options).fill ?? style.stroke ?? '#000',
-      })
-      .attr({
-        'text-anchor': options?.textAnchor ?? 'start',
-        'dominant-baseline': options?.dominantBaseline ?? 'auto',
-        ...(options?.rotate ? { transform: `rotate(${options.rotate} ${position.x} ${position.y})` } : {}),
-      })
-      .lines(content, (options?.fontSize ?? DEFAULT_FONT_SIZE) * LINE_HEIGHT)
+    const fontSize = options?.fontSize ?? DEFAULT_FONT_SIZE
+    const { y, attrs } = standing(position.y, textPlace(options?.anchor), fontSize, content)
+    const el = addText(this.getTarget(), content, {
+      x: position.x,
+      y,
+      'font-family': options?.fontFamily ?? DEFAULT_FONT_FAMILY,
+      'font-size': fontSize,
+      'font-weight': options?.fontWeight ?? 'normal',
+      ...(options?.fontStyle ? { 'font-style': options.fontStyle } : {}),
+      // Glyphs are painted with `fill`, but only an EXPLICIT one: the
+      // merged style carries DEFAULT_STYLE's `fill: 'none'`, which
+      // would render every unstyled label invisible. Absent that, text
+      // follows the pen, as it does in TikZ.
+      fill: this.ownStyle(options).fill ?? style.stroke ?? '#000',
+      ...attrs,
+      ...(options?.rotate ? { transform: `rotate(${options.rotate} ${position.x} ${position.y})` } : {}),
+    })
 
     return this.applyOptions(el, options)
   }
@@ -925,6 +943,8 @@ export class SVGRenderer implements PictureRenderer {
     const ink = color ?? '#000'
     let container = target ?? this.getTarget()
     if (options?.rotate) container = this.rotated(container, options.rotate, position)
+    const place = textPlace(options?.anchor)
+    const fontSize = options?.fontSize ?? DEFAULT_FONT_SIZE
     const { tex, displayMode } = extractLaTeX(text)
     const mathRenderer = resolveMathRenderer(this.mathRenderer)
 
@@ -933,12 +953,10 @@ export class SVGRenderer implements PictureRenderer {
       // Size the box from the measured formula when the math renderer
       // supports it (browser); otherwise keep the generous default —
       // overflow:visible keeps long formulas unclipped either way.
-      const fontSize = options?.fontSize ?? DEFAULT_FONT_SIZE
       const size = formulaSize({ kind: 'math', tex, displayMode }, fontSize, mathRenderer)
-      const toMiddle = BASELINE_TO_MIDDLE_EM[options?.dominantBaseline ?? 'middle']
       const center = position.add(
-        size.width * (0.5 - LINE_SHARE[options?.textAnchor ?? 'middle']),
-        toMiddle === undefined ? 0 : (toMiddle + BASELINE_EM) * fontSize - formulaRise(size, fontSize)
+        size.width * (0.5 - LINE_SHARE[place.side]),
+        place.level === 'center' ? 0 : TO_BASELINE[place.level] * fontSize - formulaRise(size, fontSize)
       )
       const { height } = size
       const box = height === undefined ? UNMEASURED_FORMULA : { width: Math.ceil(size.width), height: Math.ceil(height) }
@@ -947,19 +965,20 @@ export class SVGRenderer implements PictureRenderer {
     }
 
     // Fallback: render as plain text with $ markers
-    const el = container
-      .text(text)
-      .center(position.x, position.y)
-      .font({
+    const { y, attrs } = standing(position.y, place, fontSize, text)
+    const el = container.el(
+      'text',
+      {
+        ...attrs,
+        x: position.x,
+        y,
         'font-family': options?.fontFamily ?? 'serif',
-        'font-size': options?.fontSize ?? DEFAULT_FONT_SIZE,
+        'font-size': fontSize,
         'font-style': 'italic',
         fill: ink,
-      })
-      .attr({
-        'text-anchor': options?.textAnchor ?? 'middle',
-        'dominant-baseline': options?.dominantBaseline ?? 'middle',
-      })
+      },
+      text
+    )
 
     return this.applyOptions(el, options)
   }
@@ -1007,8 +1026,7 @@ export class SVGRenderer implements PictureRenderer {
       return nested
     }
 
-    const fo = container.foreignObject(width, height)
-    fo.attr({ x, y, overflow: 'visible' })
+    const fo = container.el('foreignObject', { width, height, x, y, overflow: 'visible' })
     // white-space:nowrap is essential: KaTeX emits MULTIPLE `.base`
     // spans (e.g. for `A \\cap B`), and katex.css applies nowrap only
     // per `.base` — without a container-level nowrap the second base
@@ -1028,9 +1046,8 @@ export class SVGRenderer implements PictureRenderer {
   /**
    * A label that mixes text and math — `CuSO$_4$`, `time $t$ in s` —
    * as lines of runs (see {@link labelLines}), side by side on a shared
-   * baseline. The block sits on `position` as plain text would, by
-   * `textAnchor` (default: centred) and `dominantBaseline` (default:
-   * centred); `align` places the shorter lines of a centred block.
+   * baseline. The block sits on `position` by its `anchor`, as plain
+   * text does; `align` places the shorter lines of a centred block.
    */
   private renderRuns(
     lines: readonly (readonly LabelRun[])[],
@@ -1056,21 +1073,22 @@ export class SVGRenderer implements PictureRenderer {
       }
     })
 
-    const anchor = options?.textAnchor ?? 'middle'
-    const side = anchor === 'middle' ? align : anchor === 'start' ? 'left' : 'right'
+    const { side, level } = textPlace(options?.anchor)
+    const flush = side === 'middle' ? align : side
     const blockWidth = Math.max(...laid.map((l) => l.width))
-    const left = position.x - blockWidth * LINE_SHARE[anchor]
+    const left = position.x - blockWidth * LINE_SHARE[side]
 
-    const toMiddle = BASELINE_TO_MIDDLE_EM[options?.dominantBaseline ?? 'middle']
+    const blockHeight = laid.reduce((sum, l) => sum + l.height, 0)
+    // From the top of the block to the middle of the line whose height is given.
+    const toLine = level === 'north' ? laid[0]!.height / 2 : blockHeight - laid[laid.length - 1]!.height / 2
     let top =
-      toMiddle === undefined
-        ? position.y - laid.reduce((sum, l) => sum + l.height, 0) / 2
-        : position.y + toMiddle * fontSize - laid[0]!.height / 2
+      position.y -
+      (level === 'center' ? blockHeight / 2 : toLine - (TO_BASELINE[level] - BASELINE_EM) * fontSize)
 
     const g = options?.rotate ? this.rotated(target, options.rotate, position) : target.group()
     for (const line of laid) {
       const baseline = top + line.height / 2 + BASELINE_EM * fontSize
-      let x = left + (blockWidth - line.width) * LINE_SHARE[side]
+      let x = left + (blockWidth - line.width) * LINE_SHARE[flush]
       for (const run of line.runs) {
         run.paint(g, x, baseline)
         x += run.width
@@ -1091,19 +1109,21 @@ export class SVGRenderer implements PictureRenderer {
       return {
         width: measureText(run.text, font).width,
         paint: (g, x, baseline) => {
-          g.text(run.text)
-            .move(x, baseline)
-            .font({
-              'font-family': font.fontFamily,
-              'font-size': fontSize,
-              ...(font.fontWeight ? { 'font-weight': font.fontWeight } : {}),
-              ...(font.fontStyle ? { 'font-style': font.fontStyle } : {}),
-              fill: ink,
-            })
+          const attrs = {
+            x,
+            y: baseline,
+            'font-family': font.fontFamily,
+            'font-size': fontSize,
+            ...(font.fontWeight ? { 'font-weight': font.fontWeight } : {}),
+            ...(font.fontStyle ? { 'font-style': font.fontStyle } : {}),
+            fill: ink,
             // A run after a formula starts with the space before `in`:
             // SVG collapses a leading space unless told to keep it, and
             // browsers take that from CSS, not from `xml:space`.
-            .attr({ 'text-anchor': 'start', style: 'white-space:pre' })
+            'text-anchor': 'start',
+            style: 'white-space:pre',
+          }
+          g.el('text', attrs, run.text)
         },
       }
     }

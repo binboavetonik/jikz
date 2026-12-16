@@ -49,8 +49,8 @@ describe('PlotMark', () => {
   })
 
   it('threads marks through plot factories', () => {
-    expect(plotFromPoints([point(0, 0)], false, { name: 'circle' }).marks?.name).toBe('circle')
-    expect(plotFromCoords([[0, 0]], false, { name: 'cross' }).marks?.name).toBe('cross')
+    expect(plotFromPoints([point(0, 0)], { marks: { name: 'circle' } }).marks?.name).toBe('circle')
+    expect(plotFromCoords([[0, 0]], { marks: { name: 'cross' } }).marks?.name).toBe('cross')
     expect(plot(x => x, { domain: [0, 1], marks: { name: 'square' } }).marks?.name).toBe('square')
   })
 })
@@ -58,10 +58,10 @@ describe('PlotMark', () => {
 describe('PlotMark rendering', () => {
   it('emits a marker path per point, translated to the point', () => {
     const renderer = new SVGRenderer()
-    const p = plotFromPoints([point(10, 10), point(20, 30)], false, {
+    const p = plotFromPoints([point(10, 10), point(20, 30)], { marks: {
       name: 'circle',
       size: 6,
-    })
+    } })
     renderer.renderPlot(p)
     const svg = renderer.toSVG({ width: 40, height: 40 })
 
@@ -75,8 +75,8 @@ describe('PlotMark rendering', () => {
 
   it('fills *Filled marks and strokes open marks', () => {
     const renderer = new SVGRenderer()
-    renderer.renderPlot(plotFromPoints([point(5, 5)], false, { name: 'squareFilled' }))
-    renderer.renderPlot(plotFromPoints([point(15, 5)], false, { name: 'plus' }))
+    renderer.renderPlot(plotFromPoints([point(5, 5)], { marks: { name: 'squareFilled' } }))
+    renderer.renderPlot(plotFromPoints([point(15, 5)], { marks: { name: 'plus' } }))
     const svg = renderer.toSVG({ width: 30, height: 15 })
 
     expect(svg).toContain('fill="#000000"')
@@ -88,8 +88,7 @@ describe('PlotMark rendering', () => {
     const renderer = new SVGRenderer()
     const p = plotFromPoints(
       [point(0, 0), point(1, 0), point(2, 0), point(3, 0)],
-      false,
-      { name: 'circle', every: 2 }
+      { marks: { name: 'circle', every: 2 } }
     )
     renderer.renderPlot(p)
     const svg = renderer.toSVG({ width: 10, height: 5 })

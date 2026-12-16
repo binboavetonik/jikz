@@ -17,9 +17,9 @@ export default function render(container: HTMLElement) {
 
   TILES.forEach(([name, values, band], i) => {
     const y = 40 + i * 44
-    pic.text(point(10, y - 10), name, { textAnchor: 'start', style: { fontSize: 11, fill: '#334155' } })
+    pic.text(point(10, y - 10), name, { anchor: 'west', style: { fontSize: 11, fill: '#334155' } })
     pic.text(point(10, y + 8), String(values[values.length - 1]), {
-      textAnchor: 'start',
+      anchor: 'west',
       style: { fontSize: 15, fontWeight: 'bold', fill: '#0f172a' },
     })
     sparkline(pic, values, { at: point(110, y + 12), width: 120, height: 26, band, fill: true, endMark: true })

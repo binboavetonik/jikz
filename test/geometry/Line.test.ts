@@ -89,10 +89,10 @@ describe('Line', () => {
   describe('parametric access', () => {
     it('at(t) interpolates along line', () => {
       const l = line(point(0, 0), point(10, 0))
-      expect(l.at(0).x).toBe(0)
-      expect(l.at(1).x).toBe(10)
-      expect(l.at(0.5).x).toBe(5)
-      expect(l.at(2).x).toBe(20) // extends beyond
+      expect(l.pointAt(0).x).toBe(0)
+      expect(l.pointAt(1).x).toBe(10)
+      expect(l.pointAt(0.5).x).toBe(5)
+      expect(l.pointAt(2).x).toBe(20) // extends beyond
     })
 
     it('atDistance() returns point at fixed distance', () => {
@@ -136,15 +136,15 @@ describe('Line', () => {
 
     it('containsPoint() checks if on infinite line', () => {
       const l = line(point(0, 0), point(10, 0))
-      expect(l.containsPoint(point(5, 0))).toBe(true)
-      expect(l.containsPoint(point(20, 0))).toBe(true) // extended
-      expect(l.containsPoint(point(5, 1))).toBe(false)
+      expect(l.passesThrough(point(5, 0))).toBe(true)
+      expect(l.passesThrough(point(20, 0))).toBe(true) // extended
+      expect(l.passesThrough(point(5, 1))).toBe(false)
     })
 
     it('containsPointSegment() checks if on segment', () => {
       const l = line(point(0, 0), point(10, 0))
-      expect(l.containsPointSegment(point(5, 0))).toBe(true)
-      expect(l.containsPointSegment(point(20, 0))).toBe(false)
+      expect(l.contains(point(5, 0))).toBe(true)
+      expect(l.contains(point(20, 0))).toBe(false)
     })
 
     it('perpendicularThrough() creates perpendicular line', () => {
@@ -156,7 +156,7 @@ describe('Line', () => {
     it('perpendicularBisector() bisects the segment', () => {
       const l = line(point(0, 0), point(10, 0))
       const bisector = l.perpendicularBisector()
-      expect(bisector.containsPoint(l.midpoint)).toBe(true)
+      expect(bisector.passesThrough(l.midpoint)).toBe(true)
       expect(l.isPerpendicularTo(bisector)).toBe(true)
     })
 

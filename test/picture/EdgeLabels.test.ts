@@ -21,8 +21,8 @@ describe('fit covers edges', () => {
 
   it('along their whole route', () => {
     expect(fit((p) => p.edge(a, b, { bendPoints: [point(50, -80)] }))).toEqual([0, -80, 100, 80])
-    const [, y, , h] = fit((p) => p.edge(a, b, { bendAngle: 45 }))
-    expect(y).toBeCloseTo(edge(a, b, { bendAngle: 45 }).bounds[1], 5)
+    const [, y, , h] = fit((p) => p.edge(a, b, { bend: 45 }))
+    expect(y).toBeCloseTo(edge(a, b, { bend: 45 }).bounds[1], 5)
     expect(h).toBeCloseTo(-y, 5)
   })
 

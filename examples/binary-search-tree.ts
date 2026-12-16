@@ -69,7 +69,7 @@ export default function render(container: HTMLElement) {
   }
   drawEdges(root)
 
-  pic.text(point(20, 240), `search path for ${SEARCH_KEY} in red`, { textAnchor: 'start', style: { fontSize: 10, fill: '#64748b' } })
+  pic.text(point(20, 240), `search path for ${SEARCH_KEY} in red`, { anchor: 'west', style: { fontSize: 10, fill: '#64748b' } })
   pic.mount(container, { fit: true, padding: 12 })
 }
 

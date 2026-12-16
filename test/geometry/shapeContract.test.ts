@@ -42,8 +42,8 @@ const REACHING = new Set<string>(['rectangle callout', 'ellipse callout', 'cloud
 const border = (s: Shape): Path => {
   if (s instanceof OutlineShape) return s.outline
   if (s instanceof Polygon) return polygonPath([...s.vertices])
-  if (s.type === 'circle') return circlePath(s.center, s.width / 2)
-  if (s.type === 'ellipse') return ellipsePath(s.center, s.width / 2, s.height / 2)
+  if (s.kind === 'circle') return circlePath(s.center, s.width / 2)
+  if (s.kind === 'ellipse') return ellipsePath(s.center, s.width / 2, s.height / 2)
   return rectPath(s.center.x - s.width / 2, s.center.y - s.height / 2, s.width, s.height)
 }
 
@@ -116,7 +116,7 @@ describe.each(kinds)('%s', (name, kind) => {
       const there = shape.moveTo(point(7, -9))
       expect(there.center).toEqual(point(7, -9))
       expect([there.width, there.height]).toEqual([shape.width, shape.height])
-      expect(there.type).toBe(shape.type)
+      expect(there.kind).toBe(shape.kind)
       for (const spec of [0, 45, 'north', 'south west'] as const) {
         const [a, b] = [shape.anchor(spec).sub(shape.center), there.anchor(spec).sub(there.center)]
         expect(a.distanceTo(b), `${shape} ${spec}`).toBeLessThan(1e-6)

@@ -20,13 +20,13 @@ export function fitRoundedRectangle(content: Size, options: RoundedRectangleOpti
  * little, the style `roundedCorners` will do.
  */
 export class RoundedRectangle extends OutlineShape<RoundedRectangleOptions> {
-  readonly type = 'rounded rectangle' as const
+  readonly kind = 'rounded rectangle' as const
 
   protected draw(width: number, height: number): Drawing {
     const [x, y] = [width / 2, height / 2]
     const r = Math.max(0, Math.min(this.options.cornerRadius ?? Infinity, x, y))
     const turn = (p: ReturnType<typeof path>, px: number, py: number) =>
-      r ? p.arcTo(r, r, 0, false, true, point(px, py)) : p
+      r ? p.arcTo(point(px, py), { radius: r }) : p
     let outline = path().moveTo(point(r - x, -y)).lineTo(point(x - r, -y))
     outline = turn(outline, x, r - y).lineTo(point(x, y - r))
     outline = turn(outline, x - r, y).lineTo(point(r - x, y))

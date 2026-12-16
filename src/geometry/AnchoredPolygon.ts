@@ -10,7 +10,7 @@ import type { ShapeOptions } from './Shape'
  *
  * ```ts
  * class House extends AnchoredPolygon {
- *   readonly type = 'house'
+ *   readonly kind = 'house'
  *   get vertices(): Point[] {
  *     const { x, y } = this.center
  *     const hw = this.width / 2, hh = this.height / 2

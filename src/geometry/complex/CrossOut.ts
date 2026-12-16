@@ -8,7 +8,7 @@ export type CrossOutOptions = ShapeOptions
 
 /** A cross from corner to corner of a box that is not itself drawn. */
 export class CrossOut extends OutlineShape {
-  readonly type = 'cross out' as const
+  readonly kind = 'cross out' as const
 
   protected draw(width: number, height: number): Drawing {
     const [x, y] = [width / 2, height / 2]

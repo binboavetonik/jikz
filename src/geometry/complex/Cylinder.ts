@@ -22,7 +22,7 @@ export const fitCylinder = turned((content: Size, options: CylinderOptions): Siz
  * `'top'` and `'bottom'`, the middles of its round ends.
  */
 export class Cylinder extends OutlineShape<CylinderOptions> {
-  readonly type = 'cylinder' as const
+  readonly kind = 'cylinder' as const
 
   protected draw(width: number, height: number): Drawing {
     const [x, y] = [width / 2, height / 2]
@@ -31,12 +31,12 @@ export class Cylinder extends OutlineShape<CylinderOptions> {
     return {
       outline: path()
         .moveTo(left)
-        .arcTo(x, cap, 0, false, true, right)
+        .arcTo(right, { xRadius: x, yRadius: cap })
         .lineTo(point(x, y - cap))
-        .arcTo(x, cap, 0, false, true, point(-x, y - cap))
+        .arcTo(point(-x, y - cap), { xRadius: x, yRadius: cap })
         .close(),
       // Right to left, the way round the outline goes: the other would leave the lid unfilled.
-      lines: path().moveTo(right).arcTo(x, cap, 0, false, true, left),
+      lines: path().moveTo(right).arcTo(left, { xRadius: x, yRadius: cap }),
       text: point(0, cap / 2),
       anchors: { top: point(0, -y), bottom: point(0, y) },
     }

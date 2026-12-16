@@ -95,7 +95,7 @@ const meta: DemoMeta[] = [
     id: "points-tikz",
     category: "geometry-math",
     title: "Points & TikZ operators",
-    description: "`toward` is TikZ's (A)!t!(B) interpolation; `horAt`/`verAt` are the |- and -| orthogonal-completion operators.",
+    description: "`toward` is TikZ's (A)!t!(B) interpolation; `withYOf`/`withXOf` are the |- and -| operators: this point, with the y or the x of another.",
   },
   {
     id: "intersections",
@@ -257,7 +257,7 @@ const meta: DemoMeta[] = [
     id: "edge-routing",
     category: "nodes-edges",
     title: "Edge routing — bends, out/in, loops",
-    description: "bendAngle curves to the LEFT of travel when positive; out/in name the side of each node the edge leaves and arrives on; `loop: 'above'` hangs a self-edge off that side. Labels sit beside the line, on the left of the way it travels.",
+    description: "bend curves to the LEFT of travel when positive; out/in name the side of each node the edge leaves and arrives on; `loop: 'above'` hangs a self-edge off that side. Labels sit beside the line, on the left of the way it travels.",
   },
   {
     id: "arrow-tips",
@@ -593,13 +593,13 @@ const meta: DemoMeta[] = [
     id: "tcp-states",
     category: "graphs-networks",
     title: "TCP state machine",
-    description: "The texample classic: five states, bend edges with transition labels, and a self-loop for data transfer — edge routing (bendAngle, out/in, looseness) doing real diagram work.",
+    description: "The texample classic: five states, bend edges with transition labels, and a self-loop for data transfer — edge routing (bend, out/in, looseness) doing real diagram work.",
   },
   {
     id: "earth-orbit",
     category: "geometry-math",
     title: "Earth's orbit — ellipse foci",
-    description: "Kepler's first law as geometry: the Sun sits at orbit.foci[1] (not the center!), Earth positions come from ellipse.pointAt(angle), and perihelion/aphelion labels ride outward from the center-to-planet ray.",
+    description: "Kepler's first law as geometry: the Sun sits at orbit.foci[1] (not the center!), Earth positions come from ellipse.pointAtAngle(angle), and perihelion/aphelion labels ride outward from the center-to-planet ray.",
   },
   {
     id: "circle-through",
@@ -707,7 +707,7 @@ const meta: DemoMeta[] = [
     id: "path-splice",
     category: "paths-decorations",
     title: "Path splice — joinPaths",
-    description: "Two open curves become one closed outline: a leaf from a top and bottom arc via joinPaths(…, true). No segment drawn twice; the seams are shared endpoints.",
+    description: "Two open curves become one closed outline: a leaf from a top and bottom arc via joinPaths(…, { close: true }). No segment drawn twice; the seams are shared endpoints.",
   },
   {
     id: "hvto-stairs",

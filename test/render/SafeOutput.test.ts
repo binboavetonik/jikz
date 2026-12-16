@@ -17,14 +17,14 @@ const box = rect(0, 0, 40, 20)
 describe('names and values', () => {
   it('a name of an attribute or an element is a name', () => {
     const b = new SVGBuilder()
-    b.circle(1).attr({ 'onload="alert(1)" x': 1 })
+    b.el('circle', { r: 0.5, 'onload="alert(1)" x': 1 })
     expect(() => b.toSVG()).toThrow(JikzError)
     expect(() => b.toSVG()).toThrow('is not a name for an SVG element or attribute')
     const c = new SVGBuilder()
     c.el('g><script')
     expect(() => c.toSVG()).toThrow('is not a name')
     const ok = new SVGBuilder()
-    ok.circle(1).attr({ 'xlink:href': '#a', 'data-x.y': 1, _own: 1 })
+    ok.el('circle', { 'xlink:href': '#a', 'data-x.y': 1, _own: 1 })
     expect(() => ok.toSVG()).not.toThrow()
   })
 

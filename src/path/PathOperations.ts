@@ -37,10 +37,11 @@ export function subdividePath(p: Path, segments: number): Path {
 /**
  * A smooth curve through the points a path runs through — TikZ's
  * `plot[smooth]`, and for a closed piece `smooth cycle`:
- * `smoothPath(plot(f, …))`. `tension` is TikZ's: 0 for straight lines,
+ * `smoothPath(plot(f, …))`. `tension` is TikZ's (default 0.5): 0 for straight lines,
  * 1 for a circle through the corners of a square.
  */
-export function smoothPath(guide: PathLike, tension = 0.5): Path {
+export function smoothPath(guide: PathLike, options: { tension?: number } = {}): Path {
+  const { tension = 0.5 } = options
   return new Path(
     toPath(guide).subpaths.flatMap((sub) => {
       const points = sub.segments.flatMap((seg) => seg.points.slice(-1))
@@ -197,7 +198,7 @@ export function subPath(p: Path, startT: number, endT: number): Path {
  * Closed pieces stay apart, as they have no ends to join. `close` runs
  * the whole back to where it began.
  */
-export function joinPaths(paths: Path[], close: boolean = false): Path {
+export function joinPaths(paths: readonly Path[], options: { close?: boolean } = {}): Path {
   const out: PathSegment[] = []
   let at: Point | null = null
   for (const sub of paths.flatMap((p) => p.subpaths)) {
@@ -208,5 +209,5 @@ export function joinPaths(paths: Path[], close: boolean = false): Path {
     at = sub.isClosed ? null : sub.endPoint
   }
   const joined = new Path(out)
-  return close && !joined.isEmpty ? joined.close() : joined
+  return options.close && !joined.isEmpty ? joined.close() : joined
 }

@@ -27,7 +27,7 @@ export default function render(container: HTMLElement) {
 
   pic.edge('theta', 'z', { arrowEnd: 'stealth', style: { stroke: '#64748b', strokeWidth: 1.2 } })
   pic.edge('z', 'x', { arrowEnd: 'stealth', style: { stroke: '#64748b', strokeWidth: 1.2 } })
-  pic.edge('theta', 'x', { arrowEnd: 'stealth', bendAngle: -25, style: { stroke: '#94a3b8', dash: 'dashed', strokeWidth: 1.2 } })
+  pic.edge('theta', 'x', { arrowEnd: 'stealth', bend: -25, style: { stroke: '#94a3b8', dash: 'dashed', strokeWidth: 1.2 } })
 
   // The plate: tight fit around z and x, padded, count in the corner
   const corners = ['z', 'x'].flatMap((name) => {
@@ -39,7 +39,7 @@ export default function render(container: HTMLElement) {
   pic.draw(rect(plate.x - pad, plate.y - pad, plate.width + 2 * pad, plate.height + 2 * pad),
     { style: { stroke: '#475569', strokeWidth: 1.2 } })
   pic.text(point(plate.x + plate.width + pad - 4, plate.y + plate.height + pad - 6),
-    '$N$', { textAnchor: 'end', style: { fontSize: 13 } })
+    '$N$', { anchor: 'east', style: { fontSize: 13 } })
 
   pic.mount(container, { fit: true, padding: 12 })
 }

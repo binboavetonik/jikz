@@ -204,7 +204,7 @@ describe('Point', () => {
     it('horAt() returns point with x from this, y from other (TikZ |-)', () => {
       const a = point(10, 20)
       const b = point(30, 40)
-      const c = a.horAt(b)
+      const c = a.withYOf(b)
       expect(c.x).toBe(10)
       expect(c.y).toBe(40)
     })
@@ -212,7 +212,7 @@ describe('Point', () => {
     it('verAt() returns point with x from other, y from this (TikZ -|)', () => {
       const a = point(10, 20)
       const b = point(30, 40)
-      const c = a.verAt(b)
+      const c = a.withXOf(b)
       expect(c.x).toBe(30)
       expect(c.y).toBe(20)
     })

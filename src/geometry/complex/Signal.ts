@@ -48,7 +48,7 @@ export function fitSignal(content: Size, options: SignalOptions): Size {
 
 /** A road sign: a rectangle whose ends may point outwards, or inwards. */
 export class Signal extends OutlineShape<SignalOptions> {
-  readonly type = 'signal' as const
+  readonly kind = 'signal' as const
 
   protected draw(width: number, height: number): Drawing {
     const { upright, first, last, slope } = read(this.options)

@@ -6,7 +6,7 @@ import { resistor, type ResistorOptions } from './symbols/resistor'
 import { capacitor, type CapacitorOptions } from './symbols/capacitor'
 import { inductor, type InductorOptions } from './symbols/inductor'
 import { diode, type DiodeOptions } from './symbols/diode'
-import { createSwitch, type SwitchOptions } from './symbols/switch'
+import { switchSymbol, type SwitchOptions } from './symbols/switch'
 import { voltageSource, currentSource, type SourceOptions } from './symbols/sources'
 import { ground, type GroundOptions } from './symbols/ground'
 import { opAmp, type OpAmpOptions } from './symbols/opamp'
@@ -20,7 +20,7 @@ const symbols = (standard: SymbolStandard) =>
     capacitor: defineShape('capacitor', (o: CapacitorOptions) => capacitor({ standard, ...o }), NO_AUTO),
     inductor: defineShape('inductor', (o: InductorOptions) => inductor(o), NO_AUTO),
     diode: defineShape('diode', (o: DiodeOptions) => diode({ standard, ...o }), NO_AUTO),
-    switch: defineShape('switch', (o: SwitchOptions) => createSwitch({ standard, ...o }), NO_AUTO),
+    switch: defineShape('switch', (o: SwitchOptions) => switchSymbol({ standard, ...o }), NO_AUTO),
     'voltage source': defineShape(
       'voltage source',
       (o: SourceOptions) => voltageSource({ standard, ...o }),

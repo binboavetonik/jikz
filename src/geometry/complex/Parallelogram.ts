@@ -19,7 +19,7 @@ export const fitParallelogram = (content: Size, options: ParallelogramOptions): 
 
 /** A rectangle leaning to one side. Anchors as the trapezium's. */
 export class Parallelogram extends OutlineShape<ParallelogramOptions> {
-  readonly type = 'parallelogram' as const
+  readonly kind = 'parallelogram' as const
 
   protected draw(width: number, height: number): Drawing {
     return drawTrapezium(width, height, asTrapezium(this.options))

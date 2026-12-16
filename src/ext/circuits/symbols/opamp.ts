@@ -33,7 +33,7 @@ const SIGN_INSET = 6
  * non-compass names on the border, typo'd names throw AnchorError.
  */
 export class OpAmp extends PortedShape {
-  readonly type = 'op amp' as const
+  readonly kind = 'op amp' as const
 
   constructor(
     center: PointLike,

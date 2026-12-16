@@ -58,8 +58,8 @@ export default function render(container: HTMLElement) {
   pic.edge('t1', 'p3', { ...petriArcs.post, style: hot })
   pic.edge('p2', 't2', { ...petriArcs.post, style: es })
   pic.edge('t2', 'p4', { ...petriArcs.post, style: es })
-  pic.edge('p3', 't2', { ...petriArcs.post, bendAngle: 20, style: es })
-  pic.edge('t2', 'p1', { ...petriArcs.post, bendAngle: 20, style: es })
+  pic.edge('p3', 't2', { ...petriArcs.post, bend: 20, style: es })
+  pic.edge('t2', 'p1', { ...petriArcs.post, bend: 20, style: es })
 
   pic.mount(container, { fit: true, padding: 14 })
 }

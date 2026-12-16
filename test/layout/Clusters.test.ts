@@ -238,7 +238,7 @@ describe('layered clusters', () => {
   it('exposes the box as a renderable rectangle and carries the label', () => {
     const c = pipeline('gansner').getCluster('core')!
     expect(c.label).toBe('core')
-    expect(c.rect.type).toBe('rectangle')
+    expect(c.rect.kind).toBe('rectangle')
     expect(c.rect.bounds[0]).toBeCloseTo(c.bounds[0], 6)
     expect(c.rect.bounds[3]).toBeCloseTo(c.bounds[3], 6)
     expect(c.nodes.map((n) => n.name)).toEqual(['parse', 'check', 'emit'])

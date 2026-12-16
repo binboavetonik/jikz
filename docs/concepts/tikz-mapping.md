@@ -23,8 +23,8 @@ one-to-one.
 | `(A)!0.5!(B)` — partway modifier | `A.toward(B, 0.5)` |
 | `(A)!2cm!(B)` — distance modifier | `A.towardByDistance(B, 20)` |
 | `(A)!0.5!(B)` midpoint | `A.midpoint(B)` |
-| `(A |- B)` — vertical through A, horizontal through B | `A.horAt(B)` |
-| `(A -| B)` — horizontal through A, vertical through B | `A.verAt(B)` |
+| `(A |- B)` — vertical through A, horizontal through B | `A.withYOf(B)` |
+| `(A -| B)` — horizontal through A, vertical through B | `A.withXOf(B)` |
 | `\coordinate (P) at (2,3);` | `pic.coordinate('P', point(2, 3))` |
 | `(P)` — reference by name | `'P'` (string endpoints resolve by name) |
 | `(A)+(1,0)` — relative offset | `A.add(point(1, 0))` |
@@ -142,7 +142,7 @@ the near corner of the text.
 | `-{Stealth[length=3mm, open]}`, `->>` | `arrowEnd: { tip: 'stealth', length: length('3mm'), open: true }`, `arrowEnd: ['to', 'to']` |
 | `node[midway, sloped]{x}` | `label: { text: 'x', sloped: true }` |
 | custom `to path` | `route: orthogonalRouter()`, `busRouter({ y })`, or your own `(from, to) => Path` |
-| `bend left=35` | `bendAngle: 35` (positive = left of travel) |
+| `bend left=35` | `bend: 35` (positive = left of travel) |
 | `out=45, in=135` | the same in a `frame: 'math'` picture; `out: 315, in: 225` in the screen frame (negate both) |
 | `looseness=5`, `min distance=1cm` | `looseness: 5`, `minDistance: cm(1)` |
 | `(C) edge[loop above] ()` | `.edge('C', 'C', { loop: 'above' })` — TikZ's angles, looseness 8 and 5mm least distance |
@@ -182,7 +182,7 @@ the near corner of the text.
 | `decoration=random steps, rounded corners=2pt` | `randomStepsPath(guide, { seed })`, drawn with `roundedCorners: 2` |
 | `decoration={brace, raise=5pt, mirror}` | `bracePath(line(a, b), { raise: pt(5), mirror: true })`; `bracketPath` is the square one |
 | `pre length=5mm, post=moveto` | `preLength: mm(5), post: 'moveto'` |
-| `\draw[smooth, tension=0.7] plot coordinates {…}` | `smoothPath(plotFromPoints([…]), 0.7)` |
+| `\draw[smooth, tension=0.7] plot coordinates {…}` | `smoothPath(plotFromPoints([…]), { tension: 0.7 })` |
 
 ## Plotting
 

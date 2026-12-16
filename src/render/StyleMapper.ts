@@ -433,7 +433,7 @@ export function hasStyle(name: string): boolean {
 }
 
 /** All registered style names (built-ins excluded). */
-export function registeredStyleNames(): readonly string[] {
+export function registeredStyles(): readonly string[] {
   return Array.from(styleRegistry.keys())
 }
 

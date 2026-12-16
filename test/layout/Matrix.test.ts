@@ -191,8 +191,8 @@ describe('Matrix', () => {
         .rows([['A', 'B']])
         .build()
 
-      expect(result.nodes[0]!.shape.type).toBe('circle')
-      expect(result.nodes[1]!.shape.type).toBe('circle')
+      expect(result.nodes[0]!.shape.kind).toBe('circle')
+      expect(result.nodes[1]!.shape.kind).toBe('circle')
     })
 
     it('allows per-cell options', () => {
@@ -201,8 +201,8 @@ describe('Matrix', () => {
         .cell(0, 1, { text: 'B', shape: SHAPES['rectangle'] })
         .build()
 
-      expect(result.cell(0, 0)!.shape.type).toBe('circle')
-      expect(result.cell(0, 1)!.shape.type).toBe('rectangle')
+      expect(result.cell(0, 0)!.shape.kind).toBe('circle')
+      expect(result.cell(0, 1)!.shape.kind).toBe('rectangle')
     })
 
     it('per-cell options override global options', () => {
@@ -214,8 +214,8 @@ describe('Matrix', () => {
         .cell(0, 1, { text: 'B', shape: SHAPES['diamond'] })
         .build()
 
-      expect(result.cell(0, 0)!.shape.type).toBe('circle')
-      expect(result.cell(0, 1)!.shape.type).toBe('diamond')
+      expect(result.cell(0, 0)!.shape.kind).toBe('circle')
+      expect(result.cell(0, 1)!.shape.kind).toBe('diamond')
     })
   })
 

@@ -8,7 +8,7 @@ export type StrikeOutOptions = ShapeOptions
 
 /** A line through the middle of a box that is not itself drawn. */
 export class StrikeOut extends OutlineShape {
-  readonly type = 'strike out' as const
+  readonly kind = 'strike out' as const
 
   protected draw(width: number, height: number): Drawing {
     const x = width / 2

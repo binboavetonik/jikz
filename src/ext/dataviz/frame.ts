@@ -2081,8 +2081,8 @@ export function axes<S extends ShapeSet>(
     const stagger = xo.stackLabels && i % 2 === 1 ? fontSize * 1.2 : 0
     pic.text(point(px, xAxisY + xLabelOffset + stagger), fmtX(t), {
       style: tickText,
-      textAnchor: rotX > 0 ? 'start' : rotX < 0 ? 'end' : 'middle',
-      ...(rotX && { rotate: rotX, dominantBaseline: 'middle' as const }),
+      anchor: rotX > 0 ? 'west' : rotX < 0 ? 'east' : 'center',
+      ...(rotX && { rotate: rotX }),
     })
   })
   for (const t of ya.minor) {
@@ -2096,15 +2096,14 @@ export function axes<S extends ShapeSet>(
     if (sharedOrigin && t === 0) return
     pic.text(point(yAxisX - major.out - 4, py), fmtY(t), {
       style: tickText,
-      textAnchor: 'end',
-      dominantBaseline: 'middle',
+      anchor: 'east',
       ...(rotY && { rotate: rotY }),
     })
   })
   if (sharedOrigin) {
     pic.text(point(yAxisX - major.out - 4, xAxisY + xLabelOffset), '0', {
       style: tickText,
-      textAnchor: 'end',
+      anchor: 'east',
     })
   }
 
@@ -2113,13 +2112,11 @@ export function axes<S extends ShapeSet>(
     if (labelStyle === 'end') {
       pic.text(point(xEnd + 6, xAxisY), xo.label, {
         style: labelText,
-        textAnchor: 'start',
-        dominantBaseline: 'middle',
+        anchor: 'west',
       })
     } else {
       pic.text(point((x0 + xEnd) / 2, yBase + tickSize + fontSize + 14), xo.label, {
         style: labelText,
-        textAnchor: 'middle',
       })
     }
   }
@@ -2127,7 +2124,6 @@ export function axes<S extends ShapeSet>(
     if (labelStyle === 'end') {
       pic.text(point(yAxisX, yTop - 8), yo.label, {
         style: labelText,
-        textAnchor: 'middle',
       })
     } else {
       // Above the axis and to its RIGHT: centred on x0 it reached back
@@ -2135,7 +2131,7 @@ export function axes<S extends ShapeSet>(
       // clearance is what keeps it off the topmost tick.
       pic.text(point(x0, yTop - fontSize - labelFontSize), yo.label, {
         style: labelText,
-        textAnchor: 'start',
+        anchor: 'west',
       })
     }
   }

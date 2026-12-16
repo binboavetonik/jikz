@@ -51,12 +51,12 @@ const sideways = (angle: number): boolean => Math.round(angle / 90) % 2 !== 0
  *
  * ```ts
  * class Drop extends OutlineShape {
- *   readonly type = 'drop'
+ *   readonly kind = 'drop'
  *   protected draw(w: number, h: number) {
  *     const r = w / 2
  *     return {
  *       outline: path().moveTo(point(0, -h / 2)).lineTo(point(r, h / 2 - r))
- *         .arcTo(r, r, 0, false, true, point(-r, h / 2 - r)).close(),
+ *         .arcTo(point(-r, h / 2 - r), { radius: r }).close(),
  *       text: point(0, h / 2 - r),
  *       anchors: { tip: point(0, -h / 2) },
  *     }
@@ -69,7 +69,7 @@ const sideways = (angle: number): boolean => Math.round(angle / 90) % 2 !== 0
  * {@link resize}.
  */
 export abstract class OutlineShape<O extends ShapeOptions = ShapeOptions> implements Shape {
-  abstract readonly type: string
+  abstract readonly kind: string
   readonly center: Point
   readonly width: number
   readonly height: number
@@ -185,7 +185,7 @@ export abstract class OutlineShape<O extends ShapeOptions = ShapeOptions> implem
   }
 
   toString(): string {
-    return `${this.type}(${this.center}, ${this.width}×${this.height})`
+    return `${this.kind}(${this.center}, ${this.width}×${this.height})`
   }
 }
 

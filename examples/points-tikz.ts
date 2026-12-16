@@ -12,9 +12,9 @@ export default function render(container: HTMLElement) {
   // (A)!0.5!(B) — interpolate a fraction of the way from A to B
   const mid = A.toward(B, 0.5)
   // (A |- B) — vertical line through A meets the horizontal through B
-  const upper = A.horAt(B)
+  const upper = A.withYOf(B)
   // (A -| B) — horizontal line through A meets the vertical through B
-  const lower = A.verAt(B)
+  const lower = A.withXOf(B)
 
   pic.draw(line(A, B), { style: { stroke: '#94a3b8', dash: 'dashed' } })
   for (const corner of [upper, lower]) {

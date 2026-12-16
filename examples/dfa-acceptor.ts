@@ -21,8 +21,8 @@ export default function render(container: HTMLElement) {
 
   pic.edge('q0', 'q1', { arrowEnd: 'stealth', label: '0' })
   pic.edge('q1', 'q2', { arrowEnd: 'stealth', label: '1' })
-  pic.edge('q1', 'q0', { arrowEnd: 'stealth', label: '1', bendAngle: 40 })
-  pic.edge('q2', 'q0', { arrowEnd: 'stealth', label: '0', bendAngle: -35 })
+  pic.edge('q1', 'q0', { arrowEnd: 'stealth', label: '1', bend: 40 })
+  pic.edge('q2', 'q0', { arrowEnd: 'stealth', label: '0', bend: -35 })
   pic.edge('q0', 'q0', { arrowEnd: 'stealth', label: '1', loop: 'above' })
   pic.edge('q2', 'q2', { arrowEnd: 'stealth', label: '1', loop: 'above' })
 

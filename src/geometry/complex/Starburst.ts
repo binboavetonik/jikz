@@ -32,7 +32,7 @@ export const fitStarburst = turned((content: Size, options: StarburstOptions): S
 
 /** A star as wide and as high as you like, its points uneven if you like. Anchors as the star's. */
 export class Starburst extends OutlineShape<StarburstOptions> {
-  readonly type = 'starburst' as const
+  readonly kind = 'starburst' as const
 
   protected draw(width: number, height: number): Drawing {
     const { points, ratio, dent } = read(this.options)

@@ -32,8 +32,8 @@ export class Rotated implements Shape {
   }
 
   /** Same tag as the wrapped shape — rotation is transparent to dispatch. */
-  get type(): string {
-    return this.base.type
+  get kind(): string {
+    return this.base.kind
   }
 
   /** Rotation is around the center, so the center is invariant. */

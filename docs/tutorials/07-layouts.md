@@ -105,7 +105,7 @@ anchors work after `add()`:
 ```ts
 picture()
   .add(org)
-  .edge('org-1-2', 'org-2', { label: 'reports', bendAngle: 40 })
+  .edge('org-1-2', 'org-2', { label: 'reports', bend: 40 })
 ```
 
 Where the tree stands for something, name the nodes yourself:

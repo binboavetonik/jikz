@@ -65,7 +65,7 @@ export function drawCloud(width: number, height: number, options: CloudOptions):
 
 /** A cloud. Anchors: `'puff 1'`, …, the top of each from the topmost counter-clockwise. */
 export class Cloud extends OutlineShape<CloudOptions> {
-  readonly type = 'cloud' as const
+  readonly kind = 'cloud' as const
 
   protected draw(width: number, height: number): Drawing {
     return drawCloud(width, height, this.options)

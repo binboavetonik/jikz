@@ -3,7 +3,7 @@
  * `\usetikzlibrary{circuits.ee}`.
  *
  * Built entirely on the library's public extension seams: shape kinds
- * ({@link defineShape}), the anchor system (port
+ * (`defineShape()`), the anchor system (port
  * interception + `anchorOn*` delegation), and standard node options
  * (`rotate`, `anchor`, `labels`).
  *
@@ -64,7 +64,7 @@ export type { InductorOptions } from './symbols/inductor'
 export { Diode, diode } from './symbols/diode'
 export type { DiodeOptions, DiodeVariant } from './symbols/diode'
 
-export { Switch, createSwitch } from './symbols/switch'
+export { Switch, switchSymbol } from './symbols/switch'
 export type { SwitchOptions, SwitchVariant } from './symbols/switch'
 
 export {

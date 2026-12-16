@@ -23,7 +23,7 @@ class RecordingRenderer implements PictureRenderer {
   readonly calls: string[] = []
 
   renderNode(node: Node): void {
-    this.calls.push(`node:${node.name}:${node.shape.type}`)
+    this.calls.push(`node:${node.name}:${node.shape.kind}`)
   }
   renderEdge(_edge: Edge): void {
     this.calls.push('edge')
@@ -116,7 +116,7 @@ describe('tag-based dispatch', () => {
   it('renderables carry discriminator tags', () => {
     expect(point(1, 2).kind).toBe('point')
     expect(line(point(0, 0), point(1, 1)).kind).toBe('line')
-    expect(circle(point(0, 0), 5).type).toBe('circle')
+    expect(circle(point(0, 0), 5).kind).toBe('circle')
   })
 
   it('tags win over structural collisions', () => {
@@ -134,7 +134,7 @@ describe('tag-based dispatch', () => {
     const fakeCircle = {
       center: { x: 0, y: 0 },
       radius: 5,
-      pointAt: () => ({}),
+      pointAtAngle: () => ({}),
     }
     expect(isCircle(fakeCircle)).toBe(true)
   })

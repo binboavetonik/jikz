@@ -236,8 +236,7 @@ export function legend<S extends ShapeSet>(
 
     pic.text(point(sx1 + o.gap, cy), entry.label, {
       style: text,
-      textAnchor: 'start',
-      dominantBaseline: 'middle',
+      anchor: 'west',
       ...tag,
     })
   })

@@ -11,7 +11,7 @@ const LOOSER = 0.6
 const LOOP = 8
 
 /** Options that already say how an edge runs. */
-const ROUTED = ['bendAngle', 'out', 'in', 'route', 'routing', 'bendPoints'] as const
+const ROUTED = ['bend', 'out', 'in', 'route', 'routing', 'bendPoints'] as const
 
 /**
  * Options that keep edges off each other where several join the same two
@@ -45,7 +45,7 @@ export function fan(
           return
         }
         const bend = ((n - 1) / 2 - k) * step
-        if (bend) out[i] = { ...options, bendAngle: from === a ? bend : -bend }
+        if (bend) out[i] = { ...options, bend: from === a ? bend : -bend }
       })
     }
   }

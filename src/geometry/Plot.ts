@@ -1,5 +1,7 @@
 import { Point, point } from '../core/Point'
+import type { PointLike } from '../core/types'
 import type { PlotMarkSpec } from './PlotMark'
+import { scaling } from './scaling'
 
 /**
  * Options for function plotting
@@ -70,17 +72,10 @@ export class Plot {
   /** Scatter markers drawn at each (or every Nth) point. */
   readonly marks?: PlotMarkSpec
 
-  constructor(points: Point[], closed = false, marks?: PlotMarkSpec) {
+  constructor(points: Point[], options: Pick<PlotOptions, 'closed' | 'marks'> = {}) {
     this.points = points
-    this.closed = closed
-    this.marks = marks
-  }
-
-  /**
-   * Get the number of points
-   */
-  get length(): number {
-    return this.points.length
+    this.closed = options.closed ?? false
+    this.marks = options.marks
   }
 
   /**
@@ -117,32 +112,18 @@ export class Plot {
   translate(dx: number, dy: number): Plot {
     return new Plot(
       this.points.map(p => p.add(dx, dy)),
-      this.closed,
-      this.marks
+      this
     )
   }
 
-  /**
-   * Scale all points around origin
-   */
-  scale(factor: number): Plot {
-    return new Plot(
-      this.points.map(p => p.scale(factor)),
-      this.closed,
-      this.marks
-    )
+  /** Scale about a point, the origin if none is given. */
+  scale(factor: number, about?: PointLike): Plot
+  scale(sx: number, sy: number, about?: PointLike): Plot
+  scale(a: number, b?: number | PointLike, c?: PointLike): Plot {
+    const t = scaling(a, b, c, { x: 0, y: 0 })
+    return new Plot(this.points.map((p) => t.apply(p)), this)
   }
 
-  /**
-   * Scale with different x and y factors
-   */
-  scaleXY(sx: number, sy: number): Plot {
-    return new Plot(
-      this.points.map(p => point(p.x * sx, p.y * sy)),
-      this.closed,
-      this.marks
-    )
-  }
 
   /**
    * Flip Y coordinates (useful for SVG where Y increases downward)
@@ -150,8 +131,7 @@ export class Plot {
   flipY(yAxis = 0): Plot {
     return new Plot(
       this.points.map(p => point(p.x, 2 * yAxis - p.y)),
-      this.closed,
-      this.marks
+      this
     )
   }
 
@@ -193,7 +173,7 @@ export class Plot {
       newPoints.push(this.points[this.points.length - 1]!)
     }
 
-    return new Plot(newPoints, this.closed, this.marks)
+    return new Plot(newPoints, this)
   }
 
   toString(): string {
@@ -248,7 +228,7 @@ export function plot(fn: (x: number) => number, options: PlotOptions): Plot {
     ))
   }
 
-  return new Plot(points, closed, marks)
+  return new Plot(points, { closed, marks })
 }
 
 /**
@@ -287,7 +267,7 @@ export function plotParametric(
     ))
   }
 
-  return new Plot(points, false, marks)
+  return new Plot(points, { marks })
 }
 
 /**
@@ -330,21 +310,21 @@ export function plotPolar(
     points.push(point(x, y))
   }
 
-  return new Plot(points, false, marks)
+  return new Plot(points, { marks })
 }
 
 /**
  * Create a plot from an array of coordinates
  */
-export function plotFromCoords(coords: [number, number][], closed = false, marks?: PlotMarkSpec): Plot {
-  return new Plot(coords.map(([x, y]) => point(x, y)), closed, marks)
+export function plotFromCoords(coords: [number, number][], options: Pick<PlotOptions, 'closed' | 'marks'> = {}): Plot {
+  return new Plot(coords.map(([x, y]) => point(x, y)), options)
 }
 
 /**
  * Create a plot from an array of points
  */
-export function plotFromPoints(points: Point[], closed = false, marks?: PlotMarkSpec): Plot {
-  return new Plot([...points], closed, marks)
+export function plotFromPoints(points: Point[], options: Pick<PlotOptions, 'closed' | 'marks'> = {}): Plot {
+  return new Plot([...points], options)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -423,7 +403,7 @@ export function plotCircle(
     t => [radius * Math.cos(t), radius * Math.sin(t)],
     { domain: [0, 2 * Math.PI], samples, xOffset: center.x, yOffset: center.y }
   )
-  return new Plot(pts.points, true)
+  return new Plot(pts.points, { closed: true })
 }
 
 /**

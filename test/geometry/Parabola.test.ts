@@ -105,15 +105,15 @@ describe('Parabola', () => {
       const p = parabola({ x: 0, y: 0 }, 2, 0)
 
       // vertex
-      expect(p.containsPoint({ x: 0, y: 0 })).toBe(true)
+      expect(p.passesThrough({ x: 0, y: 0 })).toBe(true)
 
       // y = x²/(4*2) = x²/8
-      expect(p.containsPoint({ x: 4, y: 2 })).toBe(true)
+      expect(p.passesThrough({ x: 4, y: 2 })).toBe(true)
     })
 
     it('returns false for points not on the parabola', () => {
       const p = parabola({ x: 0, y: 0 }, 2, 0)
-      expect(p.containsPoint({ x: 1, y: 1 })).toBe(false)
+      expect(p.passesThrough({ x: 1, y: 1 })).toBe(false)
     })
   })
 

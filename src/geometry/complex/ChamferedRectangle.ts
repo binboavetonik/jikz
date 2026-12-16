@@ -21,7 +21,7 @@ export function fitChamferedRectangle(content: Size, { chamferSize = 8 }: Chamfe
  * east'` their ends, counter-clockwise.
  */
 export class ChamferedRectangle extends OutlineShape<ChamferedRectangleOptions> {
-  readonly type = 'chamfered rectangle' as const
+  readonly kind = 'chamfered rectangle' as const
 
   protected draw(width: number, height: number): Drawing {
     const [x, y] = [width / 2, height / 2]

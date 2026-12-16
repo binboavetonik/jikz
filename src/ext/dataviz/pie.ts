@@ -191,8 +191,7 @@ export function pie<S extends ShapeSet>(pic: ItemContainer<S>, options: PieOptio
       const cos = Math.cos(mid * RAD)
       pic.text(point(p.x, p.y), text, {
         style: { fill: inside ? theme.onSeries : theme.labelText, fontSize: 11, ...textStyle },
-        textAnchor: inside ? 'middle' : cos > 0.2 ? 'start' : cos < -0.2 ? 'end' : 'middle',
-        dominantBaseline: 'middle',
+        anchor: inside || Math.abs(cos) <= 0.2 ? 'center' : cos > 0 ? 'west' : 'east',
         className: `jikz-pie-label jikz-series-${safe}`,
         attributes: { 'data-series': id, 'data-index': i },
       })

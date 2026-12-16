@@ -14,6 +14,7 @@ import { degToRad, EPSILON, approxEqual } from '../utils/math'
  * The hyperbola has two branches opening left/right (or up/down when rotated 90°)
  */
 export class Hyperbola {
+  readonly kind = 'hyperbola' as const
   readonly center: Point
   readonly a: number  // Semi-transverse axis (to vertex)
   readonly b: number  // Semi-conjugate axis
@@ -195,18 +196,9 @@ export class Hyperbola {
     }
   }
 
-  /**
-   * Bounding box of the curve AS DRAWN — the same default parameter
-   * range `toSVGPath()` samples. An unbounded conic has no finite box
-   * of its own, so `fit: true` needs this to mean the visible extent;
-   * without it `Picture.contentBounds` read `undefined` and threw.
-   */
+  /** What is drawn unless told otherwise: from -2 to 2. */
   get bounds(): [number, number, number, number] {
-    const { left, right } = this.getPoints()
-    const pts = [...left, ...right]
-    const xs = pts.map((p) => p.x)
-    const ys = pts.map((p) => p.y)
-    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+    return this.boundsBetween(-2, 2)
   }
 
   /**
@@ -246,22 +238,13 @@ export class Hyperbola {
   /**
    * Check if a point lies on the hyperbola
    */
-  containsPoint(p: PointLike, epsilon = EPSILON): boolean {
+  passesThrough(p: PointLike, epsilon = EPSILON): boolean {
     const local = this.worldToLocal(p)
     const term1 = (local.x * local.x) / (this.a * this.a)
     const term2 = (local.y * local.y) / (this.b * this.b)
     return approxEqual(term1 - term2, 1, epsilon)
   }
 
-  /**
-   * Check if a point is inside the hyperbola (between the branches)
-   */
-  containsPointInside(p: PointLike): boolean {
-    const local = this.worldToLocal(p)
-    const term1 = (local.x * local.x) / (this.a * this.a)
-    const term2 = (local.y * local.y) / (this.b * this.b)
-    return term1 - term2 < 1
-  }
 
   /**
    * Translate the hyperbola
@@ -275,40 +258,23 @@ export class Hyperbola {
     )
   }
 
-  /**
-   * Scale the hyperbola
-   */
-  scale(factor: number): Hyperbola {
+  /** Scale about a point, its centre if none is given. */
+  scale(factor: number, about: PointLike = this.center): Hyperbola {
+    const { x, y } = this.center
     return new Hyperbola(
-      this.center,
+      point(about.x + (x - about.x) * factor, about.y + (y - about.y) * factor),
       this.a * factor,
       this.b * factor,
       this.rotation
     )
   }
 
-  /**
-   * Scale axes independently
-   */
-  scaleAxes(factorA: number, factorB: number): Hyperbola {
-    return new Hyperbola(
-      this.center,
-      this.a * factorA,
-      this.b * factorB,
-      this.rotation
-    )
-  }
 
   /**
    * Rotate the hyperbola
    */
-  rotate(degrees: number): Hyperbola {
-    return new Hyperbola(
-      this.center,
-      this.a,
-      this.b,
-      this.rotation + degrees
-    )
+  rotate(angle: number, about: PointLike = this.center): Hyperbola {
+    return new Hyperbola(this.center.rotateAround(about, angle), this.a, this.b, this.rotation + angle)
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -408,7 +374,7 @@ export class Hyperbola {
   /**
    * Get bounding box for the visible portion of the hyperbola
    */
-  getBounds(tMin = -2, tMax = 2): [number, number, number, number] {
+  boundsBetween(tMin: number, tMax: number): [number, number, number, number] {
     const { left, right } = this.getPoints(tMin, tMax, 50)
     const allPoints = [...left, ...right]
 

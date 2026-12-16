@@ -46,7 +46,7 @@ export { Transform, transform, fromMatrix } from './core/Transform'
 export {
   cm, mm, inch, pt, bp, em, ex, length, PX_PER_CM, PX_PER_MM, PX_PER_INCH, PX_PER_PT, PX_PER_BP,
 } from './core/units'
-export { color, mix, parseColor, toHex, defineColor, xcolor } from './core/color'
+export { color, mix, parseColor, toHex, registerColor, xcolor } from './core/color'
 export type { RGB } from './core/color'
 export { JikzError, setWarningHandler } from './core/errors'
 export type { JikzErrorCode, WarningHandler } from './core/errors'
@@ -139,7 +139,7 @@ export {
   Path, path, pathFrom, rectPath, circlePath, ellipsePath, polygonPath, polylinePath,
 } from './path/Path'
 export type {
-  PathSegment, PathSegmentType, PenArcOptions, PenGridOptions, PenCircleOptions,
+  PathSegment, PathSegmentType, PenArcOptions, PenGridOptions, ArcToOptions, PenCircleOptions,
 } from './path/Path'
 export {
   offsetPath, subdividePath, smoothPath, subPath, joinPaths, roundCorners, shortenPath,
@@ -152,7 +152,7 @@ export type { BezierRouteOptions } from './path/bezier'
 
 // ── Styles ───────────────────────────────────────────────────────────
 export {
-  registerStyle, hasStyle, registeredStyleNames, resolveStyle, parseStyleString, mergeStyles,
+  registerStyle, hasStyle, registeredStyles, resolveStyle, parseStyleString, mergeStyles,
   DASH_PATTERN_NAMES,
 } from './render/StyleMapper'
 export type {

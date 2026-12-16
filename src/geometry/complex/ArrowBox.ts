@@ -31,7 +31,7 @@ const SIDES: readonly ArrowBoxSide[] = ['north', 'east', 'south', 'west']
  * box. Anchors: `'north arrow tip'`, …; the compass points are the box's.
  */
 export class ArrowBox extends OutlineShape<ArrowBoxOptions> {
-  readonly type = 'arrow box' as const
+  readonly kind = 'arrow box' as const
 
   protected draw(width: number, height: number): Drawing {
     const { arrows = { north: 20, east: 20, south: 20, west: 20 } } = this.options

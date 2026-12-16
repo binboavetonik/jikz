@@ -190,29 +190,24 @@ describe('Rectangle', () => {
     const r = rect(0, 0, 100, 50)
 
     it('pointAt() returns relative position', () => {
-      expect(r.pointAt(0, 0).x).toBe(0)
-      expect(r.pointAt(1, 1).x).toBe(100)
-      expect(r.pointAt(0.5, 0.5)).toEqual(r.center)
+      expect(r.pointAtFraction(0, 0).x).toBe(0)
+      expect(r.pointAtFraction(1, 1).x).toBe(100)
+      expect(r.pointAtFraction(0.5, 0.5)).toEqual(r.center)
     })
   })
 
   describe('geometric operations', () => {
     const r = rect(0, 0, 100, 50)
 
-    it('containsPoint() checks interior', () => {
-      expect(r.containsPoint(point(50, 25))).toBe(true)
-      expect(r.containsPoint(point(0, 0))).toBe(true) // on boundary
-      expect(r.containsPoint(point(150, 25))).toBe(false)
+    it('contains() has the sides in it', () => {
+      expect(r.contains(point(50, 25))).toBe(true)
+      expect(r.contains(point(0, 0))).toBe(true) // on boundary
+      expect(r.contains(point(150, 25))).toBe(false)
     })
 
-    it('containsPointStrict() excludes boundary', () => {
-      expect(r.containsPointStrict(point(50, 25))).toBe(true)
-      expect(r.containsPointStrict(point(0, 0))).toBe(false)
-    })
-
-    it('containsPointOnBoundary() checks boundary only', () => {
-      expect(r.containsPointOnBoundary(point(0, 25))).toBe(true)
-      expect(r.containsPointOnBoundary(point(50, 25))).toBe(false)
+    it('passesThrough() is the sides alone', () => {
+      expect(r.passesThrough(point(0, 25))).toBe(true)
+      expect(r.passesThrough(point(50, 25))).toBe(false)
     })
 
     it('containsRect() checks rectangle containment', () => {
@@ -299,8 +294,8 @@ describe('Rectangle', () => {
       expect(scaled.height).toBe(150)
     })
 
-    it('scaleAround() scales from point', () => {
-      const scaled = r.scaleAround(point(0, 0), 2)
+    it('scale() about another point', () => {
+      const scaled = r.scale(2, point(0, 0))
       expect(scaled.x).toBe(0)
       expect(scaled.width).toBe(200)
     })

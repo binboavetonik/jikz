@@ -9,10 +9,10 @@ import type { AnchorSpec, Anchorable } from '../core/Anchor'
 export interface Shape extends Anchorable {
   /**
    * Type tag for runtime dispatch. Implementations narrow this via
-   * `readonly type = 'circle' as const`. Left as `string` on the
+   * `readonly kind = 'circle' as const`. Left as `string` on the
    * interface so geometry types don't need to reference a central union.
    */
-  readonly type: string
+  readonly kind: string
 
   /**
    * The size that was asked for, and what {@link resize} sets: the box

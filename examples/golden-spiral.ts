@@ -33,7 +33,7 @@ export default function render(container: HTMLElement) {
     const minY = Math.min(C.y, P.y, next.y)
     pic.draw(rect(minX, minY, r, r), { style: { stroke: '#e2e8f0', strokeWidth: 1 } })
 
-    spiral = spiral.arcTo(r, r, 0, false, true, next) // quarter turn, clockwise sweep
+    spiral = spiral.arcTo(next, { radius: r }) // quarter turn, clockwise sweep
 
     P = next
     d = rot90cw(d)

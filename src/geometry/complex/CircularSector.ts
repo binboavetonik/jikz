@@ -18,7 +18,7 @@ function read({ startAngle = -60, endAngle = 60 }: CircularSectorOptions) {
   // A whole turn would leave the arc nowhere to go.
   const sweep = Math.min(359.99, ((((endAngle - startAngle) % 360) + 360) % 360) || 360)
   const [start, end] = [polar(startAngle, 1), polar(startAngle + sweep, 1)]
-  const figure: Path = path().moveTo(ORIGIN).lineTo(start).arcTo(1, 1, 0, sweep > 180, true, end).close()
+  const figure: Path = path().moveTo(ORIGIN).lineTo(start).arcTo(end, { radius: 1, largeArc: sweep > 180 }).close()
   // The widest circle inside: this far out from the corner, and as wide.
   const spread = Math.sin(degToRad(Math.min(sweep, 180) / 2))
   return { figure, start, end, mid: polar(startAngle + sweep / 2, 1), out: 1 / (1 + spread), inner: spread / (1 + spread) }
@@ -35,7 +35,7 @@ export function fitSector(content: Size, options: CircularSectorOptions): Size {
  * and `'arc center'`.
  */
 export class CircularSector extends OutlineShape<CircularSectorOptions> {
-  readonly type = 'circular sector' as const
+  readonly kind = 'circular sector' as const
 
   protected override box(asked: Partial<Size>): Size {
     return seatBox(read(this.options).figure, asked)

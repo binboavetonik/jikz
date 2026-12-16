@@ -28,7 +28,7 @@ const BLADE_LIFT = 0.7
  * break contact, with the blade resting on a stop. Ports: `in` (west lead tip), `out` (east lead tip).
  */
 export class Switch extends TwoTerminalSymbol {
-  readonly type = 'switch' as const
+  readonly kind = 'switch' as const
   readonly variant: SwitchVariant
 
   constructor(
@@ -94,7 +94,7 @@ function contactDot(x: number, y: number): string {
 }
 
 /** Create a switch symbol (intrinsic 60×20 default). */
-export function createSwitch(options: SwitchOptions = {}): Switch {
+export function switchSymbol(options: SwitchOptions = {}): Switch {
   const { width, height } = intrinsicSize(
     options,
     SWITCH_DEFAULT_WIDTH,

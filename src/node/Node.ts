@@ -607,7 +607,7 @@ export class Node implements Anchorable {
   }
 
   toString(): string {
-    return `Node(${this.name || 'unnamed'}, ${this.shape.type}, ${this.center})`
+    return `Node(${this.name || 'unnamed'}, ${this.shape.kind}, ${this.center})`
   }
 }
 

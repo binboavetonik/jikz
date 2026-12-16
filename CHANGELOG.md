@@ -30,7 +30,7 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 | `nodeRow`, `nodeColumn`, `nodeGrid` | `chain()` and `matrix()` from `/layout` |
 | `nodeCircle(center, 90, names)` | `graph().circular()`, or `center.add(polar(angle, 90))` in a loop |
 | `circleNode(opts)`, `rectNode`, `ellipseNode`, `diamondNode` | `node({ ...opts, shape: basicShapes.circle })` |
-| `arrow(a, b)`, `biEdge`, `bentEdge`, `bendLeft`, `bendRight`, `toEdge`, `loopEdge` | `edge(a, b, { arrowEnd: 'stealth' })` with `arrowStart`, `bendAngle: 30` (left) or `-30`, `out` and `in`, `loop: 'above'` |
+| `arrow(a, b)`, `biEdge`, `bentEdge`, `bendLeft`, `bendRight`, `toEdge`, `loopEdge` | `edge(a, b, { arrowEnd: 'stealth' })` with `arrowStart`, `bend: 30` (or `'left'`) or `-30`, `out` and `in`, `loop: 'above'` |
 | `arrowDecoration(path)`, `stealthDecoration`, `tickDecoration`, `barDecoration`, `circleDecoration`, `squareDecoration`, `decoration` | `markPath(path, { mark: 'stealth', at: 1 })` from `/decorations` |
 | `doublePath(path, 8)` | `offsetPath(path, 4)` and `offsetPath(path, -4)`, or the style `doubleLine` |
 | `star(center, 40, 16, 5)`, a polygon | `star({ center, width: 80, pointRatio: 2.5, points: 5 })` from `/shapes` |
@@ -49,6 +49,38 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 | `TWO_TERMINAL_PORTS`, `VOLTAGE_SOURCE_PORTS`, `OPAMP_PORTS`, `GROUND_PORTS`, `CIRCUIT_PORTS` | `resistor().portNames`, and the types `TwoTerminalPort`, `OpAmpPort`, … |
 | `applyPreset`, `applyPresets`, `STYLE_PRESETS`, `getArrowTip`, `estimateLabelSize`, `placeText`, `LINE_HEIGHT`, `EPSILON`, `degToRad`, `clamp`, `lerp`, `warn`, `resolveShading`, `normalizeFading`, `parseAnchorSpec`, `DEFAULT_STYLE`, `DEFAULT_LABEL_DISTANCE`, … and their types | nothing: they were the library's own tools. `resolveStyle`, `pic.text()` and `measureText` do what drawings need of them |
 
+**Names that changed**, so that a word means the same thing everywhere:
+
+| 0.10 | 0.11 |
+|---|---|
+| `shape.type`, and `readonly type = 'house'` in a shape of your own | `kind`, as points, lines, paths and nodes have it. Gradients, fadings and animations keep their `type` |
+| `bendAngle` on an edge | `bend`: degrees, or `'left'` and `'right'`, as `to()` has it |
+| `a.horAt(b)`, `a.verAt(b)` | `a.withYOf(b)`, `a.withXOf(b)` |
+| `containsPoint` on a circle, an ellipse, an arc and a conic: `p` is on the line | `passesThrough(p)` |
+| `containsPointInside(p)`; a rectangle's `containsPoint(p)` | `contains(p)`: inside, or on the border |
+| a rectangle's `containsPointOnBoundary(p)`, a polygon's `containsOnBoundary(p)` | `passesThrough(p)` |
+| a rectangle's `containsPointStrict(p)` | `r.contains(p) && !r.passesThrough(p)` |
+| a polygon's `contains(p)` was false on some of its sides | true on every one |
+| a line's `containsPoint(p)`, `containsPointSegment(p)` | `passesThrough(p)`, anywhere along it, and `contains(p)`, between its ends |
+| a hyperbola's `containsPointInside(p)`, which was true between the branches | gone |
+| `circle.pointAt(30)`, `ellipse.pointAt(30)`, in degrees | `pointAtAngle(30)`; `pointAt(t)` is always a share of the way, 0 to 1 |
+| `rectangle.pointAt(0.5, 1)`, `line.at(0.5)` | `pointAtFraction(0.5, 1)`, `pointAt(0.5)` |
+| `scaleAround(p, 2)`, `plot.scaleXY(2, 3)`, `path.scale(2, 2, p)` | `scale(2, p)`, `scale(2, 3)`, `scale(2, 3, p)` |
+| a hyperbola's `scaleAxes(2, 3)` | `hyperbola(h.center, h.a * 2, h.b * 3, h.rotation)` |
+| an ellipse's `a` and `b` | `rx` and `ry` |
+| `getBounds(t0, t1)` of a conic, `plot.length` | `boundsBetween(t0, t1)`, `plot.points.length` |
+| `arcTo(60, 30, 0, false, true, p)`, `circularArcTo(50, false, true, p)`, on a path and a pen | `arcTo(p, { xRadius: 60, yRadius: 30 })`, `arcTo(p, { radius: 50 })`, with `rotation`, `largeArc` and `clockwise: false`. In a `frame: 'math'` picture a pen's `sweep` was turned over; `clockwise` is as seen |
+| `bendTo(p, 30)` | `to(p, { bend: 30 })` |
+| `arcFromRadius(a, b, r, true, false)` | `arcFromRadius(a, b, r, { largeArc: true, clockwise: false })` |
+| `smoothPath(p, 0.7)`, `joinPaths([a, b], true)` | `smoothPath(p, { tension: 0.7 })`, `joinPaths([a, b], { close: true })` |
+| `plotFromPoints(ps, true, marks)`, `plotFromCoords`, `new Plot` | `plotFromPoints(ps, { closed: true, marks })` |
+| `textAnchor: 'start'`, `'end'`, `dominantBaseline: 'hanging'`, `'auto'`, on `pic.text` and `renderText` | `anchor: 'west'`, `'east'`, `'north'`, `'base'`, and both at once: `'base west'` |
+| `renderer.renderText(t, p)` stood plain text on `p` by the start of its baseline, formulas by their middle | every text by its middle; `anchor: 'base west'` is the old place |
+| `pic.text(p, t, { at, textAnchor })` put the text's middle beside the point, and began there | `at` and `distance` say where, `anchor` what goes there |
+| `registeredStyleNames()`, `defineColor()` | `registeredStyles()`, `registerColor()`: what is called `register` holds for every picture, what is called `define` gives you a value |
+| the type `AngleOptions` of `/angles`, `createSwitch()` of `/circuits` | `AngleMarkOptions`, `switchSymbol()` |
+| `circle(diameter)`, `rect(w, h)`, `ellipse`, `line`, `path`, `text`, `foreignObject`, `marker`, `font`, `move` and `center` of an `SVGBuilder` | `el('circle', { cx, cy, r })`, `el('text', { x, y }, 'content')`: the elements and attributes of SVG |
+
 **Then what drawings do:**
 
 | 0.10 | 0.11 |
@@ -62,7 +94,7 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 | `arcFromBulge(a, b, bulge)` drew the larger arc for a `bulge` below 1 | the arc that turns by 4·atan(bulge); `null` for 0 |
 | `pic.resolve('A')` gave screen px in a `frame: 'math'` picture | coordinates in the frame; `pic.point('A')` gives screen px |
 | a `frame: 'math'` scope's `transform` and `clip`, a `clip` style, `text({ rotate })` and `pen.label({ at: 90 })` were in screen px and angles | in the frame: units, y up, counter-clockwise |
-| `in` was the direction of travel into the target: `out: 315, in: 45` | the side the path arrives on, seen from the target: `out: 315, in: 225`. Add 180° to every `in` — on edges, `pen.to` and `bezierControlPoints`. `bendAngle` and `loop: 'above'` are unchanged |
+| `in` was the direction of travel into the target: `out: 315, in: 45` | the side the path arrives on, seen from the target: `out: 315, in: 225`. Add 180° to every `in` — on edges, `pen.to` and `bezierControlPoints`. Bends and `loop: 'above'` are unchanged |
 | `frame: 'math'` alone was 1px per unit | `cm(1)` per unit; write `unit: 1` for the old size |
 | `scope({ transform, scale })` scaled strokes, arrow tips, text and nodes too | it moves coordinates only; `scope({ canvas })` is the old behaviour (`scale: 2` → `canvas: Transform.scaling(2)`) |
 | `picture({ transform, scale })` scaled strokes, text and nodes too | it moves coordinates only, like a scope's; `picture({ canvas })` is the old behaviour |
@@ -94,11 +126,11 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 | text that names no font was `sans-serif` | `Helvetica, Arial, Liberation Sans, sans-serif` |
 | a label on a diagonal kept its gap to the text's outline along the ray | its near corner is `distance` away, as TikZ's `above right` |
 | loops left at 300° and came back at 240° (for `above`), `looseness` 5 | 255° and 285°, `looseness` 8 and at least 5mm, as TikZ's; a loop runs the other way round, so its label is outside |
-| edges with `out`, `in` or `bendAngle` left from the border facing the other node | from the border in the direction they set off; name `fromAnchor`, `toAnchor` to choose another point |
+| edges with `out`, `in` or a bend left from the border facing the other node | from the border in the direction they set off; name `fromAnchor`, `toAnchor` to choose another point |
 | an `EdgeRouter` was given points on the borders | the nodes' centres; the edge cuts the path at the borders |
 | `edge.routePath` | `edge.path`, for every edge |
 | `pen.node(name, { pos, offset })` | `{ pos, anchor }`: `anchor: 'south'` stands it above the line |
-| `ellipse.anchor(30)`, `boundaryPoint(30)` took the ellipse's parameter | the direction from the centre; `pointAt(30)` takes the parameter |
+| `ellipse.anchor(30)`, `boundaryPoint(30)` took the ellipse's parameter | the direction from the centre; `pointAtAngle(30)` takes the parameter |
 | `path.bounds` covered a curve's control points | what the curve itself covers |
 | a shape without a size was as large as the text's box, so text stuck out of circles, ellipses, diamonds, … | it is as large as the text needs to fit inside: an ellipse √2 times the text's box each way, `circle` its diagonal. Give `width` and `height` for another size |
 | `width: 12` came out 20 wide unless `minWidth` was lowered | it is 12 wide: the least size of 20 is for a size that is not given |
@@ -175,6 +207,14 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 - **`main` and `require('@ozan.e/jikz')` are the CommonJS modules**, not
   the one-file build for `<script>` tags, which is
   `dist/jikz.umd.cjs` as before and what unpkg and jsDelivr serve.
+- **A word means one thing.** Shapes, lines, paths and plots answer to
+  the same `kind`, `contains`, `passesThrough`, `pointAt`, `scale` and
+  `rotate`, and a path's verbs take what a pen's do, `(x, y)` among it.
+  Switches that were `true` or `false` by their place in a call have
+  names.
+- **Text is placed by a TikZ `anchor`** and not by SVG attributes:
+  `pic.text(p, 'h', { anchor: 'west' })`. `'south'`, which SVG has no
+  word for, is new.
 - **An arc goes where its angles say**, as TikZ's `arc (start:end:r)`
   does: `0 → 90` and `90 → 0` are the same quarter in opposite
   directions, and an arc may run past 360°. The old model folded both

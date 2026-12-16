@@ -32,12 +32,27 @@ DOM-only, so it makes SSR and client renders disagree. See
 [Node, SSR & browser](../concepts/node-ssr-browser.md#text-measurement).
 `getTextMeasurementBackend()` reports the current setting.
 
-## Placing — `pic.text(point, text, { at, distance })`
+## Placing — `pic.text(point, text, { at, distance, anchor })`
 
 Bare text goes round a point by the compass or by an angle: TikZ's
 `\node[below right] at (p) {h}` is `pic.text(p, 'h', { at: 'south
 east' })`. `distance` is the gap to the text's box: to its side
 straight up or across, to its near corner diagonally.
+
+`anchor` is TikZ's: the part of the text that goes on the point.
+
+| `anchor` | the text |
+|---|---|
+| `'center'` (default) | is centred on the point |
+| `'west'`, `'east'` | runs right from it, or left up to it |
+| `'north'`, `'south'` | hangs below it, or stands above it |
+| `'south west'`, … | has that corner there |
+| `'base'`, `'base west'`, `'base east'` | has its baseline there, its last line's if it has several |
+
+Formulas and labels with formulas in them stand the same way. Given
+with `at`, `anchor` says what goes there and `at` with `distance` only
+where that is: `{ at: 'south', distance: 10, anchor: 'west' }` begins
+10px below the point.
 
 ## Math — `$...$` via KaTeX
 
@@ -82,7 +97,6 @@ What counts as a formula:
 | `from $5 to $10`, `cost $5` | text. Among text, a formula has no space just inside its `$`s and no digit right after the closing one |
 | `\$5 for $n$` | `\$` is a literal dollar sign: “$5 for” and a formula |
 
-`textAnchor` and `dominantBaseline` place a formula as they place text.
 Labels leave the room the renderer says a formula takes (its `measure`),
 or an estimate from its letters.
 

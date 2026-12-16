@@ -27,7 +27,7 @@ const BODY_FRACTION = 0.3
  * Ports: `in` (anode lead tip), `out` (cathode lead tip).
  */
 export class Diode extends TwoTerminalSymbol {
-  readonly type = 'diode' as const
+  readonly kind = 'diode' as const
   readonly variant: DiodeVariant
 
   constructor(

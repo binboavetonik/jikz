@@ -20,7 +20,7 @@ export const fitKite = turned(
  * and the middles of the sides, `'upper left side'`, ….
  */
 export class Kite extends OutlineShape<KiteOptions> {
-  readonly type = 'kite' as const
+  readonly kind = 'kite' as const
 
   protected draw(width: number, height: number): Drawing {
     const at = Math.min(1, Math.max(0, this.options.vertexPosition ?? 0.35))

@@ -13,15 +13,21 @@ path()
   .lineTo(p)            // straight segment
   .curveTo(c1, c2, p)   // cubic Bézier
   .quadraticTo(c, p)    // quadratic Bézier
-  .arcTo(rx, ry, rotation, largeArc, sweep, p)  // SVG endpoint arc
+  .arcTo(p, { radius })  // an arc, by where it ends
   .close()              // Z
 ```
+
+Where a verb takes one point it takes `(x, y)` too, as the pen's do.
+`arcTo` is SVG's arc: the shorter way round and clockwise on the page,
+unless `largeArc` or `clockwise: false`; `xRadius`, `yRadius` and
+`rotation` make it an ellipse's.
 
 It has TikZ's operations too, the same ones as the pen: `to` (with
 `out`/`in`/`bend`), `hvTo`, `vhTo`, `rectangle`, `circle`, `ellipse`,
 `arc({ start, end | delta, radius })`, `grid`, `parabola`, `sin` and
 `cos`. `transform(t)`, `translate`, `scale`, `rotate` and `reverse` give
-a changed copy, and `subpaths` the pieces drawn without lifting.
+a changed copy (`scale(factor, about)` or `scale(sx, sy, about)`, about
+the origin without a point), and `subpaths` the pieces drawn without lifting.
 
 Inspection: `segments`, `bounds` (tight: what the curve covers, not its
 control points), `toSVGPath()`, and by distance along it: `length`,
@@ -33,12 +39,12 @@ turns TikZ's `pos=t`, the curves' own parameter, into such a fraction.
 | function | purpose |
 |---|---|
 | `offsetPath(p, d)` | a parallel `d` to the right of the way it runs, `-d` to the left; arcs stay arcs, corners are mitred |
-| `smoothPath(guide, tension = 0.5)` | TikZ `plot[smooth, tension=…]` through the points of a path or a `plot()`; `smooth cycle` for a closed one |
+| `smoothPath(guide, { tension })` | TikZ `plot[smooth, tension=…]`, 0.5 unless given, through the points of a path or a `plot()`; `smooth cycle` for a closed one |
 | `subdividePath(p, n)` | `n` straight steps of equal length |
 | `subPath(p, t0, t1)` | the `t0..t1` portion by distance; curves stay curves |
 | `shortenPath(p, start, end)` | cut px off either end, along the path |
 | `roundCorners(p, inset)` | TikZ `rounded corners`, also where a line meets a curve |
-| `joinPaths([a, b, …], close?)` | one line through all of them, across any gaps |
+| `joinPaths([a, b, …], { close })` | one line through all of them, across any gaps, and back to the start with `close` |
 
 They work on every piece of a path drawn in several. Demoed in [`examples/path-operations.ts`](../../examples/path-operations.ts).
 
@@ -112,8 +118,8 @@ pic.draw(subPath(glyph, 0.2, 0.8), { style: { stroke: '#2563eb' } })
 ## The pen (`pic.pen()`)
 
 Verbs: `moveTo`, `lineTo`/`to` (with `out`/`in`/`bend`), `hvTo`,
-`vhTo`, `curveTo`, `smoothCurveTo`, `quadraticTo`, `through`, `bendTo`,
-`arcTo`/`circularArcTo` (SVG endpoint form), `close`; TikZ's
+`vhTo`, `curveTo`, `smoothCurveTo`, `quadraticTo`, `through`, `arcTo`
+(SVG's endpoint form), `close`; TikZ's
 operations `rectangle`, `circle`, `ellipse`, `arc({ start, end |
 delta, radius | xRadius, yRadius })`, `grid`, `parabola`, `sin`,
 `cos`; `label`, `node` (a real named node), `coordinate`, `push`.

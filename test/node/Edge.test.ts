@@ -149,7 +149,7 @@ describe('Edge', () => {
     })
 
     it('handles bezier routing', () => {
-      const e = edge(point(0, 0), point(100, 0), { routing: 'bezier', bendAngle: 30 })
+      const e = edge(point(0, 0), point(100, 0), { routing: 'bezier', bend: 30 })
 
       const mid = e.pointAt(0.5)
       expect(mid.x).toBeCloseTo(50, 0)
@@ -218,7 +218,7 @@ describe('Edge', () => {
 
   describe('control points', () => {
     it('bent edge has non-collinear control points', () => {
-      const e = edge(point(0, 0), point(100, 0), { bendAngle: 45 })
+      const e = edge(point(0, 0), point(100, 0), { bend: 45 })
       const [cp1, cp2] = e.controlPoints
 
       // Control points should be offset from the straight line
@@ -227,7 +227,7 @@ describe('Edge', () => {
     })
 
     it('straight bezier has collinear control points', () => {
-      const e = edge(point(0, 0), point(100, 0), { routing: 'bezier', bendAngle: 0 })
+      const e = edge(point(0, 0), point(100, 0), { routing: 'bezier', bend: 0 })
       const [cp1, cp2] = e.controlPoints
 
       expect(cp1.y).toBeCloseTo(0)
@@ -278,10 +278,10 @@ describe('Edge', () => {
     })
   })
 
-  describe('bendAngle', () => {
+  describe('bend', () => {
     it('curves to the left when positive', () => {
-      const e = edge(point(0, 0), point(100, 0), { bendAngle: 30 })
-      expect(e.bendAngle).toBe(30)
+      const e = edge(point(0, 0), point(100, 0), { bend: 30 })
+      expect(e.bend).toBe(30)
       expect(e.routing).toBe('bezier')
 
       // Left of an eastward path = visually above = negative y on screen
@@ -290,8 +290,8 @@ describe('Edge', () => {
     })
 
     it('curves to the right when negative', () => {
-      const e = edge(point(0, 0), point(100, 0), { bendAngle: -30 })
-      expect(e.bendAngle).toBe(-30)
+      const e = edge(point(0, 0), point(100, 0), { bend: -30 })
+      expect(e.bend).toBe(-30)
       expect(e.routing).toBe('bezier')
 
       // Right of an eastward path = visually below = positive y on screen

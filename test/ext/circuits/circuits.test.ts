@@ -97,7 +97,7 @@ describe('resistor symbol', () => {
   it('registry factory builds it by name', () => {
     const s = circuitShapes['resistor']({ center: point(0, 0) })
     expect(s).toBeInstanceOf(Resistor)
-    expect(s.type).toBe('resistor')
+    expect(s.kind).toBe('resistor')
   })
 
   it('moveTo/resize preserve the standard', () => {

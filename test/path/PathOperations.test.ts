@@ -74,7 +74,7 @@ describe('PathOperations', () => {
       })
 
       it('rounds a closed piece all the way: a square at tension 1 is a circle', () => {
-        const out = smoothPath(rectPath(-10, -10, 20, 20), 1)
+        const out = smoothPath(rectPath(-10, -10, 20, 20), { tension: 1 })
         expect(out.isClosed).toBe(true)
         for (let t = 0; t < 1; t += 0.05) expect(out.pointAt(t).length).toBeCloseTo(Math.SQRT2 * 10, 1)
       })
@@ -101,7 +101,7 @@ describe('PathOperations', () => {
         const a = polylinePath([point(0, 0), point(50, 0)])
         const b = polylinePath([point(50, 0), point(100, 0)])
         expect(joinPaths([a, b]).toSVGPath()).toBe('M 0 0 L 50 0 L 100 0')
-        expect(joinPaths([a, b.translate(0, 9)], true).toSVGPath()).toBe('M 0 0 L 50 0 L 50 9 L 100 9 Z')
+        expect(joinPaths([a, b.translate(0, 9)], { close: true }).toSVGPath()).toBe('M 0 0 L 50 0 L 50 9 L 100 9 Z')
       })
 
       it('keeps arcs and closed pieces', () => {

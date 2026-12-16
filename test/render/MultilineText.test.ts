@@ -7,6 +7,7 @@
 import { describe, it, expect } from 'vitest'
 import { picture } from '../../src/picture/Picture'
 import { point } from '../../src/core/Point'
+import type { StandardAnchor } from '../../src/core/Anchor'
 import { basicShapes } from '../../src/geometry/shapes/basic'
 import { LINE_HEIGHT } from '../../src/text/measureText'
 import { SVGRenderer } from '../../src/render/SVGRenderer'
@@ -37,14 +38,18 @@ describe('multi-line text', () => {
     expect(svg).toMatch(/<text[^>]*>one<\/text>/)
   })
 
-  it('bare text hangs subsequent lines below the first when not centred', () => {
-    const r = new SVGRenderer()
-    r.renderText('a\nb', point(10, 20), { fontSize: 10 })
-    const svg = r.toSVG({ width: 100, height: 100 })
-    expect(svg).toMatch(/<text[^>]*\by="20"/)
-    const spans = tspans(svg)
-    expect(spans).toHaveLength(2)
-    expect(spans[1]![1]).toContain(`dy="${10 * LINE_HEIGHT}"`)
+  it('bare text stands on its point by its anchor', () => {
+    const svg = (anchor: StandardAnchor) => {
+      const r = new SVGRenderer()
+      r.renderText('a\nb', point(10, 20), { fontSize: 10, anchor })
+      return r.toSVG({ width: 100, height: 100 })
+    }
+    const y = (anchor: StandardAnchor) => Number(/<text[^>]*\by="([\d.]+)"/.exec(svg(anchor))![1])
+    const line = 10 * LINE_HEIGHT
+    expect(tspans(svg('base')).map((m) => /dy="([\d.]+)"/.exec(m[1]!)?.[1])).toEqual([undefined, String(line)])
+    expect(svg('north')).toContain('dominant-baseline="hanging"')
+    // The first line's height: the last one's is on the point, or a little above it.
+    expect([y('north'), y('center'), y('base'), y('south')]).toEqual([20, 20 - line / 2, 20 - line, 20 - line - 2])
   })
 
   it('edge labels wrap too', () => {

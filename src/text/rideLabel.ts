@@ -26,13 +26,12 @@ export interface RiddenLabel {
   rotate?: number
 }
 
-/** Circles and ellipses have a `pointAt` too, but theirs takes an angle. */
 function assertRideable(obj: unknown): asserts obj is Rideable {
-  const { pointAt, length, kind, type } = obj as Partial<Rideable> & { kind?: string; type?: string }
+  const { pointAt, length, kind } = obj as Partial<Rideable> & { kind?: string }
   if (typeof pointAt === 'function' && typeof length === 'number') return
   throw new JikzError('invalid-argument',
     `A label's 'pos' needs something to ride — a line, an arc, a path or an edge — ` +
-      `and this is a ${type ?? kind ?? 'shape without one'}. Place it with { at: <direction> } instead.`
+      `and this is a ${kind ?? 'shape without one'}. Place it with { at: <direction> } instead.`
   )
 }
 

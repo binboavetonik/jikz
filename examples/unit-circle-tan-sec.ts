@@ -46,7 +46,7 @@ export default function render(container: HTMLElement) {
   // θ arc + labels
   pic.draw(arc(O, 34, 0, -THETA), { style: { stroke: '#64748b' } })
   pic.text(O.add(P(THETA / 2, 50)), '$\\theta$', { style: { fontSize: 12 } })
-  pic.text(point(O.x + R + 8, O.y - tanLen / 2), '$\\tan\\theta$', { textAnchor: 'start', style: { fontSize: 12, fill: '#dc2626' } })
+  pic.text(point(O.x + R + 8, O.y - tanLen / 2), '$\\tan\\theta$', { anchor: 'west', style: { fontSize: 12, fill: '#dc2626' } })
   // sec labels the hypotenuse itself, so it rides further down the ray
   // than tan's label on the vertical — otherwise the two collide where
   // the secant meets the tangent.

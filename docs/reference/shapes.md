@@ -120,7 +120,7 @@ A shape with straight sides needs its corners:
 import { AnchoredPolygon, defineShape, point } from '@ozan.e/jikz'
 
 class House extends AnchoredPolygon {
-  readonly type = 'house'
+  readonly kind = 'house'
   get vertices() {
     const { x, y } = this.center
     const hw = this.width / 2, hh = this.height / 2
@@ -147,12 +147,12 @@ the drawing:
 import { OutlineShape, path, point } from '@ozan.e/jikz'
 
 class Drop extends OutlineShape {
-  readonly type = 'drop'
+  readonly kind = 'drop'
   protected draw(w: number, h: number) {
     const r = w / 2
     return {
       outline: path().moveTo(point(0, -h / 2)).lineTo(point(r, h / 2 - r))
-        .arcTo(r, r, 0, false, true, point(-r, h / 2 - r)).close(),
+        .arcTo(point(-r, h / 2 - r), { radius: r }).close(),
       text: point(0, h / 2 - r),
       anchors: { tip: point(0, -h / 2) },
     }

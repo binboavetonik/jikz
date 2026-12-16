@@ -18,7 +18,7 @@ interface HouseShapeOptions extends ShapeOptions {
 }
 
 class House extends AnchoredPolygon<HouseShapeOptions> {
-  readonly type = 'house'
+  readonly kind = 'house'
 
   get roofRatio(): number {
     return this.options.roofRatio ?? 0.5
@@ -110,7 +110,7 @@ describe('AnchoredPolygon (DIY custom shape)', () => {
 
   it('a subclass may keep its own fields and copies', () => {
     class Slab extends AnchoredPolygon {
-      readonly type = 'slab'
+      readonly kind = 'slab'
       override readonly center: Point
       override readonly width: number
       override readonly height = 10

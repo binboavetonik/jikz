@@ -101,7 +101,7 @@ pic.draw(e, { style: parseStyleString('hot wire, dashed') })  // string
 
 A recipe may reference other registered names, so styles compose the
 way TikZ's do; re-registering a name replaces it. `hasStyle(name)` and
-`registeredStyleNames()` introspect the table. An unknown name throws
+`registeredStyles()` introspect the table. An unknown name throws
 a `JikzError` (`code: 'unknown-name'`) whose message lists the names
 that exist — a typo never renders as a silently-default line.
 
@@ -237,7 +237,17 @@ Layers compile to ordered `<g>` groups. See
 
 ## SVGBuilder
 
-The bottom of the stack: a DOM-free SVG element tree.
+The bottom of the stack: a DOM-free SVG element tree. `el` adds an
+element, with text in it if given, and returns a builder for it:
+
+```ts
+const svg = new SVGBuilder()
+const marks = svg.group().attr({ fill: 'none', stroke: '#334155' })
+marks.el('circle', { cx: 20, cy: 20, r: 12 })
+marks.el('text', { x: 20, y: 24, 'text-anchor': 'middle' }, 'a')
+svg.toSVG({ width: 40, height: 40 })
+```
+
 `builder.toSVG(viewBox)` → markup (Node/SSR); `builder.mount(el, viewBox)`
 → live DOM, with the same elements and attributes. `toSVG()`/`mount()` on
 pictures are thin wrappers over this. An attribute you have set on the

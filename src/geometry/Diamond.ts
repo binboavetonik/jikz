@@ -5,7 +5,7 @@ import { Polygon } from './Polygon'
 
 /** An axis-aligned diamond: a {@link Polygon} with a corner in the middle of each side of its box. */
 export class Diamond extends Polygon {
-  override readonly type: string = 'diamond'
+  override readonly kind: string = 'diamond'
 
   constructor(center: PointLike, width: number, height: number) {
     const halfW = width / 2

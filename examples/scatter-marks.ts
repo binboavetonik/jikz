@@ -11,7 +11,7 @@ export default function render(container: HTMLElement) {
     return point(x, y)
   })
   pic.draw(
-    plotFromPoints(data, false, { name: 'circleFilled', size: 7 }),
+    plotFromPoints(data, { marks: { name: 'circleFilled', size: 7 } }),
     { style: { stroke: '#2563eb' } }
   )
 

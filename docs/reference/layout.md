@@ -16,7 +16,7 @@ const org = tree({ name: 'org', at: point(40, 30) })
 
 picture()
   .add(org, { nodes: { style: green }, edges: { style: grey } })
-  .edge('org-1', 'org-2', { bendAngle: 40 })
+  .edge('org-1', 'org-2', { bend: 40 })
 ```
 
 | Option | |
@@ -203,7 +203,7 @@ it is short, straight and clear of crossings.
 Edges that would cover each other are drawn apart: those between the
 same two nodes, in either direction, bend to different sides, and a
 second loop on one node goes round the first. An edge that says itself
-how it goes (`bendAngle`, `out`, `in`, `route`, …) is left alone.
+how it goes (`bend`, `out`, `in`, `route`, …) is left alone.
 
 The steps:
 

@@ -3,7 +3,7 @@ import type { PointLike } from '../core/types'
 import { EPSILON } from '../utils/math'
 import { mm } from '../core/units'
 import type { AnchorSpec, Anchorable } from '../core/Anchor'
-import { bezierControlPoints } from '../path/bezier'
+import { bendDegrees, bezierControlPoints } from '../path/bezier'
 import { labelList, type Label, type LabelSpec, type TextStyle } from '../text/Label'
 import { rideLabel, type RiddenLabel } from '../text/rideLabel'
 import type { MathRenderer } from '../render/MathRenderer'
@@ -164,29 +164,28 @@ export interface EdgeOptions {
   bendPoints?: PointLike[]
 
   /**
-   * Bend angle for curved paths in degrees.
-   * Positive bends to the **left** of the travel direction (TikZ
-   * `bend left`); negative bends right. Shortcut that sets symmetric
-   * out/in angles.
+   * Curve to one side — TikZ `bend left=<angle>`: degrees, positive to
+   * the **left** of travel and negative to the right, or `'left'` or
+   * `'right'` for TikZ's 30. Short for symmetric out/in angles.
    *
    * With this, `out` or `in` an `'auto'` end sits on the border in the
    * direction the curve leaves or arrives, as in TikZ.
    */
-  bendAngle?: number
+  bend?: number | 'left' | 'right'
 
   /**
    * TikZ-style out angle: angle (degrees) at which the path leaves the
    * start point, in the library's screen convention: 0 = east,
    * 90 = south (down), 180 = west, 270 = north (up); clockwise positive.
-   * Overrides bendAngle if specified.
+   * Overrides `bend`.
    */
   out?: number
 
   /**
    * TikZ-style in angle: the side (degrees) the path arrives on, seen
    * from the end point — `in: 180` comes in from the west, `in: 270`
-   * from above. Same screen convention as `out`. Overrides bendAngle if
-   * specified.
+   * from above. Same screen convention as `out`. Overrides
+   * `bend`.
    */
   in?: number
 
@@ -338,7 +337,8 @@ export class Edge {
   /** Every tip at the end, outermost first (empty = none). */
   readonly endTips: readonly ArrowTipSpec[]
   readonly routing: EdgeRouting
-  readonly bendAngle: number
+  /** Degrees, positive to the left of travel. */
+  readonly bend: number
   readonly outAngle?: number
   readonly inAngle?: number
   readonly looseness: number
@@ -367,15 +367,15 @@ export class Edge {
     const looped = selfEdge || loop !== undefined
     this.outAngle = options.out ?? (loop && LOOP_ANGLES[loop].out)
     this.inAngle = options.in ?? (loop && LOOP_ANGLES[loop].in)
-    this.bendAngle = options.bendAngle ?? 0
+    this.bend = bendDegrees(options.bend)
     this.looseness =
       options.looseness ?? (!looped ? 1 : 'anchor' in from ? LOOP_LOOSENESS : POINT_LOOP_LOOSENESS)
     this.outLooseness = options.outLooseness
     this.inLooseness = options.inLooseness
     this.minDistance = options.minDistance ?? (looped ? mm(5) : 0)
-    // out/in/bendAngle imply a curve — otherwise they would be silently
+    // out/in/bend imply a curve — otherwise they would be silently
     // ignored and the edge drawn straight.
-    const curved = this.outAngle !== undefined || this.inAngle !== undefined || this.bendAngle !== 0
+    const curved = this.outAngle !== undefined || this.inAngle !== undefined || this.bend !== 0
     this.routing = curved ? 'bezier' : (options.routing ?? 'straight')
     this.bendPoints = (options.bendPoints ?? []).map((p) => point(p.x, p.y))
     this.shortenStart = options.shortenStart ?? 0
@@ -404,9 +404,9 @@ export class Edge {
       if (!a) drawn = leaving(drawn, from as Anchorable)
       if (!b) drawn = leaving(drawn.reverse(), to as Anchorable).reverse()
     } else {
-      const aimOut = this.outAngle ?? start.angleTo(this.bendPoints[0] ?? end) - this.bendAngle
+      const aimOut = this.outAngle ?? start.angleTo(this.bendPoints[0] ?? end) - this.bend
       const aimIn =
-        this.inAngle ?? end.angleTo(this.bendPoints[this.bendPoints.length - 1] ?? start) + this.bendAngle
+        this.inAngle ?? end.angleTo(this.bendPoints[this.bendPoints.length - 1] ?? start) + this.bend
       start = a ?? (from as Anchorable).anchor(aimOut)
       end = b ?? (to as Anchorable).anchor(aimIn)
       if (this.routing === 'bezier') {
@@ -497,7 +497,7 @@ export class Edge {
     return bezierControlPoints(from, to, {
       out: this.outAngle,
       in: this.inAngle,
-      bend: this.bendAngle,
+      bend: this.bend,
       looseness: this.looseness,
       outLooseness: this.outLooseness,
       inLooseness: this.inLooseness,

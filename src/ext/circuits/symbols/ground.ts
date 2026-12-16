@@ -23,7 +23,7 @@ const LINE_SPACING = 5 / 18
  * Port: `in` (also `north`, via the box).
  */
 export class Ground extends PortedShape {
-  readonly type = 'ground' as const
+  readonly kind = 'ground' as const
 
   protected portTable(): Record<string, Point> {
     return {

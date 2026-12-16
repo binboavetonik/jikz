@@ -16,7 +16,7 @@ import { allShapes } from 'jikz/shapes'
 // ('G' -- 'H' ends at the wall).
 
 class House extends AnchoredPolygon {
-  readonly type = 'house'
+  readonly kind = 'house'
 
   get vertices(): Point[] {
     const { x, y } = this.center
@@ -54,7 +54,7 @@ export default function render(container: HTMLElement) {
 
   // edges resolve custom-shape boundaries AND the custom 'apex' anchor
   pic.edge('G', 'H', { arrowEnd: 'stealth', style: { stroke: '#64748b', strokeWidth: 1.4 } })
-  pic.edge('G.north', 'H.apex', { arrowEnd: 'stealth', bendAngle: -20, style: { stroke: '#dc2626', dash: 'dashed', strokeWidth: 1.4 } })
+  pic.edge('G.north', 'H.apex', { arrowEnd: 'stealth', bend: -20, style: { stroke: '#dc2626', dash: 'dashed', strokeWidth: 1.4 } })
   pic.text(point(210, 55), "'H.apex' — the custom anchor", { style: { fontSize: 10, fill: '#dc2626' } })
 
   pic.mount(container, { fit: true, padding: 14 })

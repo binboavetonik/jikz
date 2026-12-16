@@ -20,7 +20,7 @@ export const fitDoubleArrow = turned((content: Size, options: DoubleArrowOptions
  * is on the right, `'tip 2'` on the left.
  */
 export class DoubleArrow extends OutlineShape<DoubleArrowOptions> {
-  readonly type = 'double arrow' as const
+  readonly kind = 'double arrow' as const
 
   protected draw(width: number, height: number): Drawing {
     const x = width / 2

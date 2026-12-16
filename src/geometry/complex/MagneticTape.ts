@@ -34,7 +34,7 @@ export function fitMagneticTape(content: Size, options: MagneticTapeOptions): Si
  * `'tail south east'`.
  */
 export class MagneticTape extends OutlineShape<MagneticTapeOptions> {
-  readonly type = 'magnetic tape' as const
+  readonly kind = 'magnetic tape' as const
 
   protected override box(asked: Partial<Size>): Size {
     return reelBox(asked, extendOf(this.options))
@@ -49,7 +49,7 @@ export class MagneticTape extends OutlineShape<MagneticTapeOptions> {
     return {
       outline: path()
         .moveTo(reel.add(0, r))
-        .arcTo(r, r, 0, true, true, reel.add(joint))
+        .arcTo(reel.add(joint), { radius: r, largeArc: true })
         .lineTo(point(end, r - thick))
         .lineTo(point(end, r))
         .close(),

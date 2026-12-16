@@ -1,8 +1,8 @@
 /**
  * Regression tests for edge-routing bugs found in the 2026-09 audit:
  *
- *  1. bendAngle alone must promote the edge to bezier routing —
- *     previously only out/in did, so `edge(a, b, { bendAngle: 35 })`
+ *  1. bend alone must promote the edge to bezier routing —
+ *     previously only out/in did, so `edge(a, b, { bend: 35 })`
  *     rendered as a straight line (visible in the edge-routing demo:
  *     the "bend left" edge was straight).
  *
@@ -16,8 +16,8 @@ import { Edge } from '../../src/node/Edge'
 import { point } from '../../src/core/Point'
 
 describe('edge routing regressions', () => {
-  it('bendAngle promotes to bezier routing and bends left of travel', () => {
-    const e = new Edge(point(0, 100), point(100, 100), { bendAngle: 45 })
+  it('bend promotes to bezier routing and bends left of travel', () => {
+    const e = new Edge(point(0, 100), point(100, 100), { bend: 45 })
     expect(e.routing).toBe('bezier')
     const d = e.toSVGPath()
     expect(d).toContain('C') // a curve, not "L"
@@ -28,8 +28,8 @@ describe('edge routing regressions', () => {
     expect(cp2.y).toBeLessThan(100)
   })
 
-  it('negative bendAngle bends right of travel', () => {
-    const e = new Edge(point(0, 100), point(100, 100), { bendAngle: -45 })
+  it('negative bend bends right of travel', () => {
+    const e = new Edge(point(0, 100), point(100, 100), { bend: -45 })
     const [cp1, cp2] = e.controlPoints
     expect(cp1.y).toBeGreaterThan(100)
     expect(cp2.y).toBeGreaterThan(100)

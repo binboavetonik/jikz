@@ -17,12 +17,12 @@ origin                 // point(0, 0)
 | `a.toward(b, t)` | `(a)!t!(b)` |
 | `a.towardByDistance(b, d)` | `(a)!d!(b)` |
 | `a.midpoint(b)` | `(a)!0.5!(b)` |
-| `a.horAt(b)` / `a.verAt(b)` | `(a \|- b)` / `(a -\| b)` |
+| `a.withYOf(b)` / `a.withXOf(b)` | `(a \|- b)` / `(a -\| b)`: `a`, with the y or the x of `b` |
 | `a.add(p)` | `(a)+(p)` |
 | `a.distanceTo(b)` | veclen |
 | `a.angleTo(b)` | direction a→b, screen-convention degrees |
 
-`PointLike` = `Point | { x, y } | [x, y]` — accepted everywhere a
+`PointLike` is anything with an `x` and a `y` — accepted everywhere a
 point is.
 
 ## Transform
@@ -48,10 +48,10 @@ xcolor's expressions, evaluated to hex:
 color('blue!30')            // 30% blue over white
 color('steelblue!50!black')
 mix('#2563eb', 'white', 0.3)
-defineColor('brand', '#2563eb'); color('brand!20')
+registerColor('brand', '#2563eb'); color('brand!20')
 ```
 
-A colour is `#hex`, `rgb()`, `hsl()`, a `defineColor()` name, one of
+A colour is `#hex`, `rgb()`, `hsl()`, a `registerColor()` name, one of
 xcolor's 19 names, or a CSS name, looked up in that order. Nine names
 are in both lists with different values — `green`, `lime`, `orange`,
 `purple`, `violet`, `brown`, `pink`, `darkgray`, `lightgray` — and

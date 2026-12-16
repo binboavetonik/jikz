@@ -19,7 +19,7 @@ import {
 } from '@ozan.e/jikz'
 
 export class Valve extends PortedShape {
-  readonly type = 'valve'
+  readonly kind = 'valve'
 
   protected portTable() {
     const { center: c, width: w } = this
@@ -104,7 +104,6 @@ export class Terminal implements Paintable {
     renderer.render(circle(this.at, 8), { style })
     renderer.render(circle(this.at, 3), { style: { ...style, fill: style.stroke } })
     renderer.renderText(this.label, this.at.add(point(0, 18)), {
-      textAnchor: 'middle',
       style: { fill: style.stroke },
     })
   }

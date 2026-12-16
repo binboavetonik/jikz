@@ -23,7 +23,7 @@ export const fitDart = turned((content: Size, options: DartOptions): Size => {
  * `'tail center'`, `'left side'` and `'right side'`.
  */
 export class Dart extends OutlineShape<DartOptions> {
-  readonly type = 'dart' as const
+  readonly kind = 'dart' as const
 
   protected draw(width: number, height: number): Drawing {
     const body = solid(this.options)

@@ -6,6 +6,7 @@ import { EPSILON, degToRad } from '../utils/math'
 import { Line } from './Line'
 import { Rectangle } from './Rectangle'
 import type { Shape } from './Shape'
+import { scaling } from './scaling'
 
 /**
  * A polygon defined by an ordered list of vertices.
@@ -15,7 +16,7 @@ export class Polygon implements Shape {
   // Typed as `string` (not the literal `'polygon'`) so subclasses like
   // Triangle can override with a narrower tag without breaking invariance
   // on methods that return the subclass type (e.g., reverse()).
-  readonly type: string = 'polygon'
+  readonly kind: string = 'polygon'
   readonly vertices: readonly Point[]
 
   constructor(vertices: PointLike[]) {
@@ -178,15 +179,15 @@ export class Polygon implements Shape {
       }
     }
 
-    return inside
+    return inside || this.passesThrough(p, epsilon)
   }
 
   /**
    * Check if a point is on the polygon boundary
    */
-  containsOnBoundary(p: PointLike, epsilon = EPSILON): boolean {
+  passesThrough(p: PointLike, epsilon = EPSILON): boolean {
     for (const edge of this.edges) {
-      if (edge.containsPointSegment(p, epsilon)) {
+      if (edge.contains(p, epsilon)) {
         return true
       }
     }
@@ -237,21 +238,19 @@ export class Polygon implements Shape {
     return new Polygon(this.vertices.map((v) => v.add(dx, dy)))
   }
 
-  /**
-   * Scale around a point (default: centroid)
-   */
-  scale(factor: number, center?: PointLike): Polygon {
-    const c = center ? point(center.x, center.y) : this.centroid
-    return new Polygon(
-      this.vertices.map((v) => c.add(v.sub(c).scale(factor)))
-    )
+  /** Scale about a point, its centroid if none is given. */
+  scale(factor: number, about?: PointLike): Polygon
+  scale(sx: number, sy: number, about?: PointLike): Polygon
+  scale(a: number, b?: number | PointLike, c?: PointLike): Polygon {
+    const t = scaling(a, b, c, this.centroid)
+    return new Polygon(this.vertices.map((v) => t.apply(v)))
   }
 
   /**
    * Rotate around a point (default: centroid)
    */
-  rotate(angle: number, center?: PointLike): Polygon {
-    const c = center ? point(center.x, center.y) : this.centroid
+  rotate(angle: number, about?: PointLike): Polygon {
+    const c = about ? point(about.x, about.y) : this.centroid
     return new Polygon(
       this.vertices.map((v) => v.rotateAround(c, angle))
     )

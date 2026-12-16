@@ -21,7 +21,7 @@ const BUMPS = 4
  * and IEC alike. Ports: `in` (west lead tip), `out` (east lead tip).
  */
 export class Inductor extends TwoTerminalSymbol {
-  readonly type = 'inductor' as const
+  readonly kind = 'inductor' as const
 
   toSVGPath(): string {
     const cx = this.center.x

@@ -437,7 +437,7 @@ describe('gates through the picture', () => {
 
   it('createShape builds gates by name', () => {
     const g = gateShapes.and({ center: point(0, 0) }) as LogicGate
-    expect(g.type).toBe('and')
+    expect(g.kind).toBe('and')
     expectPt(g.out, 35, 0)
   })
 })

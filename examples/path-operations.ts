@@ -19,7 +19,7 @@ export default function render(container: HTMLElement) {
   // polyline → spline, with the middle 30–70% highlighted
   const raw = path().moveTo(point(260, 50)).lineTo(point(300, 90)).lineTo(point(340, 30)).lineTo(point(385, 95)).lineTo(point(415, 55))
   pic.draw(raw, { style: { stroke: '#94a3b8', dash: 'dotted' } })
-  const smooth = smoothPath(raw, 0.5)
+  const smooth = smoothPath(raw)
   pic.draw(smooth, { style: { stroke: '#7c3aed', strokeWidth: 2 } })
   pic.draw(subPath(smooth, 0.3, 0.7), { style: { stroke: '#f59e0b', strokeWidth: 3.5 } })
   pic.text(point(300, 130), 'smoothPath + subPath', { style: { fontSize: 10 } })

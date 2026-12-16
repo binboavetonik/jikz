@@ -48,7 +48,7 @@ export interface RGB {
 
 /**
  * Parse a colour to RGB: `#rgb`, `#rrggbb`, `rgb()`, `hsl()`, a name
- * registered with {@link defineColor}, an xcolor base name, or a CSS
+ * registered with {@link registerColor}, an xcolor base name, or a CSS
  * one — looked up in that order. An `RGB` has no transparency, so a
  * colour that does throws; use `strokeOpacity` or `fillOpacity`.
  */
@@ -91,7 +91,7 @@ export function parseColor(spec: string): RGB {
   }
   throw new JikzError(
     'invalid-argument',
-    `color: cannot parse "${spec}" (expected #hex, rgb(), hsl(), an xcolor or CSS name, or a defineColor() name).`
+    `color: cannot parse "${spec}" (expected #hex, rgb(), hsl(), an xcolor or CSS name, or a registerColor() name).`
   )
 }
 
@@ -133,7 +133,7 @@ const defined: Record<string, string> = {}
  * itself be an expression. Names are case-insensitive and resolve
  * before the xcolor base names.
  */
-export function defineColor(name: string, spec: string): string {
+export function registerColor(name: string, spec: string): string {
   const hex = color(spec)
   defined[name.toLowerCase()] = hex
   return hex

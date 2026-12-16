@@ -63,7 +63,7 @@ describe('custom port names: interception pattern under strict parsing', () => {
    * keep working.
    */
   class TwoPortShape implements Shape {
-    readonly type = 'two-port'
+    readonly kind = 'two-port'
     private box: Rectangle
 
     constructor(

@@ -65,8 +65,8 @@ describe('petriShapes', () => {
     const pic = picture({ shapes: petriShapes })
     pic.node('p', { at: ORIGIN, shape: 'place' })
     pic.node('t', { at: point(100, 0), shape: 'transition' })
-    expect(pic.getNode('p')!.shape.type).toBe('circle')
-    expect(pic.getNode('t')!.shape.type).toBe('rectangle')
+    expect(pic.getNode('p')!.shape.kind).toBe('circle')
+    expect(pic.getNode('t')!.shape.kind).toBe('rectangle')
   })
 
   it('come to no less than the library minimums, unless asked to', () => {
@@ -256,7 +256,7 @@ describe('tokens', () => {
     for (const t of tokens(ORIGIN, 1, { size: 12, labels: ['2'] })) {
       pic.fill(circle(t.center, t.radius), { style: { fill: t.color } })
       if (t.text) {
-        pic.text(t.center, t.text, { textAnchor: 'middle', dominantBaseline: 'middle', style: { fontSize: t.fontSize, fill: t.textColor } })
+        pic.text(t.center, t.text, { style: { fontSize: t.fontSize, fill: t.textColor } })
       }
     }
     const svg = pic.toSVG({ width: 60, height: 60 })

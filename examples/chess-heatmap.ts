@@ -30,12 +30,12 @@ export default function render(container: HTMLElement) {
         },
       })
     })
-    pic.text(point(M - 10, M + r * SQ + SQ / 2), String(8 - r), { textAnchor: 'end', style: { fontSize: 9, fill: '#64748b' } })
+    pic.text(point(M - 10, M + r * SQ + SQ / 2), String(8 - r), { anchor: 'east', style: { fontSize: 9, fill: '#64748b' } })
   })
   'abcdefgh'.split('').forEach((f, i) => {
     pic.text(point(M + i * SQ + SQ / 2, M + 8 * SQ + 13), f, { style: { fontSize: 9, fill: '#64748b' } })
   })
 
-  pic.text(point(M, M - 12), 'puzzle misses by square', { textAnchor: 'start', style: { fontSize: 10 } })
+  pic.text(point(M, M - 12), 'puzzle misses by square', { anchor: 'west', style: { fontSize: 10 } })
   pic.mount(container, { fit: true, padding: 10 })
 }

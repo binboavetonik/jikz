@@ -52,7 +52,7 @@ export const fitStar = fitCircle<StarOptions>(undefined, (o) => starReach(read(o
  * and `'inner point 1'`, …, the notch that follows each.
  */
 export class Star extends OutlineShape<StarOptions> {
-  readonly type = 'star' as const
+  readonly kind = 'star' as const
 
   protected override box(asked: Partial<Size>): Size {
     return squareBox(asked)

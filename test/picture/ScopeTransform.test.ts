@@ -121,7 +121,7 @@ describe('scope transform', () => {
       for (let i = 0; i <= 12; i++) {
         const p = back.apply(outline.pointAt(i / 12))
         const local = p.sub(point(3, 4)).rotate(shape instanceof Ellipse ? -shape.rotation : 0)
-        const [rx, ry] = shape instanceof Ellipse ? [shape.a, shape.b] : [10, 10]
+        const [rx, ry] = shape instanceof Ellipse ? [shape.rx, shape.ry] : [10, 10]
         expect((local.x / rx) ** 2 + (local.y / ry) ** 2).toBeCloseTo(1, 5)
       }
     }
@@ -144,9 +144,9 @@ describe('scope transform', () => {
     const turned = inside({ transform: Transform.rotation(90) }, (s) => s.edge(point(0, 0), point(100, 0), { out: 0, in: 90 }))
     expect(edgeAt(turned.items, 0).outAngle).toBeCloseTo(90)
     expect(edgeAt(turned.items, 0).inAngle).toBeCloseTo(180)
-    const bent = (t: Transform) => edgeAt(inside({ transform: t }, (s) => s.edge(point(0, 0), point(100, 0), { bendAngle: 30 })).items, 0)
-    expect(bent(Transform.scaling(2)).bendAngle).toBe(30)
-    expect(bent(MIRROR).bendAngle).toBe(-30)
+    const bent = (t: Transform) => edgeAt(inside({ transform: t }, (s) => s.edge(point(0, 0), point(100, 0), { bend: 30 })).items, 0)
+    expect(bent(Transform.scaling(2)).bend).toBe(30)
+    expect(bent(MIRROR).bend).toBe(-30)
   })
 
   it('edges: the corner of -| is square to the scope, and bend points move', () => {
@@ -269,8 +269,8 @@ describe('math frame outlines', () => {
   })
 
   it('bends to the left of travel on screen, for edges and the pen', () => {
-    const pic = newPic({ frame: 'math', unit: 10 }).edge(point(0, 0), point(10, 0), { bendAngle: 30 })
-    pic.pen().moveTo(0, 0).to(point(10, 0), { bend: 'left' }).moveTo(0, 0).bendTo(point(10, 0), 30)
+    const pic = newPic({ frame: 'math', unit: 10 }).edge(point(0, 0), point(10, 0), { bend: 30 })
+    pic.pen().moveTo(0, 0).to(point(10, 0), { bend: 'left' }).moveTo(0, 0).to(point(10, 0), { bend: 30 })
     const [c1] = edgeAt(pic.items, 0).controlPoints
     const segs = (pic.items[1] as { pen: { items(): PictureItem[] } }).pen.items()[0] as { obj: Path }
     const curves = segs.obj.segments.filter((s) => s.type === 'C')

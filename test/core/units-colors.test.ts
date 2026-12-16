@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { cm, mm, inch, pt, bp, em, ex, length } from '../../src/core/units'
-import { color, mix, parseColor, defineColor, xcolor } from '../../src/core/color'
+import { color, mix, parseColor, registerColor, xcolor } from '../../src/core/color'
 import { cssColor } from '../../src/core/cssColors'
 
 describe('lengths', () => {
@@ -65,8 +65,8 @@ describe('colours', () => {
       expect(() => color(c), c).toThrow(/cannot parse/)
     }
   })
-  it('defineColor names a colour for later expressions', () => {
-    defineColor('brand', 'blue!60!black')
+  it('registerColor names a colour for later expressions', () => {
+    registerColor('brand', 'blue!60!black')
     expect(color('brand!50')).toBe(mix('brand', 'white', 0.5))
     expect(() => color('nope!50')).toThrow(/cannot parse "nope"/)
     expect(() => color('blue!x')).toThrow(/percentage/)

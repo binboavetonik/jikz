@@ -31,7 +31,7 @@ picture({ frame: 'math' }) takes TikZ's own numbers: y up, counter-clockwise ang
 
 ![Points & TikZ operators](img/points-tikz.svg)
 
-`toward` is TikZ's (A)!t!(B) interpolation; `horAt`/`verAt` are the |- and -| orthogonal-completion operators.
+`toward` is TikZ's (A)!t!(B) interpolation; `withYOf`/`withXOf` are the |- and -| operators: this point, with the y or the x of another.
 
 **Source:** [`examples/points-tikz.ts`](../../examples/points-tikz.ts)
 
@@ -135,7 +135,7 @@ Construct the circumcenter instead of calling it: midpoints, side normals, two d
 
 ![Earth's orbit — ellipse foci](img/earth-orbit.svg)
 
-Kepler's first law as geometry: the Sun sits at orbit.foci[1] (not the center!), Earth positions come from ellipse.pointAt(angle), and perihelion/aphelion labels ride outward from the center-to-planet ray.
+Kepler's first law as geometry: the Sun sits at orbit.foci[1] (not the center!), Earth positions come from ellipse.pointAtAngle(angle), and perihelion/aphelion labels ride outward from the center-to-planet ray.
 
 **Source:** [`examples/earth-orbit.ts`](../../examples/earth-orbit.ts)
 
@@ -367,7 +367,7 @@ Statistics classic: two coin flips as a right-growing tree. The tree builder com
 
 ![TCP state machine](img/tcp-states.svg)
 
-The texample classic: five states, bend edges with transition labels, and a self-loop for data transfer — edge routing (bendAngle, out/in, looseness) doing real diagram work.
+The texample classic: five states, bend edges with transition labels, and a self-loop for data transfer — edge routing (bend, out/in, looseness) doing real diagram work.
 
 **Source:** [`examples/tcp-states.ts`](../../examples/tcp-states.ts)
 
@@ -736,7 +736,7 @@ Every shape the library ships, iterated from jikz's own allShapes set. None is g
 
 ![Edge routing — bends, out/in, loops](img/edge-routing.svg)
 
-bendAngle curves to the LEFT of travel when positive; out/in name the side of each node the edge leaves and arrives on; `loop: 'above'` hangs a self-edge off that side. Labels sit beside the line, on the left of the way it travels.
+bend curves to the LEFT of travel when positive; out/in name the side of each node the edge leaves and arrives on; `loop: 'above'` hangs a self-edge off that side. Labels sit beside the line, on the left of the way it travels.
 
 **Source:** [`examples/edge-routing.ts`](../../examples/edge-routing.ts)
 
@@ -892,7 +892,7 @@ Same endpoints, two curve kinds: quadraticTo's single control point pulls the wh
 
 ![Path splice — joinPaths](img/path-splice.svg)
 
-Two open curves become one closed outline: a leaf from a top and bottom arc via joinPaths(…, true). No segment drawn twice; the seams are shared endpoints.
+Two open curves become one closed outline: a leaf from a top and bottom arc via joinPaths(…, { close: true }). No segment drawn twice; the seams are shared endpoints.
 
 **Source:** [`examples/path-splice.ts`](../../examples/path-splice.ts)
 

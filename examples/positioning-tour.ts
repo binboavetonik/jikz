@@ -24,7 +24,7 @@ export default function render(container: HTMLElement) {
   // edges ride the names — positions resolved, wiring by name
   pic.edge('api', 'worker', { arrowEnd: 'stealth', style: { stroke: '#64748b' } })
   pic.edge('api', 'queue', { arrowEnd: 'stealth', style: { stroke: '#64748b' } })
-  pic.edge('queue', 'worker', { arrowEnd: 'stealth', bendAngle: -15, style: { stroke: '#94a3b8', dash: 'dashed' } })
+  pic.edge('queue', 'worker', { arrowEnd: 'stealth', bend: -15, style: { stroke: '#94a3b8', dash: 'dashed' } })
 
   pic.mount(container, { fit: true, padding: 14 })
 }

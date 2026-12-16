@@ -36,7 +36,7 @@ export default function render(container: HTMLElement) {
   pic.text(point(18, 107), 'Vin', { style: { fontSize: 12 } })
   pic.text(point(95, 88), 'Rin', { style: { fontSize: 11 } })
   pic.text(point(195, 40), 'Rf', { style: { fontSize: 11 } })
-  pic.text(point(293, 123), 'Vout', { textAnchor: 'start', style: { fontSize: 12 } })
+  pic.text(point(293, 123), 'Vout', { anchor: 'west', style: { fontSize: 12 } })
   pic.text(point(230, 146), 'U1', { style: { fontSize: 11 } })
 
   pic.mount(container, { width: 320, height: 240 })

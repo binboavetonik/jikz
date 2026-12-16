@@ -49,7 +49,7 @@ export abstract class SourceSymbol extends TwoTerminalSymbol {
  * `+` (east lead tip).
  */
 export class VoltageSource extends SourceSymbol {
-  readonly type = 'voltage source' as const
+  readonly kind = 'voltage source' as const
 
   protected portTable(): Record<string, Point> {
     const ports = super.portTable()
@@ -83,7 +83,7 @@ export class VoltageSource extends SourceSymbol {
  * (west lead tip), `out` (east lead tip).
  */
 export class CurrentSource extends SourceSymbol {
-  readonly type = 'current source' as const
+  readonly kind = 'current source' as const
 
   protected inside(cx: number, cy: number, r: number): string {
     if (this.standard === 'iec') return `M ${cx} ${cy - r} L ${cx} ${cy + r}`

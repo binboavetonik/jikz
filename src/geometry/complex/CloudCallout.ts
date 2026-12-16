@@ -20,7 +20,7 @@ export const fitCloudCallout = (content: Size, options: CloudCalloutOptions): Si
  * the cloud's `'puff 1'`, ….
  */
 export class CloudCallout extends OutlineShape<CloudCalloutOptions> {
-  readonly type = 'cloud callout' as const
+  readonly kind = 'cloud callout' as const
 
   protected draw(width: number, height: number): Drawing {
     const cloud = drawCloud(width, height, this.options)
