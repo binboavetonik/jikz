@@ -58,7 +58,7 @@ TikZ threads an implicit pen through one `\draw` statement;
 pic.pen({ style: { stroke: '#0f172a', strokeWidth: 1.6 } })
   .moveTo(40, 170)  .label('A', { at: 'south west' })
   .lineTo(300, 170) .label('B', { at: 'south east' })
-                    .label('c', { pos: 0.5, offset: -10 })
+                    .label('c', { pos: 0.5, at: 'south' })
   .lineTo(300, 90)  .label('C', { at: 'north east' })
   .close()
 ```
@@ -71,7 +71,7 @@ pic.pen({ style: { stroke: '#0f172a', strokeWidth: 1.6 } })
 | `-- cycle` | `.close()` |
 | mid-path move (pen up) | `.moveTo(...)` between segments |
 | `node[right]{x}` at the pen position | `.label('x', { at: 'east' })` |
-| `node[midway]{x}` on the last segment | `.label('x', { pos: 0.5 })` |
+| `node[midway, auto]{x}`, `node[midway, below]{x}`, `node[midway]{x}` on the last segment | `.label('x', { pos: 0.5 })`, `{ pos: 0.5, at: 'south' }`, `{ pos: 0.5, at: 'center' }` |
 | `coordinate (P)` mid-statement | `.coordinate('P')` |
 | restyle mid-statement `[red, thick]` | `.push({ style: { stroke: 'red' } })` — later segments compile to a new path |
 | `arc (0:90:1)` / `arc[start angle=0, end angle=90, radius=1]` | `.arc({ start: 0, end: 90, radius: 1 })` |
@@ -120,10 +120,14 @@ angles work everywhere TikZ does — with the screen convention
 | `label distance=8` | `labelDistance: 8` (node-wide default) |
 | `label={[red]east:x}` | `labels: [{ text: 'x', at: 'east', style: { fill: 'red' } }]` — one `Label` type everywhere |
 | `node[right]{x}` inside a `\draw` | `pic.draw(l, { label: { text: 'x', at: 'east' } })` |
-| `node[midway, above]{x}` on an edge | `.edge('A', 'B', { label: { text: 'x', pos: 0.5, offset: 9 } })` — `labels: [...]` for several |
+| `node[midway, above]{x}` on an edge | `.edge('A', 'B', { label: { text: 'x', at: 'north' } })` — `labels: [...]` for several |
+| `node[auto]{x}`, `node[auto, swap]{x}`, `"x"'` | `label: 'x'` — on the left of the way the edge travels — and `label: { text: 'x', swap: true }` |
+| `node[pos=0.3]` | `pos: 0.3`: 30% of the *length*. TikZ's 0.3 is the curve's parameter, which is somewhere else on a lopsided curve; that is `pos: { t: 0.3 }`. On `-\|` TikZ's 0.5 is the corner, `pos: { t: 0.5 }` too |
 
 Label placement is border-to-border (`distance` is a gap, outer sep
-included), so font size never causes collisions.
+included), so font size never causes collisions. Beside a line the gap
+is to the line, whichever way it runs; diagonally from a node it is to
+the near corner of the text.
 
 ## Edges & routing
 
@@ -137,8 +141,9 @@ included), so font size never causes collisions.
 | custom `to path` | `route: orthogonalRouter()`, `busRouter({ y })`, or your own `(from, to) => Path` |
 | `bend left=35` | `bendAngle: 35` (positive = left of travel) |
 | `out=45, in=135` | the same in a `frame: 'math'` picture; `out: 315, in: 225` in the screen frame (negate both) |
-| `looseness=5` | `looseness: 5` |
-| self-loop `(C) edge[out=240,in=300,loop] ()` | `.edge('C', 'C', { out: 120, in: 60, looseness: 5 })` in the screen frame |
+| `looseness=5`, `min distance=1cm` | `looseness: 5`, `minDistance: cm(1)` |
+| `(C) edge[loop above] ()` | `.edge('C', 'C', { loop: 'above' })` — TikZ's angles, looseness 8 and 5mm least distance |
+| `(C) edge[out=60, in=120, loop] ()` | `.edge('C', 'C', { out: 300, in: 240 })` in the screen frame |
 
 ## Styles
 
@@ -215,7 +220,9 @@ Results are plain `Point`s — draw them, label them, compute with them.
 ## Math in labels (`$...$`)
 
 Identical spelling: `'$\\alpha$'`, `'$x^2$'`, and math among text —
-`'time $t$'`, `'CuSO$_4$'` — render through KaTeX. It is an optional
+`'time $t$'`, `'CuSO$_4$'` — render through KaTeX. (`{ text: '\\alpha',
+math: true }` is the same without the `$`s; a bare `'\\alpha'` is text.)
+It is an optional
 peer dependency and `toSVG()` is synchronous, so jikz cannot import it
 for you; hand it to the picture:
 

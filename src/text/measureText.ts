@@ -33,7 +33,7 @@ import { warn } from '../core/errors'
 export type TextMeasurementBackend = 'metrics' | 'canvas'
 
 export interface TextMeasureOptions {
-  /** CSS font family stack (default: 'sans-serif') */
+  /** CSS font family stack (default: {@link DEFAULT_FONT_FAMILY}) */
   fontFamily?: string
   /** Font size in px (default: 14) */
   fontSize?: number
@@ -55,6 +55,16 @@ export interface TextMetrics {
   width: number
   height: number
 }
+
+/** Font size of any text that does not name one, px: TikZ's 10pt, near enough. */
+export const DEFAULT_FONT_SIZE = 14
+
+/**
+ * Font of any text that does not name one: the faces the default
+ * measurements are exact for, so that text is as wide as the room made
+ * for it — on Linux too, where a bare `sans-serif` is often wider.
+ */
+export const DEFAULT_FONT_FAMILY = 'Helvetica, Arial, Liberation Sans, sans-serif'
 
 /** Line height as a multiple of the font size (both backends). */
 export const LINE_HEIGHT = 1.25
@@ -285,8 +295,8 @@ export function measureText(
   text: string,
   options: TextMeasureOptions = {}
 ): TextMetrics {
-  const fontSize = options.fontSize ?? 14
-  const fontFamily = options.fontFamily ?? 'sans-serif'
+  const fontSize = options.fontSize ?? DEFAULT_FONT_SIZE
+  const fontFamily = options.fontFamily ?? DEFAULT_FONT_FAMILY
   const fontWeight = options.fontWeight ?? 'normal'
   const lines = text.split('\n')
 

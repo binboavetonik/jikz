@@ -36,12 +36,7 @@ const DEFAULT_DECORATION_OPTIONS: Required<DecorationOptions> = {
  * Get point and tangent angle at parameter t along a path
  */
 function getPointAndAngle(p: Path, t: number): { point: Point; angle: number } {
-  const pt = p.pointAt(t)
-  const delta = 0.001
-  const p1 = p.pointAt(Math.max(0, t - delta))
-  const p2 = p.pointAt(Math.min(1, t + delta))
-  const angle = p1.angleTo(p2)
-  return { point: pt, angle }
+  return { point: p.pointAt(t), angle: p.tangentAt(t) }
 }
 
 /**

@@ -19,7 +19,7 @@ describe('edge routers', () => {
   it('a custom router gets the resolved endpoints and drives pointAt, bounds and shorten', () => {
     const e = edge(point(0, 0), point(100, 0), {
       route: (from, to) => path().moveTo(from).lineTo(point(50, -40)).lineTo(to),
-      label: { text: 'x', pos: 0.5, offset: 0 },
+      label: { text: 'x', pos: 0.5, at: 'center' },
     })
     expect(e.bounds[1]).toBe(-40)
     expect(e.labelPoint(e.labels[0]!)).toEqual(point(50, -40)) // equal legs: midway is the apex
@@ -29,6 +29,17 @@ describe('edge routers', () => {
       shortenEnd: 10,
     })
     expect(shortened.toSVGPath()).toBe('M 5 0 L 50 0 L 90 0')
+  })
+
+  it('a router can read the edge it routes', () => {
+    const e = edge(point(0, 0), point(100, 50), {
+      route: (from, to, self) => {
+        expect([self.from, self.to]).toEqual([from, to])
+        return path().moveTo(from).curveTo(from.add(self.looseness * 10, 0), to, to)
+      },
+      looseness: 3,
+    })
+    expect(e.toSVGPath()).toBe('M 0 0 C 30 0, 100 50, 100 50')
   })
 
   it('routes through the picture, with arrows on the routed end', () => {

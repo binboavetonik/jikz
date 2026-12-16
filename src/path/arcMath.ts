@@ -1,7 +1,6 @@
 /**
  * SVG 1.1 §F.6.5 arc math for Path `A` segments: endpoint → center
- * parameterization, length, point/tangent at length-fraction t, and
- * exact bounds extremes.
+ * parameterization, points by angle, and exact bounds extremes.
  *
  * Conventions: jikz screen space IS SVG space — y down, angles
  * clockwise-positive with 0° = east — so the spec formulas port
@@ -128,69 +127,6 @@ export function arcAnglePoint(p: ArcCenterParams, theta: number): Point {
 }
 
 /**
- * Arc length. Exact for circular arcs (r·|Δθ|); elliptical arcs use a
- * chord-sum table (also the basis for {@link arcPointAt}'s inversion).
- */
-export function arcLength(p: ArcCenterParams): number {
-  if (approxEqual(p.rx, p.ry)) {
-    return p.rx * Math.abs(degToRad(p.sweepAngle))
-  }
-  const table = chordTable(p)
-  return table[table.length - 1]!
-}
-
-/**
- * Point at length-fraction t ∈ [0,1] along the arc. Circular arcs are
- * linear in θ; elliptical arcs invert the chord-sum table by binary
- * search with linear interpolation.
- */
-export function arcPointAt(p: ArcCenterParams, t: number): Point {
-  if (t <= 0) return arcAnglePoint(p, p.startAngle)
-  if (t >= 1) return arcAnglePoint(p, p.startAngle + p.sweepAngle)
-  if (approxEqual(p.rx, p.ry)) {
-    return arcAnglePoint(p, p.startAngle + t * p.sweepAngle)
-  }
-  const table = chordTable(p)
-  const total = table[table.length - 1]!
-  const target = t * total
-  let lo = 0
-  let hi = table.length - 1
-  while (lo + 1 < hi) {
-    const mid = (lo + hi) >> 1
-    if (table[mid]! <= target) lo = mid
-    else hi = mid
-  }
-  const segLen = table[hi]! - table[lo]!
-  const local = segLen > EPSILON ? (target - table[lo]!) / segLen : 0
-  const steps = table.length - 1
-  const theta =
-    p.startAngle + ((lo + local) / steps) * p.sweepAngle
-  return arcAnglePoint(p, theta)
-}
-
-/**
- * Tangent direction (screen degrees) at length-fraction t, in the
- * direction of travel. `d/dθ = (−rx·sinθ, ry·cosθ)` in the local
- * frame, rotated by φ; travel reverses when the sweep is negative.
- */
-export function arcTangentAt(p: ArcCenterParams, t: number): number {
-  const theta = p.startAngle + t * p.sweepAngle
-  const rad = degToRad(theta)
-  const phi = degToRad(p.rotation)
-  const cosPhi = Math.cos(phi)
-  const sinPhi = Math.sin(phi)
-  const ex = -p.rx * Math.sin(rad)
-  const ey = p.ry * Math.cos(rad)
-  let tx = cosPhi * ex - sinPhi * ey
-  let ty = sinPhi * ex + cosPhi * ey
-  if (p.sweepAngle < 0) {
-    tx = -tx
-    ty = -ty
-  }
-  return radToDeg(Math.atan2(ty, tx))
-}
-
-/**
  * The arc's axis-aligned extreme points: where the rotated ellipse's
  * tangent is vertical (x-extremes) or horizontal (y-extremes), kept
  * only when they lie inside the sweep. Endpoints are NOT included —
@@ -219,18 +155,4 @@ function angleInSweep(theta: number, start: number, sweep: number): boolean {
   const rel = normalizeAngle(theta - start) // [0, 360)
   if (sweep >= 0) return rel <= sweep + 1e-9
   return rel >= 360 + sweep - 1e-9
-}
-
-/** Cumulative chord lengths over SAMPLES steps across the sweep. */
-const SAMPLES = 48
-
-function chordTable(p: ArcCenterParams): number[] {
-  const table: number[] = [0]
-  let prev = arcAnglePoint(p, p.startAngle)
-  for (let i = 1; i <= SAMPLES; i++) {
-    const next = arcAnglePoint(p, p.startAngle + (i / SAMPLES) * p.sweepAngle)
-    table.push(table[i - 1]! + prev.distanceTo(next))
-    prev = next
-  }
-  return table
 }

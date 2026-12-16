@@ -20,18 +20,19 @@ import type { ClipSpec, RenderStyle, StyleSpec } from '../render/StyleMapper'
 import type { FadingSpec } from '../render/Fading'
 import { resolveShading, type ShadingOptions } from '../render/Shadings'
 import { shapeLabelPoint } from '../text/shapeLabels'
+import { rideLabel } from '../text/rideLabel'
+import type { MathRenderer } from '../render/MathRenderer'
 import {
   labelList,
-  readableAngle,
+  mathText,
+  toLabel,
   DEFAULT_PIN_DISTANCE,
   DEFAULT_PIN_EDGE_STYLE,
   type Label,
   type LabelSpec,
   type TextStyle,
 } from '../text/Label'
-import { estimateLabelSize } from '../text/placeText'
 import { Line } from '../geometry/Line'
-import { pathTangentAngle } from '../text/shapeLabels'
 import type { SVGAnimation } from '../render/Renderer'
 import { calculateRelativePosition, type PositionDirection } from '../node/Positioning'
 import { Frame, screen } from './Frame'
@@ -53,6 +54,8 @@ export interface PictureTextOptions {
   at?: AnchorSpec
   /** Gap between the point and the text's border along `at`, px. */
   distance?: number
+  /** The whole text is a formula: `{ math: true }` is the text in `$…$`. */
+  math?: boolean
   /** Colour and font. Absent, text follows the pen. */
   style?: TextStyle
   /** Horizontal alignment on the point (default `'middle'`). */
@@ -348,6 +351,8 @@ export interface ContainerRoot {
   knownNames(): string
   /** The shape set string shape names resolve against, if any. */
   shapeSet(): ShapeSet | undefined
+  /** The picture's own math renderer, if it names one. */
+  readonly mathRenderer: MathRenderer | undefined
   /** Flatten a style spec, picture-local names first. */
   resolveStyles(spec: StyleSpec | undefined, frame?: Frame): Partial<RenderStyle>[]
   /** Resolve the names inside an `every` block. */
@@ -392,6 +397,9 @@ function framedEdge(frame: Frame, o: EdgeOptions): EdgeOptions {
   if (o.fromAnchor !== undefined) out.fromAnchor = anchor(o.fromAnchor)
   if (o.toAnchor !== undefined) out.toAnchor = anchor(o.toAnchor)
   if (o.bendPoints) out.bendPoints = o.bendPoints.map((b) => frame.point(b))
+  const label = (l: Label) => (l.at === undefined ? l : { ...l, at: frame.anchor(l.at) })
+  if (typeof o.label === 'object') out.label = label(o.label)
+  if (o.labels) out.labels = o.labels.map(label)
   if ((o.routing === 'horizontal-vertical' || o.routing === 'vertical-horizontal') && !frame.upright && !o.route) {
     // The corner is square to the frame's axes, not the screen's.
     const first = o.routing === 'horizontal-vertical' ? 'hvTo' : 'vhTo'
@@ -508,15 +516,20 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     return this.frame.length(v)
   }
 
+  /** The math renderer labels are measured for; undefined leaves it to the page's default. */
+  get mathRenderer(): MathRenderer | undefined {
+    return this.registry.mathRenderer
+  }
+
   /**
-   * A label with its effective text style: the label default size,
-   * then `every.text`, then the label's own `style`. Resolved once, at
+   * A label with its effective text style: the default size, then
+   * `every.text`, then the label's own `style`. Resolved once, at
    * insertion, so placement (which measures the text) and rendering
    * agree on the font.
    */
   labelStyle(label: Label): Label {
     return {
-      ...label,
+      ...toLabel(label),
       style: { fontSize: DEFAULT_LABEL_FONT_SIZE, ...everyText(this.cascade), ...label.style },
     }
   }
@@ -597,8 +610,9 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
       alias,
       ...nodeOpts
     } = rest
-    // The node measures with its own text style; the renderer paints with it too.
-    if (options.textStyle) (nodeOpts as NodeOptions).textStyle = options.textStyle
+    // The node is sized for the text as it will be painted.
+    const every = everyText(this.cascade)
+    if (every || options.textStyle) (nodeOpts as NodeOptions).textStyle = { ...every, ...options.textStyle }
     const placement = { rightOf, leftOf, above, below, aboveLeft, aboveRight, belowLeft, belowRight }
     // Resolve a string name against the set in scope; a kind or an
     // instance passes straight through, and an absent shape stays
@@ -665,7 +679,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
       const label = this.labelStyle(raw)
       this.itemList.push({
         kind: 'text',
-        at: n.labelPoint(label),
+        at: n.labelPoint(label, this.mathRenderer),
         text: label.text,
         options: { style: label.style },
       })
@@ -674,23 +688,12 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     // near edge (TikZ `pin`, `every pin edge = help lines`).
     for (const raw of n.pins) {
       const pin = this.labelStyle({ ...raw, distance: raw.distance ?? DEFAULT_PIN_DISTANCE })
-      const at = n.labelPoint(pin)
-      const spec = pin.at ?? 'north'
-      const border = n.anchor(spec)
-      const dir = at.sub(border)
-      const len = dir.length
-      if (len > 0) {
-        const { width, height } = estimateLabelSize(pin.text, {
-          fontSize: pin.style?.fontSize,
-          fontFamily: pin.style?.fontFamily,
-        })
-        const dx = dir.x / len
-        const dy = dir.y / len
-        const halfAlongRay = (Math.abs(dx) * width + Math.abs(dy) * height) / 2
-        const end = at.sub(dir.scale(Math.min(halfAlongRay, len) / len))
+      const at = n.labelPoint(pin, this.mathRenderer)
+      const ray = n.labelRay(pin)
+      if (ray && ray.gap > 0) {
         this.itemList.push({
           kind: 'bare',
-          obj: new Line(border, end),
+          obj: new Line(ray.from, ray.from.add(ray.dir.scale(ray.gap))),
           mode: 'draw',
           options: { style: [DEFAULT_PIN_EDGE_STYLE, ...this.registry.resolveStyles(raw.edge, this.frame)] },
         })
@@ -837,16 +840,15 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
       const l = this.labelStyle(
         rawLabel.at === undefined ? rawLabel : { ...rawLabel, at: frame.anchor(rawLabel.at) }
       )
+      const { at, rotate } =
+        l.pos === undefined
+          ? { at: shapeLabelPoint(obj, l, radius, this.mathRenderer), rotate: undefined }
+          : rideLabel(obj, l, this.mathRenderer)
       this.itemList.push({
         kind: 'text',
-        at: shapeLabelPoint(obj, l, radius),
+        at,
         text: l.text,
-        options: {
-          style: l.style,
-          ...(l.sloped && l.pos !== undefined
-            ? { rotate: readableAngle(pathTangentAngle(obj, l.pos)) }
-            : {}),
-        },
+        options: { style: l.style, ...(rotate === undefined ? {} : { rotate }) },
       })
     }
     return this
@@ -955,7 +957,13 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     let merged = every ? { ...options, style: { ...every, ...options?.style } } : options
     if (merged?.at !== undefined) merged = { ...merged, at: this.frame.anchor(merged.at) }
     if (merged?.rotate !== undefined) merged = { ...merged, rotate: this.frame.spin(merged.rotate) }
-    this.itemList.push({ kind: 'text', at: this.frame.point(at), text, options: merged })
+    const { math, ...rest } = merged ?? {}
+    this.itemList.push({
+      kind: 'text',
+      at: this.frame.point(at),
+      text: mathText(text, math),
+      options: merged && rest,
+    })
     return this
   }
 

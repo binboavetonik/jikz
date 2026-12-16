@@ -34,7 +34,7 @@ export default function render(container: HTMLElement) {
 
   pic.text(C(40, 185), 'main', { style: { fontSize: 11 } })
   pic.text(C(210, 65), 'feature/login', { style: { fontSize: 11, fill: '#7c3aed' } })
-  pic.text(m4.center, 'HEAD', { at: 'south east', distance: 8, style: { fontSize: 10, fill: '#64748b' } })
+  pic.text(m4.center, 'HEAD', { at: 'south east', distance: 14, style: { fontSize: 10, fill: '#64748b' } })
 
   pic.mount(container, { fit: true, padding: 12 })
 }

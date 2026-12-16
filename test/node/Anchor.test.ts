@@ -140,6 +140,22 @@ describe('Anchor', () => {
       expect(north.x).toBeCloseTo(100)
       expect(north.y).toBeCloseTo(70)
     })
+
+    it('an angle is a direction from the centre; the diagonal names are eighths of the outline', () => {
+      for (const rotation of [0, 30]) {
+        for (const spec of [20, 45, 135, 250, 315]) {
+          const p = anchorOnEllipse(center, rx, ry, spec, rotation)
+          expect(center.angleTo(p) - spec).toBeCloseTo(0, 9)
+          const local = p.sub(center).rotate(-rotation)
+          expect(Math.hypot(local.x / rx, local.y / ry)).toBeCloseTo(1, 9)
+          expect(anchorOnEllipse(center, rx, ry, `${spec}deg`, rotation)).toEqual(p)
+        }
+      }
+      const se = anchorOnEllipse(center, rx, ry, 'south east')
+      expect(se.x).toBeCloseTo(100 + rx * Math.SQRT1_2)
+      expect(se.y).toBeCloseTo(100 + ry * Math.SQRT1_2)
+      expect(anchorOnEllipse(center, 0, 0, 30)).toEqual(center)
+    })
   })
 
   describe('anchorOnDiamond', () => {

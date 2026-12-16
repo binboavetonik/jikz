@@ -44,13 +44,21 @@ describe('placeText', () => {
     expect(c.y).toBeCloseTo(100 - DEFAULT_LABEL_DISTANCE - height / 2, 6)
   })
 
-  it('south east: diagonal push splits along the ray', () => {
-    const { width, height } = extent('X', 12)
-    const c = placeText(REF, 'X', { at: 'south east', fontSize: 12, distance: 10 })
-    const diag = Math.SQRT1_2
-    const halfAlongRay = (diag * width + diag * height) / 2
-    expect(c.x).toBeCloseTo(100 + diag * (10 + halfAlongRay), 6)
-    expect(c.y).toBeCloseTo(100 + diag * (10 + halfAlongRay), 6)
+  it('south east: the near corner is `distance` away, however long the text', () => {
+    for (const text of ['X', 'a much longer label']) {
+      const { width, height } = extent(text, 12)
+      const c = placeText(REF, text, { at: 'south east', fontSize: 12, distance: 10 })
+      expect(c.x - width / 2).toBeCloseTo(100 + 10 * Math.SQRT1_2, 6)
+      expect(c.y - height / 2).toBeCloseTo(100 + 10 * Math.SQRT1_2, 6)
+    }
+  })
+
+  it('slides from centred to cornered within 15° of a compass direction, without a jump', () => {
+    const { width } = extent('label', 12)
+    const left = (at: number) => placeText(REF, 'label', { at, fontSize: 12, distance: 0 }).x - width / 2
+    expect(left(270)).toBeCloseTo(100 - width / 2, 6)
+    expect(left(285.1)).toBeCloseTo(100, 2)
+    for (let a = 270; a < 290; a += 0.5) expect(left(a + 0.5) - left(a)).toBeLessThan(width / 20)
   })
 
   it('aliases and numeric angles work (screen convention: 90 = south)', () => {

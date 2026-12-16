@@ -15,6 +15,7 @@ text-bearing shape. Full API details: <a href="../api/index.html" target="_blank
 | `minWidth` / `minHeight` | `number` | floor for auto-sizing (TikZ `minimum width`) |
 | `innerSep` / `outerSep` | `number` | text-to-border padding / border-to-outside gap (TikZ `inner/outer sep`) |
 | `text` | `string` | node content; `$...$` goes through KaTeX |
+| `math` | `boolean` | the whole `text` is a formula, `$`s or not |
 | `labels` | `Label[]` | TikZ `label=<angle>:<text>` — see below |
 | `style` / `textStyle` / `className` / `id` / `animate` | `RenderOptions` | paint, in the same bag (through `pic.node`) |
 | `rightOf` / `leftOf` / `above` / `below` / `aboveLeft` / … + `distance` | `PlacementOptions` | TikZ `right=of A` (through `pic.node`) |
@@ -42,14 +43,19 @@ labels: [
 - `at`: named anchor, alias (`'ne'`), or numeric angle (screen
   convention, 270 = north).
 - `distance`: **border-to-border gap** — outer sep included, font size
-  accounted for. Default: the node's `labelDistance`.
+  accounted for; diagonally, to the near corner of the text. Default:
+  the node's `labelDistance`.
+- `math: true`: the whole text is a formula, as if in `$...$`. Nodes
+  take it too.
 - `style`: a `TextStyle` — `fill`, `fontSize`, `fontFamily`, `fontWeight`.
-- The same `Label` type rides edges (`pos`, `offset`) and draw verbs.
+- The same `Label` type [rides edges](../tutorials/04-edges-and-routing.md#labels-on-edges)
+  (`pos`, `swap`) and draw verbs.
 
 ## Anchors
 
 `node.anchor(spec)` resolves `'north'` … `'south west'`, aliases
-(`'ne'`), and numeric angles (`45`, `270`) to boundary points. Also:
+(`'ne'`), and numeric angles (`45`, `270`: the border in that direction
+from the centre) to boundary points. Also:
 `bounds` (including pointers/heads on callouts), `center`,
 `contains(p)`.
 

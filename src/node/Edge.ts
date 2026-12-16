@@ -1,12 +1,16 @@
 import { Point, point } from '../core/Point'
 import type { PointLike } from '../core/types'
-import { degToRad, EPSILON } from '../utils/math'
+import { EPSILON } from '../utils/math'
+import { mm } from '../core/units'
 import type { AnchorSpec, Anchorable } from '../core/Anchor'
 import { bezierControlPoints } from '../path/bezier'
-import { labelList, type Label, type LabelSpec } from '../text/Label'
-import type { Path } from '../path/Path'
+import { labelList, type Label, type LabelSpec, type TextStyle } from '../text/Label'
+import { rideLabel, type RiddenLabel } from '../text/rideLabel'
+import type { MathRenderer } from '../render/MathRenderer'
+import { path, polylinePath, type Path } from '../path/Path'
 import { shortenPath } from '../path/PathOperations'
-import type { EdgeRouter } from './routers'
+import { leaving } from './border'
+import { orthogonalRouter, type EdgeRouter } from './routers'
 
 /**
  * Arrow tip styles. The named members are the built-ins; any name
@@ -90,32 +94,26 @@ export type EdgeAnchorSpec = AnchorSpec | 'auto'
 export type LoopDirection = 'above' | 'below' | 'left' | 'right'
 
 /**
- * Out/in angles per loop direction, in the library's screen convention
- * (0° = east, clockwise, so 270° = north).
- *
- * These are TikZ's `loop <dir>` angles mapped across the convention
- * change: a TikZ angle θ, counter-clockwise in y-up space, is `360 − θ`
- * here. `out` and `in` mirror each other about the named side.
- *
- * The result places both bezier control points on the named side, which
- * is what makes the loop bulge there.
+ * Out/in angles per loop direction — TikZ's, as screen angles (0° =
+ * east, clockwise): 15° to either side of the one named, leaving and
+ * coming back so that the outside of the loop is on the left, where
+ * labels go.
  */
 export const LOOP_ANGLES: Record<LoopDirection, { out: number; in: number }> = {
-  above: { out: 300, in: 240 },
-  below: { out: 120, in: 60 },
-  left: { out: 210, in: 150 },
-  right: { out: 30, in: 330 },
+  above: { out: 255, in: 285 },
+  below: { out: 75, in: 105 },
+  left: { out: 165, in: 195 },
+  right: { out: 345, in: 15 },
 }
 
-/** Default direction for a self-edge that does not name one. */
-const DEFAULT_LOOP: LoopDirection = 'above'
-
 /**
- * Default looseness for a self-loop. The chord between the two boundary
- * anchors is short, so the loop needs a much larger multiplier than a
- * normal edge to clear the node (TikZ's `every loop` uses 8).
+ * A loop's looseness, TikZ's: its two ends are close together, so the
+ * curve needs far more than an edge's 1.
  */
-const DEFAULT_LOOP_LOOSENESS = 5
+const LOOP_LOOSENESS = 8
+
+/** The same at a bare point, where there is no border to set a size by. */
+const POINT_LOOP_LOOSENESS = 2
 
 /**
  * Options for creating an edge
@@ -150,9 +148,9 @@ export interface EdgeOptions {
 
   /**
    * A router function — TikZ `to path` — building the path this edge
-   * draws from its resolved endpoints (`straightRouter`,
-   * `orthogonalRouter()`, `busRouter()`, or your own). Overrides
-   * `routing`, `bendPoints` and the curve keys.
+   * draws (`straightRouter`, `orthogonalRouter()`, `busRouter()`, or
+   * your own; see {@link EdgeRouter}). Overrides `routing`, `bendPoints`
+   * and the curve keys.
    */
   route?: EdgeRouter
 
@@ -170,6 +168,9 @@ export interface EdgeOptions {
    * Positive bends to the **left** of the travel direction (TikZ
    * `bend left`); negative bends right. Shortcut that sets symmetric
    * out/in angles.
+   *
+   * With this, `out` or `in` an `'auto'` end sits on the border in the
+   * direction the curve leaves or arrives, as in TikZ.
    */
   bendAngle?: number
 
@@ -201,7 +202,7 @@ export interface EdgeOptions {
   loop?: LoopDirection
 
   /**
-   * Looseness for bezier curves (default: 1)
+   * Looseness for bezier curves (default: 1, loops 8)
    * Higher values = more curved, lower = tighter
    */
   looseness?: number
@@ -217,19 +218,22 @@ export interface EdgeOptions {
   inLooseness?: number
 
   /**
-   * Shorten the path at the start (in pixels)
+   * Least distance of the curve's control points from its ends, px
+   * (default: 0, loops 5mm) — TikZ `min distance`.
    */
+  minDistance?: number
+
+  /** Cut this many px off the start, along the path — TikZ `shorten <`. */
   shortenStart?: number
 
-  /**
-   * Shorten the path at the end (in pixels)
-   */
+  /** Cut this many px off the end, along the path — TikZ `shorten >`. */
   shortenEnd?: number
 
   /**
-   * A label riding the edge — text, or a {@link Label} with `pos`
-   * (default 0.5, TikZ `midway`) and `offset` (px left of travel,
-   * default 5; negative flips sides — TikZ `auto`/`swap`).
+   * A label riding the edge — text, or a {@link Label}: `pos` along it
+   * (default 0.5, TikZ `midway`), `distance` px clear of the line
+   * (default 4), on the left of the way it travels or, with `swap`, on
+   * the right.
    */
   label?: LabelSpec
 
@@ -237,41 +241,11 @@ export interface EdgeOptions {
   labels?: readonly Label[]
 }
 
-/**
- * Default edge options.
- *
- * No arrow tip, as TikZ's `\draw (A) -- (B)` — ask for one with
- * `arrowEnd: 'stealth'` (or `'->'`), or use the {@link arrow} factory.
- *
- * `fromAnchor` and `toAnchor` default to `'auto'`: the edge endpoint is
- * resolved by asking the node for the boundary point along the ray toward
- * the other endpoint's center. This keeps arrow tips on the node border
- * instead of at its center, which is how TikZ `\draw (A) -- (B);` behaves.
- *
- * Pass `'center'` explicitly to draw to/from the actual center point; pass
- * a named anchor (e.g. `'north'`) or a numeric angle to target a specific
- * point on the boundary.
- */
-const DEFAULT_EDGE_OPTIONS = {
-  fromAnchor: 'auto' as EdgeAnchorSpec,
-  toAnchor: 'auto' as EdgeAnchorSpec,
-  arrowStart: undefined as ArrowSpec | undefined,
-  arrowEnd: undefined as ArrowSpec | undefined,
-  routing: 'straight' as EdgeRouting,
-  bendAngle: 0,
-  loop: undefined as LoopDirection | undefined,
-  out: undefined as number | undefined,
-  in: undefined as number | undefined,
-  looseness: 1,
-  outLooseness: undefined as number | undefined,
-  inLooseness: undefined as number | undefined,
-  shortenStart: 0,
-  shortenEnd: 0,
+/** The point an end is pinned to, or undefined when the line decides. */
+function fixedEnd(end: PointLike | Anchorable, anchor: EdgeAnchorSpec): Point | undefined {
+  if (!('anchor' in end)) return point(end.x, end.y)
+  return anchor === 'auto' ? undefined : end.anchor(anchor)
 }
-
-/** Default riding position and side for an edge label. */
-const DEFAULT_LABEL_POS = 0.5
-const DEFAULT_LABEL_OFFSET = 5
 
 /**
  * Whether both endpoints denote the same place — the same object, or
@@ -332,14 +306,26 @@ function toTipSpecs(spec: ArrowSpec): ArrowTipSpec[] {
 }
 
 /**
- * An edge connecting two nodes or points
+ * An edge connecting two nodes or points.
+ *
+ * It has no arrow tip, as TikZ's `\\draw (A) -- (B)` — ask for one with
+ * `arrowEnd: 'stealth'` (or `'->'`), or use the {@link arrow} factory.
+ *
+ * Its ends are `'auto'` unless an anchor is named: on the node's border,
+ * where the line between the two centres (or the curve, or the route)
+ * crosses it. Pass `'center'` to draw from the actual centre, a named
+ * anchor (`'north'`) or an angle for a particular point of the border.
  */
 export class Edge {
   readonly kind = 'edge' as const
+  /** Where the edge meets what it starts from, before `shortenStart`. */
   readonly from: Point
+  /** Where it meets what it goes to, before `shortenEnd`. */
   readonly to: Point
   /** What the edge was drawn from and to: a node, or a point. */
   readonly ends: readonly [PointLike | Anchorable, PointLike | Anchorable]
+  /** The line it draws, routed, cut at the borders and shortened. */
+  readonly path: Path
   private readonly given: EdgeOptions
   readonly fromAnchor: EdgeAnchorSpec
   readonly toAnchor: EdgeAnchorSpec
@@ -351,8 +337,6 @@ export class Edge {
   readonly startTips: readonly ArrowTipSpec[]
   /** Every tip at the end, outermost first (empty = none). */
   readonly endTips: readonly ArrowTipSpec[]
-  /** The routed path when a `route` function was given. */
-  readonly routePath?: Path
   readonly routing: EdgeRouting
   readonly bendAngle: number
   readonly outAngle?: number
@@ -360,108 +344,81 @@ export class Edge {
   readonly looseness: number
   readonly outLooseness?: number
   readonly inLooseness?: number
+  readonly minDistance: number
   readonly shortenStart: number
   readonly shortenEnd: number
   /** Labels riding the edge, in order (see {@link EdgeOptions.label}). */
   readonly labels: readonly Label[]
   readonly bendPoints: Point[]
 
-  // Control points for bezier curves
-  private _controlPoints?: [Point, Point]
-
   constructor(
     from: PointLike | Anchorable,
     to: PointLike | Anchorable,
     options: EdgeOptions = {}
   ) {
-    const opts = { ...DEFAULT_EDGE_OPTIONS, ...options }
     this.ends = [from, to]
     this.given = options
 
-    // A self-edge has no chord to aim along, so the loop's out/in
-    // angles have to be settled BEFORE the anchors are resolved — they
-    // are what 'auto' aims at. `edge('A', 'A')` with nothing else said
-    // becomes a loop above rather than a zero-length path.
+    // A self-edge with nothing else said is a loop above, not a
+    // zero-length line.
     const selfEdge = isSameEndpoint(from, to)
-    if (selfEdge) {
-      const named = opts.loop ?? (opts.out === undefined && opts.in === undefined
-        ? DEFAULT_LOOP
-        : undefined)
-      if (named) {
-        const angles = LOOP_ANGLES[named]
-        opts.out = opts.out ?? angles.out
-        opts.in = opts.in ?? angles.in
-      }
-      if (options.looseness === undefined) opts.looseness = DEFAULT_LOOP_LOOSENESS
-    } else if (opts.loop) {
-      const angles = LOOP_ANGLES[opts.loop]
-      opts.out = opts.out ?? angles.out
-      opts.in = opts.in ?? angles.in
-      if (options.looseness === undefined) opts.looseness = DEFAULT_LOOP_LOOSENESS
-    }
-
-    // Resolve intermediate bend points (polyline routing).
-    this.bendPoints = (opts.bendPoints ?? []).map((p) => point(p.x, p.y))
-    const firstBend = this.bendPoints[0]
-    const lastBend = this.bendPoints[this.bendPoints.length - 1]
-
-    // Resolve from point — 'auto' aims at the first bend point if any.
-    // On a self-edge there is no other endpoint to aim at, so 'auto'
-    // takes the boundary point in the direction the path leaves.
-    if ('anchor' in from) {
-      // It's an Anchorable (Node)
-      this.fromAnchor = opts.fromAnchor
-      this.from =
-        selfEdge && opts.fromAnchor === 'auto' && opts.out !== undefined
-          ? from.anchor(opts.out)
-          : this.resolveAnchor(from, firstBend ?? to, opts.fromAnchor)
-    } else {
-      this.fromAnchor = 'center'
-      this.from = point(from.x, from.y)
-    }
-
-    // Resolve to point — 'auto' aims at the last bend point if any.
-    // On a self-edge it takes the boundary point on the side the path
-    // comes back on.
-    if ('anchor' in to) {
-      // It's an Anchorable (Node)
-      this.toAnchor = opts.toAnchor
-      this.to =
-        selfEdge && opts.toAnchor === 'auto' && opts.in !== undefined
-          ? to.anchor(opts.in)
-          : this.resolveAnchor(to, lastBend ?? from, opts.toAnchor)
-    } else {
-      this.toAnchor = 'center'
-      this.to = point(to.x, to.y)
-    }
-
-    const tips = arrowTips(opts)
+    const bare = options.out === undefined && options.in === undefined
+    const loop = options.loop ?? (selfEdge && bare ? 'above' : undefined)
+    const looped = selfEdge || loop !== undefined
+    this.outAngle = options.out ?? (loop && LOOP_ANGLES[loop].out)
+    this.inAngle = options.in ?? (loop && LOOP_ANGLES[loop].in)
+    this.bendAngle = options.bendAngle ?? 0
+    this.looseness =
+      options.looseness ?? (!looped ? 1 : 'anchor' in from ? LOOP_LOOSENESS : POINT_LOOP_LOOSENESS)
+    this.outLooseness = options.outLooseness
+    this.inLooseness = options.inLooseness
+    this.minDistance = options.minDistance ?? (looped ? mm(5) : 0)
+    // out/in/bendAngle imply a curve — otherwise they would be silently
+    // ignored and the edge drawn straight.
+    const curved = this.outAngle !== undefined || this.inAngle !== undefined || this.bendAngle !== 0
+    this.routing = curved ? 'bezier' : (options.routing ?? 'straight')
+    this.bendPoints = (options.bendPoints ?? []).map((p) => point(p.x, p.y))
+    this.shortenStart = options.shortenStart ?? 0
+    this.shortenEnd = options.shortenEnd ?? 0
+    this.labels = labelList(options.label, options.labels)
+    const tips = arrowTips(options)
     this.startTips = tips.start
     this.endTips = tips.end
     this.arrowStart = tips.start[0]?.tip ?? 'none'
     this.arrowEnd = tips.end[0]?.tip ?? 'none'
-    // out/in/bendAngle imply bezier routing — otherwise the curve
-    // options would be silently ignored and the edge render straight.
-    this.routing =
-      opts.out !== undefined || opts.in !== undefined || opts.bendAngle !== 0
-        ? 'bezier'
-        : opts.routing
-    this.bendAngle = opts.bendAngle
-    this.outAngle = opts.out
-    this.inAngle = opts.in
-    this.looseness = opts.looseness
-    this.outLooseness = opts.outLooseness
-    this.inLooseness = opts.inLooseness
-    this.shortenStart = opts.shortenStart
-    this.shortenEnd = opts.shortenEnd
-    this.labels = labelList(opts.label, opts.labels)
-    if (opts.route) {
-      const routed = opts.route(this.from, this.to, this)
-      this.routePath =
-        this.shortenStart > 0 || this.shortenEnd > 0
-          ? shortenPath(routed, this.shortenStart, this.shortenEnd)
-          : routed
+    this.fromAnchor = 'anchor' in from ? (options.fromAnchor ?? 'auto') : 'center'
+    this.toAnchor = 'anchor' in to ? (options.toAnchor ?? 'auto') : 'center'
+
+    // An end that is named is where it says; an `'auto'` one is found
+    // from where the line is going.
+    const a = fixedEnd(from, this.fromAnchor)
+    const b = fixedEnd(to, this.toAnchor)
+    let start = a ?? (from as Anchorable).center
+    let end = b ?? (to as Anchorable).center
+    let drawn: Path
+    if (options.route || this.routing.includes('-')) {
+      const first = this.routing === 'vertical-horizontal' ? 'vertical' : 'horizontal'
+      this.from = start // for a router that asks the edge
+      this.to = end
+      drawn = (options.route ?? orthogonalRouter({ first }))(start, end, this)
+      if (!a) drawn = leaving(drawn, from as Anchorable)
+      if (!b) drawn = leaving(drawn.reverse(), to as Anchorable).reverse()
+    } else {
+      const aimOut = this.outAngle ?? start.angleTo(this.bendPoints[0] ?? end) - this.bendAngle
+      const aimIn =
+        this.inAngle ?? end.angleTo(this.bendPoints[this.bendPoints.length - 1] ?? start) + this.bendAngle
+      start = a ?? (from as Anchorable).anchor(aimOut)
+      end = b ?? (to as Anchorable).anchor(aimIn)
+      if (this.routing === 'bezier') {
+        const [c1, c2] = this.curve(start, end)
+        drawn = path().moveTo(start).curveTo(c1, c2, end)
+      } else {
+        drawn = polylinePath([start, ...this.bendPoints, end])
+      }
     }
+    this.from = drawn.startPoint ?? start
+    this.to = drawn.endPoint ?? end
+    this.path = shortenPath(drawn, this.shortenStart, this.shortenEnd)
   }
 
   /**
@@ -474,31 +431,6 @@ export class Edge {
     adjust: (options: EdgeOptions) => EdgeOptions = (o) => o
   ): Edge {
     return new Edge(from, to, adjust(this.given))
-  }
-
-  /**
-   * Resolve an anchor specification to a point on (or within) `node`.
-   *
-   * - `'auto'` (the default) computes the boundary point along the ray
-   *   from `node.center` toward `other`'s center — the edge terminates on
-   *   the node border, pointing at the other endpoint.
-   * - `'center'` returns the node's actual center. Previously this silently
-   *   aliased to `'auto'`; the refactor makes the two means-what-it-says.
-   * - Any other spec is delegated to `node.anchor(spec)` (named cardinals,
-   *   corners, numeric angles, aliases).
-   */
-  private resolveAnchor(
-    node: Anchorable,
-    other: PointLike | Anchorable,
-    spec: EdgeAnchorSpec
-  ): Point {
-    if (spec === 'auto') {
-      const otherCenter =
-        'center' in other ? other.center : point(other.x, other.y)
-      const angle = node.center.angleTo(otherCenter)
-      return node.anchor(angle)
-    }
-    return node.anchor(spec)
   }
 
   /**
@@ -517,20 +449,14 @@ export class Edge {
   // Properties
   // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Start point (with shortening applied)
-   */
+  /** Start point (with shortening applied). */
   get start(): Point {
-    if (this.shortenStart === 0) return this.from
-    return this.from.towardByDistance(this.to, this.shortenStart)
+    return this.path.startPoint ?? this.from
   }
 
-  /**
-   * End point (with shortening applied)
-   */
+  /** End point (with shortening applied). */
   get end(): Point {
-    if (this.shortenEnd === 0) return this.to
-    return this.to.towardByDistance(this.from, this.shortenEnd)
+    return this.path.endPoint ?? this.to
   }
 
   /**
@@ -555,214 +481,70 @@ export class Edge {
   }
 
   /**
-   * Bounding box as [minX, minY, maxX, maxY].
-   *
-   * Includes the bend points and, on a curved edge, the bezier control
-   * points — a bent edge or a loop bulges well past its endpoints, and a
-   * box that ignored that would clip it. Control points bound the curve
-   * conservatively (the curve lies inside their hull), so the box is
-   * never too small. Stroke width and arrow tips are not included.
+   * Bounding box of the line as [minX, minY, maxX, maxY]. Stroke width,
+   * arrow tips and labels are not included.
    */
   get bounds(): [number, number, number, number] {
-    if (this.routePath) return this.routePath.bounds
-    const pts: Point[] = [this.from, this.to, ...this.bendPoints]
-    if (this.routing === 'bezier') pts.push(...this.controlPoints)
-    let minX = Infinity
-    let minY = Infinity
-    let maxX = -Infinity
-    let maxY = -Infinity
-    for (const p of pts) {
-      minX = Math.min(minX, p.x)
-      minY = Math.min(minY, p.y)
-      maxX = Math.max(maxX, p.x)
-      maxY = Math.max(maxY, p.y)
-    }
-    return [minX, minY, maxX, maxY]
+    return this.path.bounds
   }
 
-  /**
-   * Control points for bezier routing
-   */
+  /** Control points for bezier routing. */
   get controlPoints(): [Point, Point] {
-    if (this._controlPoints) return this._controlPoints
+    return this.curve(this.from, this.to)
+  }
 
-    this._controlPoints = bezierControlPoints(this.from, this.to, {
+  private curve(from: Point, to: Point): [Point, Point] {
+    return bezierControlPoints(from, to, {
       out: this.outAngle,
       in: this.inAngle,
       bend: this.bendAngle,
       looseness: this.looseness,
       outLooseness: this.outLooseness,
       inLooseness: this.inLooseness,
+      minDistance: this.minDistance,
     })
-
-    return this._controlPoints
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
   // Path Access
   // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Get point at parameter t along the path (0 = start, 1 = end)
-   */
+  /** The point a fraction of the way along the edge, by distance (0 = start, 1 = end). */
   pointAt(t: number): Point {
-    if (this.routePath) return this.routePath.pointAt(t)
-    switch (this.routing) {
-      case 'horizontal-vertical': {
-        // -| path: horizontal first, then vertical
-        const corner = point(this.end.x, this.start.y)
-        const totalDist = Math.abs(this.end.x - this.start.x) + Math.abs(this.end.y - this.start.y)
-        const horizDist = Math.abs(this.end.x - this.start.x)
-        const horizT = totalDist > 0 ? horizDist / totalDist : 0.5
-
-        if (t <= horizT) {
-          return this.start.toward(corner, t / horizT)
-        } else {
-          return corner.toward(this.end, (t - horizT) / (1 - horizT))
-        }
-      }
-
-      case 'vertical-horizontal': {
-        // |- path: vertical first, then horizontal
-        const corner = point(this.start.x, this.end.y)
-        const totalDist = Math.abs(this.end.x - this.start.x) + Math.abs(this.end.y - this.start.y)
-        const vertDist = Math.abs(this.end.y - this.start.y)
-        const vertT = totalDist > 0 ? vertDist / totalDist : 0.5
-
-        if (t <= vertT) {
-          return this.start.toward(corner, t / vertT)
-        } else {
-          return corner.toward(this.end, (t - vertT) / (1 - vertT))
-        }
-      }
-
-      case 'bezier': {
-        // Cubic bezier
-        const [cp1, cp2] = this.controlPoints
-        const t2 = t * t
-        const t3 = t2 * t
-        const mt = 1 - t
-        const mt2 = mt * mt
-        const mt3 = mt2 * mt
-
-        return point(
-          mt3 * this.start.x + 3 * mt2 * t * cp1.x + 3 * mt * t2 * cp2.x + t3 * this.end.x,
-          mt3 * this.start.y + 3 * mt2 * t * cp1.y + 3 * mt * t2 * cp2.y + t3 * this.end.y
-        )
-      }
-
-      case 'straight':
-      default: {
-        if (this.bendPoints.length === 0) {
-          return this.start.toward(this.end, t)
-        }
-        const pts = [this.start, ...this.bendPoints, this.end]
-        const segLens: number[] = []
-        let total = 0
-        for (let i = 0; i < pts.length - 1; i++) {
-          const seg = pts[i]!.distanceTo(pts[i + 1]!)
-          segLens.push(seg)
-          total += seg
-        }
-        let target = t * total
-        for (let i = 0; i < segLens.length; i++) {
-          const seg = segLens[i]!
-          if (target <= seg || i === segLens.length - 1) {
-            return pts[i]!.toward(pts[i + 1]!, seg > 0 ? target / seg : 0)
-          }
-          target -= seg
-        }
-        return pts[pts.length - 1]!
-      }
-    }
+    return this.path.pointAt(t)
   }
 
-  /**
-   * Get tangent angle at parameter t (in degrees)
-   */
+  /** The direction of travel a fraction of the way along, degrees. */
   tangentAt(t: number): number {
-    const delta = 0.001
-    const p1 = this.pointAt(Math.max(0, t - delta))
-    const p2 = this.pointAt(Math.min(1, t + delta))
-    return p1.angleTo(p2)
+    return this.path.tangentAt(t)
   }
 
   /**
-   * Where a label sits: the point on the path at `label.pos` (default
-   * 0.5), offset to the left of the travel direction by `label.offset`
-   * (default 5; TikZ `auto=left`, negative flips sides).
+   * Where a label goes on this edge, and the box it takes up. `text` is
+   * the text style around the edge, under the label's own; `math` the
+   * renderer that will set its formulas.
    */
+  placeLabel(label: Label, text?: TextStyle, math?: MathRenderer): RiddenLabel {
+    return rideLabel(this.path, text ? { ...label, style: { ...text, ...label.style } } : label, math)
+  }
+
+  /** The centre of a label on this edge — see {@link placeLabel}. */
   labelPoint(label: Label): Point {
-    const pos = label.pos ?? DEFAULT_LABEL_POS
-    const offset = label.offset ?? DEFAULT_LABEL_OFFSET
-    const p = this.pointAt(pos)
-    const tangent = this.tangentAt(pos)
-    // Left of travel = counterclockwise normal = tangent − 90° in
-    // screen convention.
-    const rad = degToRad(tangent - 90)
-    return point(p.x + offset * Math.cos(rad), p.y + offset * Math.sin(rad))
+    return this.placeLabel(label).at
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
   // Path Generation
   // ─────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Get waypoints for the path (for non-bezier routing)
-   */
+  /** The points the edge runs through: its ends and the corners between them. */
   get waypoints(): Point[] {
-    if (this.routePath) return this.routePath.allPoints
-    switch (this.routing) {
-      case 'horizontal-vertical':
-        return [this.start, point(this.end.x, this.start.y), this.end]
-
-      case 'vertical-horizontal':
-        return [this.start, point(this.start.x, this.end.y), this.end]
-
-      case 'straight':
-      default:
-        return this.bendPoints.length > 0
-          ? [this.start, ...this.bendPoints, this.end]
-          : [this.start, this.end]
-    }
+    return this.path.segments.flatMap((s) => s.points.slice(-1))
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // SVG
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  /**
-   * Generate SVG path data
-   */
+  /** SVG path data. */
   toSVGPath(): string {
-    if (this.routePath) return this.routePath.toSVGPath()
-    switch (this.routing) {
-      case 'horizontal-vertical': {
-        const corner = point(this.end.x, this.start.y)
-        return `M ${this.start.x} ${this.start.y} L ${corner.x} ${corner.y} L ${this.end.x} ${this.end.y}`
-      }
-
-      case 'vertical-horizontal': {
-        const corner = point(this.start.x, this.end.y)
-        return `M ${this.start.x} ${this.start.y} L ${corner.x} ${corner.y} L ${this.end.x} ${this.end.y}`
-      }
-
-      case 'bezier': {
-        const [cp1, cp2] = this.controlPoints
-        return `M ${this.start.x} ${this.start.y} C ${cp1.x} ${cp1.y}, ${cp2.x} ${cp2.y}, ${this.end.x} ${this.end.y}`
-      }
-
-      case 'straight':
-      default: {
-        if (this.bendPoints.length === 0) {
-          return `M ${this.start.x} ${this.start.y} L ${this.end.x} ${this.end.y}`
-        }
-        const pts = [this.start, ...this.bendPoints, this.end]
-        return pts
-          .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`)
-          .join(' ')
-      }
-    }
+    return this.path.toSVGPath()
   }
 
   toString(): string {
@@ -874,10 +656,9 @@ export function bendRight(
 /**
  * Create a self-loop edge — TikZ's `\draw (A) to[loop above] (A);`
  *
- * Sugar for `edge(node, node, { loop: direction })`. On an
- * {@link Anchorable} the two endpoints land on the node's boundary in
- * the out and in directions, so the loop hangs off the named side; on a
- * bare point they coincide and `looseness` alone sets the size.
+ * Sugar for `edge(node, node, { loop: direction })`. On a node the loop
+ * hangs off the named side and grows with it; on a bare point its ends
+ * coincide and `looseness` alone sets the size.
  *
  * @param node - The node to create a loop on
  * @param direction - Direction of the loop: 'above', 'below', 'left', 'right' (default: 'above')

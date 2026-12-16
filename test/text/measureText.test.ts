@@ -3,9 +3,11 @@ import {
   measureText,
   setTextMeasurementBackend,
   getTextMeasurementBackend,
+  DEFAULT_FONT_FAMILY,
   LINE_HEIGHT,
 } from '../../src/text/measureText'
 import { node } from '../../src/node/Node'
+import { picture, point } from '../../src'
 import { allShapes } from '../../src/geometry/shapes'
 const SHAPES = allShapes
 
@@ -40,6 +42,12 @@ describe('measureText (metrics backend)', () => {
     const narrow = measureText('lll', { fontSize: 10 }).width
     const wide = measureText('mmm', { fontSize: 10 }).width
     expect(wide / narrow).toBeCloseTo((3 * 833) / (3 * 222), 6)
+  })
+
+  it('measures unnamed fonts as the ones they are painted in', () => {
+    const svg = picture().text(point(0, 0), 'x').node('A', { at: point(0, 0), text: 'y' }).toSVG()
+    expect([...svg.matchAll(/font-family="([^"]+)"/g)].map((m) => m[1])).toEqual([DEFAULT_FONT_FAMILY, DEFAULT_FONT_FAMILY])
+    expect(measureText('Hello').width).toBe(measureText('Hello', { fontFamily: 'Arial' }).width)
   })
 
   it('defaults to 14px sans-serif', () => {

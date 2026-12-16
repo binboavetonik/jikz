@@ -51,7 +51,7 @@ export default function render(container: HTMLElement) {
   // than tan's label on the vertical — otherwise the two collide where
   // the secant meets the tangent.
   pic.text(O.add(P(THETA - 16, R * 0.72)), '$\\sec\\theta$', { style: { fontSize: 12, fill: '#7c3aed' } })
-  pic.text(onCircle.add(point(6, -8)), '$(\\cos\\theta, \\sin\\theta)$', { textAnchor: 'start', style: { fontSize: 10 } })
+  pic.text(onCircle, '$(\\cos\\theta, \\sin\\theta)$', { at: 'north west', distance: 30, style: { fontSize: 10 } })
 
   pic.mount(container, { fit: true, padding: 10 })
 }

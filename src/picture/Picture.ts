@@ -2,9 +2,10 @@ import { JikzError } from '../core/errors'
 import { Point, point } from '../core/Point'
 import type { ShapeSet } from '../geometry/ShapeKind'
 import { Transform } from '../core/Transform'
-import { estimateLabelSize } from '../text/placeText'
+import { estimateLabelSize, measureFont } from '../text/labelLines'
 import type { Node } from '../node/Node'
-import type { Edge } from '../node/Edge'
+import { Edge } from '../node/Edge'
+import type { TextStyle } from '../text/Label'
 import type { Renderable, RenderOptions, TextOptions } from '../render/Renderer'
 import type { RenderStyle, StyleSpec } from '../render/StyleMapper'
 import type { ArrowTipDefinition } from '../render/ArrowTip'
@@ -274,7 +275,7 @@ export class Picture<S extends ShapeSet = {}>
   }
 
   /** This picture's math renderer, if it was given one. */
-  private get mathRenderer(): MathRenderer | undefined {
+  override get mathRenderer(): MathRenderer | undefined {
     return this.options.mathRenderer
   }
 
@@ -396,6 +397,7 @@ export class Picture<S extends ShapeSet = {}>
       levels: this.cascade,
       frame: this.frame,
       resolve: (spec, frame) => this.resolveStyles(spec, frame),
+      math: this.mathRenderer,
     }
     for (const item of this.itemList) renderItem(renderer, item, cascade)
     return this
@@ -404,10 +406,10 @@ export class Picture<S extends ShapeSet = {}>
   /**
    * Bounding box of everything in the picture, in picture space
    * (undefined when empty). Every transform is folded in but the
-   * picture's own `canvas` (it is applied by `resolveViewBox`). Text boxes are
-   * measured estimates (KaTeX formulas measure as their raw source
-   * string); edge label boxes and stroke widths are not included — pad
-   * in fit mode to cover them.
+   * picture's own `canvas` (it is applied by `resolveViewBox`). Edges
+   * count along their whole route, with their labels. Text boxes are
+   * measured estimates; stroke widths and arrow tips are not included —
+   * pad in fit mode to cover them.
    */
   contentBounds(): [number, number, number, number] | undefined {
     let minX = Infinity
@@ -423,7 +425,7 @@ export class Picture<S extends ShapeSet = {}>
     // TikZ `use as bounding box`: flagged items, if any, are the box.
     const flagged = hasBoundingBoxItems(this.itemList)
     for (const item of this.itemList) {
-      growBounds(item, grow, undefined, flagged)
+      growBounds(item, grow, { levels: this.cascade, math: this.mathRenderer, onlyFlagged: flagged })
     }
     return minX === Infinity ? undefined : [minX, minY, maxX, maxY]
   }
@@ -544,6 +546,7 @@ interface Cascade {
   levels: readonly StyleLevel[]
   frame: Frame
   resolve: (spec: StyleSpec | undefined, frame: Frame) => Partial<RenderStyle>[]
+  math: MathRenderer | undefined
 }
 
 /** Map an axis-aligned box through a transform, returning its new AABB. */
@@ -582,7 +585,7 @@ function renderItem(
   if (item.kind === 'node') {
     const paint = paintOf({}, 'node', item.options, cascade)
     preactions(renderer, item.node.shape, item.options, paint, cascade)
-    renderer.renderNode(item.node, withPaint(item.options, paint, cascade))
+    renderer.renderNode(item.node, withPaint(item.options, paint, cascade, item.node.textStyle))
     postactions(renderer, item.node.shape, item.options, paint, cascade)
   } else if (item.kind === 'edge') {
     const outline = pathFromSVG(item.edge.toSVGPath())
@@ -617,7 +620,7 @@ function renderItem(
     // backend gets it for free. Scope `style` deliberately does NOT
     // cascade onto text: a scope setting `fill` for its shapes would
     // otherwise recolor every label inside it. `every.text` does.
-    renderer.renderText(item.text, textCenter(item), toTextOptions(item.options, cascade.levels))
+    renderer.renderText(item.text, textCenter(item, cascade.math), toTextOptions(item.options, cascade.levels))
   }
 }
 
@@ -717,16 +720,22 @@ function renderScope(renderer: PictureRenderer, scope: Scope<any>, parent: Casca
     levels: scope.cascade,
     frame: scope.frame,
     resolve: parent.resolve,
+    math: parent.math,
   }
   for (const sub of scope.items) renderItem(renderer, sub, cascade)
   if (grouped) renderer.endGroup!()
 }
 
-/** A node's or edge's options with its paint, and `every.text` under its `textStyle`. */
+/**
+ * A node's or edge's options with its paint, and its text style: from
+ * `every.text`, then `own` — what a node was sized with — then the
+ * item's options.
+ */
 function withPaint(
   options: RenderOptions | undefined,
   paint: Paint,
-  cascade: Cascade
+  cascade: Cascade,
+  own?: TextStyle
 ): RenderOptions | undefined {
   const style = paint.result
   const text = everyText(cascade.levels)
@@ -735,20 +744,17 @@ function withPaint(
   return {
     ...options,
     ...(styled ? { style } : {}),
-    ...(text ? { textStyle: { ...text, ...options?.textStyle } } : {}),
+    ...(text ? { textStyle: { ...text, ...own, ...options?.textStyle } } : {}),
   }
 }
 
 /** Resolved render point for a text item (placement-aware). */
-function textCenter(item: Extract<PictureItem, { kind: 'text' }>): Point {
+function textCenter(item: Extract<PictureItem, { kind: 'text' }>, math: MathRenderer | undefined): Point {
   const o = item.options
   if (o?.at === undefined) return item.at
-  return placeText(item.at, item.text, {
-    at: o.at,
-    distance: o.distance,
-    fontSize: o.style?.fontSize,
-    fontFamily: o.style?.fontFamily,
-  })
+  const { at, distance, style } = o
+  const { fontSize, fontFamily } = style ?? {}
+  return placeText(item.at, item.text, { at, distance, fontSize, fontFamily }, math)
 }
 
 /**
@@ -764,14 +770,33 @@ function hasBoundingBoxItems(items: readonly PictureItem[]): boolean {
   )
 }
 
+/** What an item's bounds depend on besides itself. */
+interface Around {
+  /** The styles in force: labels are measured in the font they get. */
+  levels: readonly StyleLevel[]
+  math: MathRenderer | undefined
+  /** The canvas transforms of the scopes around. */
+  transform?: Transform
+  /** Count only what is flagged `useAsBoundingBox`. */
+  onlyFlagged: boolean
+}
+
 function growBounds(
   item: PictureItem,
   grow: (b: readonly [number, number, number, number]) => void,
-  transform: Transform | undefined,
-  onlyFlagged = false
+  around: Around
 ): void {
+  const { transform, onlyFlagged, math, levels } = around
   const add = (b: readonly [number, number, number, number]) =>
     grow(transform ? mapBox(b, transform) : b)
+  const addEdge = (edge: Edge, text: TextStyle | undefined) => {
+    add(edge.bounds)
+    for (const label of edge.labels) {
+      const { at, width, height, rotate = 0 } = edge.placeLabel(label, text, math)
+      const box = [at.x - width / 2, at.y - height / 2, at.x + width / 2, at.y + height / 2] as const
+      add(rotate ? mapBox(box, Transform.rotationAround(at.x, at.y, rotate)) : box)
+    }
+  }
 
   if (onlyFlagged && item.kind !== 'scope' && item.kind !== 'pen' && !(item.kind === 'bare' && item.boundingBox)) {
     return
@@ -779,11 +804,11 @@ function growBounds(
   if (item.kind === 'node') {
     add(item.node.bounds)
   } else if (item.kind === 'edge') {
-    // Control points can bulge past the endpoints on bent edges.
-    const pts = [item.edge.from, item.edge.to, ...item.edge.controlPoints]
-    for (const p of pts) add([p.x, p.y, p.x, p.y])
+    addEdge(item.edge, { ...everyText(levels), ...item.options?.textStyle })
   } else if (item.kind === 'bare') {
-    if (item.obj instanceof Point) {
+    if (item.obj instanceof Edge) {
+      addEdge(item.obj, item.options?.textStyle)
+    } else if (item.obj instanceof Point) {
       add([item.obj.x, item.obj.y, item.obj.x, item.obj.y])
     } else {
       const b = (item.obj as { bounds?: [number, number, number, number] }).bounds
@@ -805,10 +830,11 @@ function growBounds(
       add(b)
     }
   } else if (item.kind === 'pen') {
-    for (const sub of item.pen.items()) growBounds(sub, grow, transform, onlyFlagged)
+    for (const sub of item.pen.items()) growBounds(sub, grow, around)
   } else if (item.kind === 'scope') {
     const local = item.scope.groupOptions.transform
     const next = local && transform ? transform.compose(local) : (local ?? transform)
+    const inside: Around = { ...around, transform: next, levels: item.scope.cascade }
     const clipBounds = (item.scope.groupOptions.clip as { bounds?: readonly [number, number, number, number] } | undefined)?.bounds
     if (clipBounds) {
       // Nothing outside the clip paints: fit to the content ∩ clip.
@@ -816,20 +842,17 @@ function growBounds(
       const collect = (b: readonly [number, number, number, number]) => {
         sx0 = Math.min(sx0, b[0]); sy0 = Math.min(sy0, b[1]); sx1 = Math.max(sx1, b[2]); sy1 = Math.max(sy1, b[3])
       }
-      for (const sub of item.scope.items) growBounds(sub, collect, next, onlyFlagged)
+      for (const sub of item.scope.items) growBounds(sub, collect, inside)
       if (sx0 === Infinity) return
       const c = next ? mapBox(clipBounds, next) : clipBounds
       const ix0 = Math.max(sx0, c[0]), iy0 = Math.max(sy0, c[1]), ix1 = Math.min(sx1, c[2]), iy1 = Math.min(sy1, c[3])
       if (ix0 <= ix1 && iy0 <= iy1) grow([ix0, iy0, ix1, iy1])
       return
     }
-    for (const sub of item.scope.items) growBounds(sub, grow, next, onlyFlagged)
+    for (const sub of item.scope.items) growBounds(sub, grow, inside)
   } else {
-    let center = textCenter(item)
-    const { width, height } = estimateLabelSize(item.text, {
-      fontSize: item.options?.style?.fontSize,
-      fontFamily: item.options?.style?.fontFamily,
-    })
+    let center = textCenter(item, math)
+    const { width, height } = estimateLabelSize(item.text, measureFont(item.options?.style), math)
     // Bare text without a placement sits on its point as its anchors
     // say: `textAnchor: 'start'` runs right from it, `'end'` left; a
     // hanging baseline hangs below, an alphabetic one sits above.

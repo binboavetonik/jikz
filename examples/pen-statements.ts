@@ -8,10 +8,10 @@ export default function render(container: HTMLElement) {
   pic.pen({ style: { stroke: '#0f172a', strokeWidth: 1.6 } })
     .moveTo(40, 170)  .label('A', { at: 'south west' })
     .lineTo(300, 170) .label('B', { at: 'south east' })
-                      .label('c', { pos: 0.5, offset: -10 })  // below the base
+                      .label('c', { pos: 0.5, swap: true })  // below the base
     .lineTo(300, 90)  .label('C', { at: 'north east' })
-                      .label('a', { pos: 0.5, offset: -10 })  // right of BC
-    .close()          .label('b', { pos: 0.5, offset: 10 })   // rides C→A
+                      .label('a', { pos: 0.5, swap: true })  // right of BC
+    .close()          .label('b', { pos: 0.5 })   // rides C→A
 
   pic.mount(container, { fit: true, padding: 12 })
 }

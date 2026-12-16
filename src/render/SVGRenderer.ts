@@ -1,9 +1,7 @@
 import { JikzError, warn } from '../core/errors'
 import { Point } from '../core/Point'
-import { LINE_HEIGHT, measureText } from '../text/measureText'
-import { DEFAULT_LABEL_FONT_SIZE } from '../text/placeText'
-import { labelLines, measureFont } from '../text/labelLines'
-import { readableAngle } from '../text/Label'
+import { DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, LINE_HEIGHT, measureText } from '../text/measureText'
+import { formulaSize, labelLines, measureFont } from '../text/labelLines'
 import type { Transform } from '../core/Transform'
 import { PANZOOM_VIEWPORT_CLASS } from './PanZoom'
 import { Path } from '../path/Path'
@@ -94,7 +92,6 @@ import {
   isMixedLabel,
   labelBody,
   runsBody,
-  formulaGlyphs,
   type LabelRun,
 } from './MathRenderer'
 import type { GroupRenderOptions, PictureRenderer } from '../picture/Picture'
@@ -139,10 +136,13 @@ const BASELINE_TO_MIDDLE_EM: Readonly<Partial<Record<NonNullable<TextOptions['do
 }
 
 /**
- * The size at which Times letters are as wide as KaTeX's, em: KaTeX
- * sets a formula at 1.21 times the label's font size, in wider letters.
+ * From the baseline of a line up to the middle of a formula on it, px:
+ * the two share a baseline when the renderer says where the formula's
+ * is, else the formula is centred on the line.
  */
-const FORMULA_EM = 1.4
+function formulaRise({ height, depth }: { height?: number; depth?: number }, fontSize: number): number {
+  return height !== undefined && depth !== undefined ? height / 2 - depth : BASELINE_EM * fontSize
+}
 
 /** Box for a formula whose size nobody knows, px; it overflows visibly. */
 const UNMEASURED_FORMULA = { width: 200, height: 50 } as const
@@ -790,8 +790,8 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
       o.startOffset ?? (anchor === 'middle' ? 0.5 : anchor === 'end' ? 1 : 0)
 
     const textAttrs: Record<string, unknown> = {
-      'font-family': o.fontFamily ?? 'sans-serif',
-      'font-size': o.fontSize ?? 14,
+      'font-family': o.fontFamily ?? DEFAULT_FONT_FAMILY,
+      'font-size': o.fontSize ?? DEFAULT_FONT_SIZE,
       'font-weight': o.fontWeight ?? 'normal',
       fill: o.color ?? style.stroke ?? '#000',
     }
@@ -882,8 +882,8 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     if (node.text) {
       const textOpts = { ...node.textStyle, ...options?.textStyle }
       const textStyleAttrs = {
-        'font-family': textOpts.fontFamily ?? 'sans-serif',
-        'font-size': textOpts.fontSize ?? 14,
+        'font-family': textOpts.fontFamily ?? DEFAULT_FONT_FAMILY,
+        'font-size': textOpts.fontSize ?? DEFAULT_FONT_SIZE,
         'font-weight': textOpts.fontWeight ?? 'normal',
         fill: textOpts.fill ?? style.stroke ?? '#000',
         ...(textOpts.fontStyle ? { 'font-style': textOpts.fontStyle } : {}),
@@ -942,10 +942,9 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     // edge already paints the path (a filled lens under a bend). Behind
     // both, the label follows the pen.
     for (const label of edge.labels) {
-      const at = edge.labelPoint(label)
       const textOpts = { ...options?.textStyle, ...label.style }
-      const fontSize = textOpts.fontSize ?? DEFAULT_LABEL_FONT_SIZE
-      const slope = label.sloped ? readableAngle(edge.tangentAt(label.pos ?? 0.5)) : undefined
+      const { at, rotate: slope } = edge.placeLabel(label, textOpts, this.mathRenderer)
+      const fontSize = textOpts.fontSize ?? DEFAULT_FONT_SIZE
       if (isLaTeX(label.text)) {
         const ink = textOpts.fill ?? style.stroke ?? '#000'
         const { fontFamily, fontWeight, fontStyle } = textOpts
@@ -959,7 +958,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
       }
       const content = labelBody(label.text)
       const font: Record<string, unknown> = {
-        'font-family': textOpts.fontFamily ?? 'sans-serif',
+        'font-family': textOpts.fontFamily ?? DEFAULT_FONT_FAMILY,
         'font-size': fontSize,
         'text-anchor': 'middle',
         'dominant-baseline': 'middle',
@@ -996,8 +995,8 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
       .text(content)
       .move(position.x, position.y)
       .font({
-        'font-family': options?.fontFamily ?? 'sans-serif',
-        'font-size': options?.fontSize ?? 14,
+        'font-family': options?.fontFamily ?? DEFAULT_FONT_FAMILY,
+        'font-size': options?.fontSize ?? DEFAULT_FONT_SIZE,
         'font-weight': options?.fontWeight ?? 'normal',
         ...(options?.fontStyle ? { 'font-style': options.fontStyle } : {}),
         // Glyphs are painted with `fill`, but only an EXPLICIT one: the
@@ -1011,7 +1010,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
         'dominant-baseline': options?.dominantBaseline ?? 'auto',
         ...(options?.rotate ? { transform: `rotate(${options.rotate} ${position.x} ${position.y})` } : {}),
       })
-      .lines(content, (options?.fontSize ?? 14) * LINE_HEIGHT)
+      .lines(content, (options?.fontSize ?? DEFAULT_FONT_SIZE) * LINE_HEIGHT)
 
     return this.applyOptions(el, options)
   }
@@ -1059,13 +1058,16 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
       // Size the box from the measured formula when the math renderer
       // supports it (browser); otherwise keep the generous default —
       // overflow:visible keeps long formulas unclipped either way.
-      const fontSize = options?.fontSize
-      const measured = mathRenderer.measure?.(tex, { displayMode, fontSize })
-      const size = {
-        width: Math.ceil(measured?.width ?? UNMEASURED_FORMULA.width),
-        height: Math.ceil(measured?.height ?? UNMEASURED_FORMULA.height),
-      }
-      const el = this.placeFormula(mathRenderer, markup, position, size, container, fontSize ?? 14, ink)
+      const fontSize = options?.fontSize ?? DEFAULT_FONT_SIZE
+      const size = formulaSize({ kind: 'math', tex, displayMode }, fontSize, mathRenderer)
+      const toMiddle = BASELINE_TO_MIDDLE_EM[options?.dominantBaseline ?? 'middle']
+      const center = position.add(
+        size.width * (0.5 - LINE_SHARE[options?.textAnchor ?? 'middle']),
+        toMiddle === undefined ? 0 : (toMiddle + BASELINE_EM) * fontSize - formulaRise(size, fontSize)
+      )
+      const { height } = size
+      const box = height === undefined ? UNMEASURED_FORMULA : { width: Math.ceil(size.width), height: Math.ceil(height) }
+      const el = this.placeFormula(mathRenderer, markup, center, box, container, fontSize, ink)
       return this.applyOptions(el, options)
     }
 
@@ -1075,9 +1077,13 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
       .center(position.x, position.y)
       .font({
         'font-family': options?.fontFamily ?? 'serif',
-        'font-size': options?.fontSize ?? 14,
+        'font-size': options?.fontSize ?? DEFAULT_FONT_SIZE,
         'font-style': 'italic',
         fill: ink,
+      })
+      .attr({
+        'text-anchor': options?.textAnchor ?? 'middle',
+        'dominant-baseline': options?.dominantBaseline ?? 'middle',
       })
 
     return this.applyOptions(el, options)
@@ -1159,10 +1165,10 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     ink: string,
     align: 'left' | 'center' | 'right' = 'center'
   ): SVGElement {
-    const fontSize = options?.fontSize ?? 14
+    const fontSize = options?.fontSize ?? DEFAULT_FONT_SIZE
     const font = {
       fontSize,
-      fontFamily: options?.fontFamily ?? 'sans-serif',
+      fontFamily: options?.fontFamily ?? DEFAULT_FONT_FAMILY,
       fontWeight: String(options?.fontWeight ?? 'normal'),
       fontStyle: options?.fontStyle,
     }
@@ -1235,19 +1241,14 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
       // sized without them.
       return this.layRun({ kind: 'text', text: run.tex }, { fontSize, fontFamily: 'serif', fontStyle: 'italic' }, ink)
     }
-    const measured = math.measure?.(run.tex, { displayMode: run.displayMode, fontSize })
-    const width =
-      measured?.width ??
-      measureText(formulaGlyphs(run.tex), { fontSize: fontSize * FORMULA_EM, fontFamily: 'serif' }).width
-    // On the baseline when the renderer says where the formula's is, else
-    // centred on the line.
-    const rise =
-      measured?.depth !== undefined ? measured.height / 2 - measured.depth : BASELINE_EM * fontSize
+    const size = formulaSize(run, fontSize, math)
+    const { width, height } = size
+    const rise = formulaRise(size, fontSize)
     return {
       width,
       paint: (g, x, baseline) => {
         const center = new Point(x + width / 2, baseline - rise)
-        this.placeFormula(math, markup, center, measured ?? UNMEASURED_FORMULA, g, fontSize, ink)
+        this.placeFormula(math, markup, center, height === undefined ? UNMEASURED_FORMULA : { width, height }, g, fontSize, ink)
       },
     }
   }

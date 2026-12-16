@@ -12,7 +12,7 @@ export default function render(container: HTMLElement) {
   pic.pen({ style: { stroke: '#94a3b8', dash: 'dashed' } })
     .moveTo('P')
     .vhTo('Q')
-    .label('L', { pos: 0.5, offset: 8 })
+    .label('L', { pos: 0.5 })
 
   // push() restyles mid-statement: one statement, two looks
   pic.pen({ style: { stroke: '#2563eb' } })

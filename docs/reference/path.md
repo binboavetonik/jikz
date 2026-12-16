@@ -17,8 +17,10 @@ path()
   .close()              // Z
 ```
 
-Inspection: `segments`, `length`, `pointAt(t)`, `bounds`,
-`toSVGPath()`.
+Inspection: `segments`, `bounds` (tight: what the curve covers, not its
+control points), `toSVGPath()`, and by distance along it: `length`,
+`pointAt(t)`, `tangentAt(t)` with `t` from 0 to 1. `fractionAt(t)`
+turns TikZ's `pos=t`, the curves' own parameter, into such a fraction.
 
 ## Path operations (`src/path/PathOperations.ts`)
 
@@ -27,7 +29,8 @@ Inspection: `segments`, `length`, `pointAt(t)`, `bounds`,
 | `offsetPath(p, d)` | parallel curve at signed distance |
 | `doublePath(p, spacing)` | TikZ `double` as two real offset paths |
 | `smoothPath(p, tension)` | polyline → spline |
-| `subPath(p, t0, t1)` | the `t0..t1` portion (arc-length param) |
+| `subPath(p, t0, t1)` | the `t0..t1` portion by distance; curves stay curves |
+| `shortenPath(p, start, end)` | cut px off either end, along the path |
 | `reversePath(p)` | reverse direction |
 | `concatPaths(...)` | join end-to-start |
 
@@ -86,7 +89,7 @@ Options: `mode`, `style`, `shortenStart`, `shortenEnd`.
 
 Covered in [tutorial 5](../tutorials/05-paths-and-pen.md). Summary:
 one statement compiles to one path per style run; `label({ at })` hangs
-on the pen position, `label({ pos, offset })` rides the last segment;
+on the pen position, `label({ pos })` rides the last segment;
 `coordinate(name)` names the position; `push(options)` restyles
 mid-statement.
 
@@ -104,8 +107,10 @@ Guides are paths, anything with an outline, or a line.
 `edge(a, b, { route })` takes an `EdgeRouter`, `(from, to, edge) =>
 Path`, in place of the built-in routing — TikZ's `to path`.
 `straightRouter`, `orthogonalRouter({ first })` and `busRouter({ x |
-y })` are exported; arrows, labels (`pos`), bounds and `shorten*`
-follow the routed path.
+y })` are exported. `from` and `to` are the nodes' centres, or the
+anchors the edge names; the edge cuts the path off where it crosses the
+borders, so a router only has to say which way to go. Arrows, labels
+(`pos`), bounds and `shorten*` follow the result, `edge.path`.
 
 ## rotatePath
 

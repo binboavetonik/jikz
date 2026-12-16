@@ -14,7 +14,8 @@ import { rect } from '../../src/geometry/Rectangle'
 import { arc } from '../../src/geometry/Arc'
 import { Rotated } from '../../src/geometry/Rotated'
 import { placeText } from '../../src/text/placeText'
-import { measureText } from '../../src/text/measureText'
+import { DEFAULT_FONT_SIZE, measureText } from '../../src/text/measureText'
+import type { Label } from '../../src/text/Label'
 import { DEFAULT_LABEL_DISTANCE } from '../../src/node/Node'
 
 function textXY(svg: string, content: string): { x: number; y: number } {
@@ -28,7 +29,7 @@ describe('draw-verb labels', () => {
     const svg = picture()
       .draw(circle(point(100, 100), 30), { label: { text: 'C', at: 'east' } })
       .toSVG({ width: 200, height: 200 })
-    const m = measureText('C', { fontSize: 12 })
+    const m = measureText('C', { fontSize: DEFAULT_FONT_SIZE })
     const xy = textXY(svg, 'C')
     expect(xy.x).toBeCloseTo(130 + DEFAULT_LABEL_DISTANCE + m.width / 2, 6)
     expect(xy.y).toBeCloseTo(100, 6)
@@ -44,7 +45,7 @@ describe('draw-verb labels', () => {
     const expected = placeText(point(200, 100), 'cos', {
       at: 'east',
       distance: 6,
-      fontSize: 12,
+      fontSize: DEFAULT_FONT_SIZE,
     })
     const xy = textXY(svg, 'cos')
     expect(xy.x).toBeCloseTo(expected.x, 6)
@@ -129,64 +130,40 @@ describe('draw-verb label frame', () => {
   })
 })
 
-describe('draw-verb path labels (pos/offset)', () => {
-  it('midway on an eastbound line: left of travel = above', () => {
-    const svg = picture()
-      .draw(line(point(0, 100), point(200, 100)), {
-        label: { text: 'L', pos: 0.5, offset: 8 },
-      })
-      .toSVG({ width: 220, height: 200 })
-    expect(textXY(svg, 'L')).toEqual({ x: 100, y: 92 })
+describe('draw-verb path labels (pos)', () => {
+  const eastbound = line(point(0, 100), point(200, 100))
+  const half = measureText('L', { fontSize: DEFAULT_FONT_SIZE }).height / 2
+  const at = (label: Label) =>
+    textXY(picture().draw(eastbound, { label }).toSVG({ width: 220, height: 200 }), label.text)
+
+  it('midway on an eastbound line: left of travel = above, right with `swap`', () => {
+    expect(at({ text: 'L', pos: 0.5, distance: 8 })).toEqual({ x: 100, y: 92 - half })
+    expect(at({ text: 'L', pos: 0.5, distance: 8, swap: true })).toEqual({ x: 100, y: 108 + half })
   })
 
-  it('pos 0/1 sit at the endpoints; negative offset flips sides', () => {
-    const svg = picture()
-      .draw(line(point(0, 100), point(200, 100)), {
-        labels: [
-          { text: 'S', pos: 0, offset: 0 },
-          { text: 'E', pos: 1, offset: 0 },
-          { text: 'B', pos: 0.5, offset: -8 },
-        ],
-      })
-      .toSVG({ width: 220, height: 200 })
-    expect(textXY(svg, 'S')).toEqual({ x: 0, y: 100 })
-    expect(textXY(svg, 'E')).toEqual({ x: 200, y: 100 })
-    expect(textXY(svg, 'B')).toEqual({ x: 100, y: 108 }) // right of travel = below
+  it("the gap is the same 4 px as everywhere; `at: 'center'` is on the line", () => {
+    expect(at({ text: 'L', pos: 0.5 })).toEqual({ x: 100, y: 96 - half })
+    expect(at({ text: 'S', pos: 0, at: 'center' })).toEqual({ x: 0, y: 100 })
+    expect(at({ text: 'E', pos: 1, at: 'center' })).toEqual({ x: 200, y: 100 })
   })
 
-  it('default offset is 5 (Edge labelOffset default)', () => {
-    const svg = picture()
-      .draw(line(point(0, 100), point(200, 100)), { label: { text: 'L', pos: 0.5 } })
-      .toSVG({ width: 220, height: 200 })
-    expect(textXY(svg, 'L')).toEqual({ x: 100, y: 95 })
+  it('`at` names the side instead: TikZ `node[midway, below]`', () => {
+    expect(at({ text: 'L', pos: 0.25, at: 'south' })).toEqual({ x: 50, y: 104 + half })
   })
 
-  it('arc midpoint: positive offset lands radially outward', () => {
+  it('arc midpoint: left of travel lands radially outward', () => {
     // arc(-90°→0°) midpoint at 315°; travel is cw, left = outward
     const svg = picture()
-      .draw(arc(point(0, 0), 50, -90, 0), {
-        label: { text: 'a', pos: 0.5, offset: 10 },
-      })
+      .draw(arc(point(0, 0), 50, -90, 0), { label: { text: 'a', pos: 0.5 } })
       .toSVG({ width: 100, height: 100 })
     const xy = textXY(svg, 'a')
-    expect(Math.hypot(xy.x, xy.y)).toBeCloseTo(60, 4)
+    expect(xy.x).toBeCloseTo(-xy.y, 4)
+    expect(Math.hypot(xy.x, xy.y)).toBeGreaterThan(54)
   })
 
-  it('pos wins over at when both are given', () => {
-    const svg = picture()
-      .draw(line(point(0, 100), point(200, 100)), {
-        label: { text: 'L', pos: 0.5, offset: 8, at: 'north' },
-      })
-      .toSVG({ width: 220, height: 200 })
-    expect(textXY(svg, 'L')).toEqual({ x: 100, y: 92 })
-  })
-
-  it('circle with pos throws (angle-based pointAt); point throws too', () => {
-    expect(() =>
-      picture().draw(circle(point(0, 0), 10), { label: { text: 'x', pos: 0.5 } })
-    ).toThrow(/angle-based/)
-    expect(() =>
-      picture().draw(point(0, 0), { label: { text: 'x', pos: 0.5 } })
-    ).toThrow(/pointAt/)
+  it('circle and point have nothing to ride', () => {
+    for (const shape of [circle(point(0, 0), 10), point(0, 0)]) {
+      expect(() => picture().draw(shape, { label: { text: 'x', pos: 0.5 } })).toThrow(/needs something to ride/)
+    }
   })
 })

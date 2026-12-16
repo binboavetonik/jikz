@@ -221,14 +221,6 @@ function positionsOf(spec: MarkingSpec): number[] {
   return [0.5]
 }
 
-/** Tangent angle at t, from two nearby samples (screen convention). */
-function tangentAt(p: Path, t: number): number {
-  const delta = 0.001
-  const p1 = p.pointAt(Math.max(0, t - delta))
-  const p2 = p.pointAt(Math.min(1, t + delta))
-  return p1.angleTo(p2)
-}
-
 /**
  * A path plus marks placed along it — what {@link markPath} returns.
  * Renders as the base path (with the caller's style) followed by each
@@ -295,7 +287,7 @@ export function markPath(guide: PathLike, ...specs: readonly MarkingSpec[]): Mar
     for (const t of positionsOf(spec)) {
       marks.push({
         point: p.pointAt(t),
-        angle: artwork.rotate ? tangentAt(p, t) : 0,
+        angle: artwork.rotate ? p.tangentAt(t) : 0,
         ...(artwork.rotate ? {} : { fixed: true }),
         d: artwork.d,
         filled: artwork.filled,

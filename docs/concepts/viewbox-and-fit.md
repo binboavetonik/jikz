@@ -20,16 +20,17 @@ laid out for a known frame — the common case for hand-placed figures.
 pic.mount(container, { fit: true, padding: 12 })
 ```
 
-jikz measures the content bounds (geometry, strokes, labels — pushed
-out by their `distance`, so text is included) and emits a viewBox
-that wraps them, plus `padding`. Choose this when:
+jikz measures the content bounds — geometry, edges along their whole
+route, nodes, and labels pushed out by their `distance` — and emits a
+viewBox that wraps them, plus `padding`. Choose this when:
 
 - content size is data-driven (graphs, generated diagrams),
 - you're iterating and tired of nudging `width`/`height`,
 - you're porting TikZ and expect TikZ's auto-sizing behavior.
 
-`fit` measures the *compiled* scene, so labels, arrowheads, and
-decorations all count — nothing clips.
+`fit` measures the *compiled* scene, so labels and decorations count.
+Stroke widths and arrow tips do not: leave a few px of `padding` for
+them.
 
 ## Canvas transforms interact with fit
 

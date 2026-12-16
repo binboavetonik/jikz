@@ -172,10 +172,11 @@ export class Ellipse implements Shape {
   }
 
   /**
-   * Point on the ellipse boundary at the given angle (degrees).
+   * The point of the outline in the direction `angle` (degrees) from the
+   * centre. ({@link pointAt} takes the ellipse's own parameter instead.)
    */
   boundaryPoint(angle: number): Point {
-    return this.pointAt(angle)
+    return this.anchor(angle)
   }
 
   /**

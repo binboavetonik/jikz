@@ -16,7 +16,12 @@ pic.edge('A', 'B', { arrowEnd: 'stealth', label: 'connects' })
 A **bare node name** as an endpoint resolves to the boundary point
 facing the other endpoint — TikZ's `\draw (A) -- (B)` behavior. No
 padding math, no intersection code; resize or move a node and the edge
-re-clips.
+re-clips. The same goes for every route: a curve leaves the border in
+the direction it sets off, and the legs of a corner cross it square:
+
+```ts
+pic.edge('A', 'B', { routing: 'horizontal-vertical' })   // TikZ (A) -| (B)
+```
 
 ## Pinning an anchor
 
@@ -43,10 +48,12 @@ pic.edge('D', 'D')                                         // self-edge → loop
 - `out`/`in` — absolute angles in
   [screen convention](../concepts/coordinate-system.md) (270 = north).
 - `looseness` — multiplies the control-point distance; TikZ's
-  `looseness=` key.
+  `looseness=` key. `minDistance` is its floor (TikZ `min distance`).
 - `loop` — `'above' | 'below' | 'left' | 'right'`, TikZ's
-  `to[loop above]`. Sets `out`/`in` and a larger `looseness`; an
-  explicit `out`, `in` or `looseness` still wins.
+  `to[loop above]`. Sets `out`/`in`, `looseness: 8` and a
+  `minDistance` of 5mm, as TikZ does; your own still win.
+- `shortenStart`/`shortenEnd` — px cut off along the line, however it
+  bends (TikZ `shorten <`/`shorten >`).
 
 ### Self-edges
 
@@ -87,14 +94,26 @@ Sizes, outlines, several tips in a row and tips of your own:
 ```ts
 pic.edge('input', 'transform', { arrowEnd: 'stealth', label: 'map' })
 // placement control:
-pic.edge('H', 'HH', { label: { text: '1/2', pos: 0.62 }, })   // TikZ node[pos=0.62]
+pic.edge('H', 'HH', { label: { text: '1/2', pos: 0.62 } })     // TikZ node[pos=0.62, auto]
+pic.edge('A', 'B', { label: { text: 'ok', swap: true } })      // on the other side
+pic.edge('A', 'B', { label: { text: 'ok', at: 'north' } })     // TikZ node[midway, above]
 ```
 
-A label is the same `Label` type nodes and draw verbs use: `pos`
-rides the path by arc length (0.5 = midway, TikZ `node[midway]`),
-`offset` pushes perpendicular (left of travel; negative flips, TikZ
-`swap`), `style` sets its font and colour. `labels: [...]` puts
-several on one edge. `$...$` math works here too:
+A label is the same `Label` type nodes and draw verbs use, and it goes
+beside the line:
+
+- `pos` — how far along, as a share of the length: 0.5 is half way
+  whatever the shape of the line. (TikZ's `pos` is the curve's own
+  parameter, which is not distance; `pos: { t: 0.3 }` is that.)
+- The label sits on the **left** of the way the edge travels, or on the
+  right with `swap: true`.
+- `distance` — the gap between the line and the text's box, 4px by
+  default. It holds for text of any size on a line of any slope.
+- `at` — a direction from the point instead of a side of the line;
+  `at: 'center'` puts the text on the line.
+- `sloped: true` turns it along the line; `style` sets font and colour.
+
+`labels: [...]` puts several on one edge. `$...$` math works here too:
 `{ label: '$\\Rightarrow$' }`.
 
 ## A real diagram
@@ -105,7 +124,7 @@ labels, and a self-loop:
 
 ```ts
 pic.edge('CLOSED', 'SYN', { arrowEnd: 'stealth', label: 'send SYN', bendAngle: 15 })
-pic.edge('EST', 'EST',    { out: 240, in: 300, looseness: 5, label: 'data' })
+pic.edge('EST', 'EST',    { arrowEnd: 'stealth', loop: 'above', label: 'data' })
 ```
 
 ## What to notice

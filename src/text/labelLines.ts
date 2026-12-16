@@ -3,9 +3,17 @@
  * and the renderer both start from here, so a label is measured as the
  * lines it is painted as.
  */
-import { splitLabelRuns, runsBody, type LabelRun } from '../render/MathRenderer'
+import {
+  formulaGlyphs,
+  labelBody,
+  resolveMathRenderer,
+  runsBody,
+  splitLabelRuns,
+  type LabelRun,
+  type MathRenderer,
+} from '../render/MathRenderer'
 import type { TextStyle } from './Label'
-import type { TextMeasureOptions } from './measureText'
+import { DEFAULT_FONT_SIZE, measureText, type TextMeasureOptions, type TextMetrics } from './measureText'
 import { fillLines, wrapText } from './wrapText'
 
 const SPACE: LabelRun = { kind: 'text', text: ' ' }
@@ -17,6 +25,59 @@ export function measureFont(style: TextStyle | undefined): TextMeasureOptions {
     fontFamily: style?.fontFamily,
     fontWeight: style?.fontWeight === undefined ? undefined : String(style.fontWeight),
   }
+}
+
+/**
+ * The size at which Times letters are as wide as KaTeX's, em: KaTeX
+ * sets a formula at 1.21 times the label's font size, in wider letters.
+ */
+const FORMULA_EM = 1.4
+
+/** The size `math` sets a formula at — measured, or failing that estimated from its letters. */
+export function formulaSize(
+  run: Extract<LabelRun, { kind: 'math' }>,
+  fontSize: number,
+  math: MathRenderer
+): { width: number; height?: number; depth?: number } {
+  return (
+    math.measure?.(run.tex, { displayMode: run.displayMode, fontSize }) ?? {
+      width: measureText(formulaGlyphs(run.tex), { fontSize: fontSize * FORMULA_EM, fontFamily: 'serif' }).width,
+    }
+  )
+}
+
+/**
+ * The box a label takes up, px. Formulas count at the size the math
+ * renderer sets them — `math`, else the page's default — and as their
+ * TeX source when there is none, since that is what gets painted.
+ */
+export function estimateLabelSize(
+  text: string,
+  options: TextMeasureOptions = {},
+  math?: MathRenderer
+): TextMetrics {
+  const renderer = resolveMathRenderer(math)
+  const lines = renderer ? labelLines(text) : []
+  if (!renderer || !lines.some((line) => line.some((run) => run.kind === 'math'))) {
+    return measureText(labelBody(text), options)
+  }
+  let width = 0
+  let height = 0
+  for (const line of lines) {
+    let across = 0
+    let tall = measureText('', options).height
+    for (const run of line) {
+      const size =
+        run.kind === 'text'
+          ? measureText(run.text, options)
+          : formulaSize(run, options.fontSize ?? DEFAULT_FONT_SIZE, renderer)
+      across += size.width
+      tall = Math.max(tall, size.height ?? 0)
+    }
+    width = Math.max(width, across)
+    height += tall
+  }
+  return { width, height }
 }
 
 /**

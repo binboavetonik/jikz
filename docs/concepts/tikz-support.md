@@ -36,7 +36,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `(a) -- (b)`, `-\|`, `\|-`, `-- cycle` | `pen.lineTo`, `hvTo`, `vhTo`, `close()` | ✅ |
 | `.. controls (c) and (d) ..` | `pen.curveTo(c, d, end)` (`quadraticTo`, `smoothCurveTo` too) | ✅ |
 | `to[out=, in=, bend left=, looseness=]` | `pen.to(p, { out, in, bend, looseness })`; `Path.to` the same | ✅ |
-| `node[…]{x}` on a path | `pen.label('x', { at \| pos, offset })` for text; `pen.node('n', { pos, shape, … })` for a real named node | ✅ |
+| `node[…]{x}` on a path | `pen.label('x', { at })`, `{ pos, swap \| at, sloped }` for text; `pen.node('n', { pos, shape, … })` for a real named node | ✅ |
 | `coordinate (P)` on a path | `pen.coordinate('P')` | ✅ |
 | `[opts]` mid-path | `pen.push({ style })` | ✅ |
 | `rectangle`, `circle`, `ellipse`, `arc[start angle, end angle, radius]`, `grid`, `parabola`, `sin`, `cos` | `pen.rectangle()`, `.circle()`, `.ellipse()`, `.arc({ start, end, radius })`, `.grid()`, `.parabola()`, `.sin()`, `.cos()` | ✅ |
@@ -73,9 +73,11 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `\draw (A) -- (B)` (border to border) | `pic.edge('A', 'B')` — no tip by default, as TikZ | ✅ |
 | `\draw[->]`, `<-`, `<->` | `arrowEnd: '->'` / `'<-'` / `'<->'`, or `'stealth'`, `'latex'`, `'to'`, `'\|'`, `'\|\|'`, `'*'`, `'o'`, `'square'`, `'diamond'`, `'roundCap'`; on an edge or in any style | ✅ 10 tips, PGF's sizes |
 | `{Stealth[length=3mm, open]}`, `>>` | `arrowEnd: { tip: 'stealth', length: 12, open: true }`, `['stealth', 'stealth']`; `width`, `scale`, `fill`, `color`, `reversed`, `sep` | ✅ |
-| `bend left=`, `out=`/`in=`, `looseness=` | `bendAngle`, `out`/`in`, `looseness` | ✅ |
-| `loop above` … | `loop: 'above'` | ✅ |
-| `node[midway, above]{x}` on an edge, several of them | `label: { text, pos, offset, style }`, `labels: [...]` | ✅ |
+| `bend left=`, `out=`/`in=`, `looseness=`, `min distance=` | `bendAngle`, `out`/`in`, `looseness`, `minDistance` | ✅ |
+| `(A) -\| (B)`, `(A) \|- (B)` (cut at the borders) | `routing: 'horizontal-vertical'`, `'vertical-horizontal'` | ✅ |
+| `loop above` … | `loop: 'above'` | ✅ TikZ's angles and size |
+| `node[midway, above]{x}`, `node[auto, swap]` on an edge, several of them | `label: { text, pos, at \| swap, distance, style }`, `labels: [...]` | ✅ |
+| `pos=` | `pos`: a share of the length; `pos: { t }` for TikZ's curve parameter | ✅ |
 | `sloped` labels | `label: { text, pos, sloped: true }` on edges, pens and draw verbs | ✅ |
 | `shorten <`, `shorten >` | `shortenStart`, `shortenEnd` on edges and pen statements | ✅ |
 | custom `to path` | `route: (from, to) => Path`; `straightRouter`, `orthogonalRouter()`, `busRouter()` | ✅ |

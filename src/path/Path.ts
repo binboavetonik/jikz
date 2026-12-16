@@ -1,12 +1,6 @@
 import { Point, point } from '../core/Point'
 import type { PointLike } from '../core/types'
-import {
-  endpointToCenter,
-  arcLength,
-  arcPointAt,
-  arcExtremes,
-  type ArcCenterParams,
-} from './arcMath'
+import { Track } from './Track'
 import { bezierControlPoints, type BezierRouteOptions } from './bezier'
 
 /**
@@ -337,242 +331,49 @@ export class Path {
     return points
   }
 
-  /**
-   * Get approximate length of the path
-   */
+  /** Length of everything drawn, px. */
   get length(): number {
-    let len = 0
-    let current = this.startPoint
-
-    for (const seg of this._segments) {
-      if (!current) {
-        if (seg.type === 'M' && seg.points[0]) {
-          current = seg.points[0]
-        }
-        continue
-      }
-
-      switch (seg.type) {
-        case 'M':
-          current = seg.points[0] ?? current
-          break
-        case 'L':
-          if (seg.points[0]) {
-            len += current.distanceTo(seg.points[0])
-            current = seg.points[0]
-          }
-          break
-        case 'C':
-          // Approximate cubic bezier length
-          if (seg.points.length >= 3) {
-            len += this.approximateCubicLength(
-              current,
-              seg.points[0]!,
-              seg.points[1]!,
-              seg.points[2]!
-            )
-            current = seg.points[2]!
-          }
-          break
-        case 'Q':
-          // Approximate quadratic bezier length
-          if (seg.points.length >= 2) {
-            len += this.approximateQuadraticLength(current, seg.points[0]!, seg.points[1]!)
-            current = seg.points[1]!
-          }
-          break
-        case 'A':
-          // SVG §F.6.5 endpoint → center conversion; degenerate arcs
-          // (zero radius, from == end) measure as their chord / zero.
-          if (seg.points[0]) {
-            const params = endpointToCenter(current, seg)
-            len += params ? arcLength(params) : current.distanceTo(seg.points[0])
-            current = seg.points[0]
-          }
-          break
-        case 'Z':
-          if (this.startPoint) {
-            len += current.distanceTo(this.startPoint)
-            current = this.startPoint
-          }
-          break
-      }
-    }
-
-    return len
-  }
-
-  private approximateCubicLength(p0: Point, p1: Point, p2: Point, p3: Point): number {
-    // Use chord length + control polygon as approximation
-    const chord = p0.distanceTo(p3)
-    const control = p0.distanceTo(p1) + p1.distanceTo(p2) + p2.distanceTo(p3)
-    return (chord + control) / 2
-  }
-
-  private approximateQuadraticLength(p0: Point, p1: Point, p2: Point): number {
-    const chord = p0.distanceTo(p2)
-    const control = p0.distanceTo(p1) + p1.distanceTo(p2)
-    return (chord + control) / 2
+    return Track.of(this).length
   }
 
   /**
-   * Get point at parameter t (0-1) along the path
+   * The point a fraction of the way along the path, by distance: 0.5 is
+   * half its length in, however it bends.
    */
   pointAt(t: number): Point {
-    if (this.isEmpty || !this.startPoint) return point(0, 0)
-
-    const totalLength = this.length
-    const targetLength = t * totalLength
-
-    let current = this.startPoint
-    let accumulated = 0
-
-    for (const seg of this._segments) {
-      if (seg.type === 'M') {
-        current = seg.points[0] ?? current
-        continue
-      }
-
-      let segLength = 0
-      let segEnd = current
-      let arcParams: ArcCenterParams | null = null
-
-      switch (seg.type) {
-        case 'L':
-          if (seg.points[0]) {
-            segLength = current.distanceTo(seg.points[0])
-            segEnd = seg.points[0]
-          }
-          break
-        case 'C':
-          if (seg.points.length >= 3) {
-            segLength = this.approximateCubicLength(
-              current,
-              seg.points[0]!,
-              seg.points[1]!,
-              seg.points[2]!
-            )
-            segEnd = seg.points[2]!
-          }
-          break
-        case 'Q':
-          if (seg.points.length >= 2) {
-            segLength = this.approximateQuadraticLength(current, seg.points[0]!, seg.points[1]!)
-            segEnd = seg.points[1]!
-          }
-          break
-        case 'A':
-          if (seg.points[0]) {
-            arcParams = endpointToCenter(current, seg)
-            segLength = arcParams
-              ? arcLength(arcParams)
-              : current.distanceTo(seg.points[0])
-            segEnd = seg.points[0]
-          }
-          break
-        case 'Z':
-          if (this.startPoint) {
-            segLength = current.distanceTo(this.startPoint)
-            segEnd = this.startPoint
-          }
-          break
-      }
-
-      if (accumulated + segLength >= targetLength && segLength > 0) {
-        const segT = (targetLength - accumulated) / segLength
-
-        switch (seg.type) {
-          case 'L':
-          case 'Z':
-            return current.toward(segEnd, segT)
-          case 'C':
-            return this.cubicBezierPoint(
-              current,
-              seg.points[0]!,
-              seg.points[1]!,
-              seg.points[2]!,
-              segT
-            )
-          case 'Q':
-            return this.quadraticBezierPoint(current, seg.points[0]!, seg.points[1]!, segT)
-          case 'A':
-            return arcParams
-              ? arcPointAt(arcParams, segT)
-              : current.toward(segEnd, segT) // degenerate: line-like
-        }
-      }
-
-      accumulated += segLength
-      current = segEnd
-    }
-
-    return this.endPoint ?? point(0, 0)
+    return Track.of(this).at(Math.min(1, Math.max(0, t))) ?? this.startPoint ?? point(0, 0)
   }
 
-  private cubicBezierPoint(p0: Point, p1: Point, p2: Point, p3: Point, t: number): Point {
-    const mt = 1 - t
-    const mt2 = mt * mt
-    const mt3 = mt2 * mt
-    const t2 = t * t
-    const t3 = t2 * t
-
-    return point(
-      mt3 * p0.x + 3 * mt2 * t * p1.x + 3 * mt * t2 * p2.x + t3 * p3.x,
-      mt3 * p0.y + 3 * mt2 * t * p1.y + 3 * mt * t2 * p2.y + t3 * p3.y
-    )
-  }
-
-  private quadraticBezierPoint(p0: Point, p1: Point, p2: Point, t: number): Point {
-    const mt = 1 - t
-    const mt2 = mt * mt
-    const t2 = t * t
-
-    return point(
-      mt2 * p0.x + 2 * mt * t * p1.x + t2 * p2.x,
-      mt2 * p0.y + 2 * mt * t * p1.y + t2 * p2.y
-    )
+  /** The direction of travel a fraction of the way along, degrees; on a corner, half way round it. */
+  tangentAt(t: number): number {
+    return this.pointAt(t - 1e-3).angleTo(this.pointAt(t + 1e-3))
   }
 
   /**
-   * Get bounding box of the path
+   * How far along (0–1) TikZ's `pos=t` is. On one curve `t` is the
+   * curve's own parameter, not distance; on a path of several pieces
+   * each has an equal share, so 0.5 on a `-|` is its corner.
    */
-  get bounds(): [number, number, number, number] {
-    const points = this.allPoints
-    // Arc bulges aren't in allPoints (endpoints only) — add each A
-    // segment's in-sweep axis-aligned extremes (exact, §F.6.5-based).
-    let current = this.startPoint
-    for (const seg of this._segments) {
-      if (seg.type === 'M') {
-        current = seg.points[0] ?? current
-        continue
-      }
-      if (seg.type === 'Z') {
-        current = this.startPoint ?? current
-        continue
-      }
-      if (seg.type === 'A' && current) {
-        const params = endpointToCenter(current, seg)
-        if (params) points.push(...arcExtremes(params))
-      }
-      if (seg.points.length > 0) {
-        current = seg.points[seg.points.length - 1]!
-      }
-    }
+  fractionAt(t: number): number {
+    return Track.of(this).fractionAt(t)
+  }
 
+  /** Bounding box of what is drawn, as [minX, minY, maxX, maxY]. */
+  get bounds(): [number, number, number, number] {
+    const points: Point[] = this._segments.flatMap((s) => s.points.slice(-1))
+    for (const piece of Track.of(this).pieces) points.push(...piece.extremes())
     if (points.length === 0) return [0, 0, 0, 0]
 
     let minX = Infinity
     let minY = Infinity
     let maxX = -Infinity
     let maxY = -Infinity
-
     for (const p of points) {
       minX = Math.min(minX, p.x)
       minY = Math.min(minY, p.y)
       maxX = Math.max(maxX, p.x)
       maxY = Math.max(maxY, p.y)
     }
-
     return [minX, minY, maxX, maxY]
   }
 

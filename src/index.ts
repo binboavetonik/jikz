@@ -36,7 +36,8 @@ export type {
 } from './text/measureText'
 export { placeText, estimateLabelSize } from './text/placeText'
 export { toLabel, labelList } from './text/Label'
-export type { LabelSpec } from './text/Label'
+export type { LabelSpec, PathPosition } from './text/Label'
+export type { RiddenLabel } from './text/rideLabel'
 export type { TextPlacement } from './text/placeText'
 
 // Geometry

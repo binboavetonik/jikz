@@ -39,6 +39,20 @@
 | `Edge.arrowMarkerId()`, `Edge.arrowMarkerDef()` | gone; `SVGRenderer` makes the markers |
 | `pen.position` was in screen px | in the coordinates the pen is written in |
 | `pen.grid()` drew lines from the box's corner | at multiples of `step`, so through the origin |
+| a label on a line had `offset`, from the line to the text's centre, and its sign chose the side | `distance`, from the line to the text's box, and `swap: true` for the right: `offset: -10` is about `{ swap: true }`, `offset: 0` is `at: 'center'` |
+| `at` was ignored next to `pos` | it is the direction from the point: `{ pos: 0.5, at: 'south' }` is TikZ's `node[midway, below]` |
+| `pos` went by distance on lines, by the parameter on curves | by distance everywhere; `pos: { t: 0.5 }` is TikZ's parameter |
+| labels and pins were 12px, as edge labels | 14px, like all other text; `every: { text: { fontSize: 12 } }` is the old size (nodes are sized for it now) |
+| a label with a TeX command and no `$` (`'\\alpha'`) was a formula | it is text; write `'$\\alpha$'` or `math: true` |
+| text that names no font was `sans-serif` | `Helvetica, Arial, Liberation Sans, sans-serif` |
+| a label on a diagonal kept its gap to the text's outline along the ray | its near corner is `distance` away, as TikZ's `above right` |
+| loops left at 300° and came back at 240° (for `above`), `looseness` 5 | 255° and 285°, `looseness` 8 and at least 5mm, as TikZ's; a loop runs the other way round, so its label is outside |
+| edges with `out`, `in` or `bendAngle` left from the border facing the other node | from the border in the direction they set off; name `fromAnchor`, `toAnchor` to choose another point |
+| an `EdgeRouter` was given points on the borders | the nodes' centres; the edge cuts the path at the borders |
+| `edge.routePath` | `edge.path`, for every edge |
+| `pen.node(name, { pos, offset })` | `{ pos, anchor }`: `anchor: 'south'` stands it above the line |
+| `ellipse.anchor(30)`, `boundaryPoint(30)` took the ellipse's parameter | the direction from the centre; `pointAt(30)` takes the parameter |
+| `path.bounds` covered a curve's control points | what the curve itself covers |
 
 ### Changed
 
@@ -93,6 +107,21 @@
 - A see-through line and its tips fade as one shape.
 - **The pen's `grid` is aligned to its `step`**, as TikZ's: a grid from
   (−1.4, −1.4) has a line through the origin.
+- **A label on a line stays clear of it.** The gap, 4px, is between the
+  line and the text's box, whatever the size of the text and the slope
+  of the line; `offset` measured to the middle of the text, so a word
+  beside a vertical edge lay across it. On the inside of a bend the
+  label moves out until the curve misses it.
+- **`pos` is distance**: 0.5 is half way along, on a curve, an arc or a
+  route. On a lopsided curve it could land a tenth of the way off. Marks along a path are evenly spaced for the same reason.
+- **Edges meet borders where they cross them.** Curves leave in the
+  direction they set off, and the legs of `-|` and of custom routes are
+  cut at the border instead of running from a point that faced the
+  other node. A named anchor at one end is what the other end aims at.
+- **Loops are TikZ's** in angles and size, with the label outside.
+- **Math is what is marked as math.** `C:\temp` is text.
+- **All text is 14px** unless it says otherwise, in a font that is as
+  wide as it is measured on Linux too.
 
 ### Added
 
@@ -114,6 +143,13 @@
   in a `frame: 'math'` picture and a transformed scope; they threw.
 - `edge.between(from, to)`: the same edge between other ends, and
   `edge.ends`, what it was drawn from and to.
+- `swap` on a label, TikZ's `swap`.
+- `math: true` on a label, a node and `pic.text()`: the whole text is a
+  formula.
+- `minDistance` on edges and `pen.to()`, TikZ's `min distance`.
+- `edge.placeLabel(label)`: where a label goes and the box it takes up.
+- `path.tangentAt(t)` by distance, like `pointAt`, and
+  `path.fractionAt(t)`, how far along the curve parameter `t` is.
 
 ### Fixed
 
@@ -144,6 +180,20 @@
 - `styleToCSSString()` left out `dash`.
 - `arcThrough` read points on a line as an arc of enormous radius once
   their coordinates were in the thousands; it returns `null`.
+- **`fit: true` cut off edges and their labels**: it counted an edge's
+  two ends, not the curve, the corners or the text.
+- **`every: { text: { fontSize } }` did not size nodes**, so larger text
+  ran over its border. It also beat the `textStyle` of a node brought in
+  with `add()`.
+- **`shortenStart`, `shortenEnd` and `shortenPath` moved the ends of a
+  curve, an arc or a corner off the line.** They cut along it.
+- `subPath()` turned curves and arcs into polylines, and the length of a
+  curve was a few percent out.
+- `path.length` and everything placed along a path took the closing line
+  of a later piece to the start of the first.
+- Labels left room for a formula's TeX source, not for the formula.
+- A label that is one formula ignored `textAnchor` and
+  `dominantBaseline`.
 
 ## 0.10.2 — 2026-12-15
 

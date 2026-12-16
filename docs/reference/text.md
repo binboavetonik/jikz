@@ -5,7 +5,7 @@ Text rendering and measurement. Full API: <a href="../api/index.html" target="_b
 ## Measuring — `measureText(text, options?)`
 
 ```ts
-measureText('hello', { fontSize: 14, fontFamily: 'sans-serif' })
+measureText('hello', { fontSize: 14, fontFamily: 'Arial' })
 // → { width, height }
 ```
 
@@ -16,6 +16,11 @@ client output agree. Widths come from a built-in per-character table
 Times New Roman/Nimbus Roman and Courier clones, an estimate for other
 faces in the same generic family. Bold widens proportional faces by 5%;
 full-width forms (CJK, kana, Hangul) advance a whole em.
+
+Text that names no font is 14px `Helvetica, Arial, Liberation Sans,
+sans-serif` — node text, labels, pins, edge labels and bare text alike —
+so it is as wide as it was measured. `every: { text: { … } }` changes it
+for a picture or a scope, and nodes are sized for what it says.
 
 Multi-line text (`\n`): width = widest line, height =
 `lines × fontSize × LINE_HEIGHT` (1.25). This powers auto-sized nodes,
@@ -31,7 +36,10 @@ DOM-only, so it makes SSR and client renders disagree. See
 
 Compass/directional placement of bare text around a point (TikZ
 `\node[below right] at (p) {h}` = `pic.text(p, 'h', { at: 'south
-east' })`). `estimateLabelSize` backs label-collision avoidance.
+east' })`). `distance` is the gap to the text's box: to its side
+straight up or across, to its near corner diagonally.
+`estimateLabelSize(text, font, mathRenderer?)` is the box a label takes
+up.
 
 ## Math — `$...$` via KaTeX
 
@@ -71,10 +79,14 @@ What counts as a formula:
 | label | |
 |---|---|
 | `$x^2$`, `$ x $`, `$$\sum_i$$` | delimited end to end: a formula |
-| `\alpha` | no `$`, but a TeX command: a formula |
+| `\alpha`, `C:\temp` | no `$`: text. `{ text: '\\alpha', math: true }` makes it a formula without the `$`s, on any label, node or `pic.text` |
 | `speed $v$ in m/s` | text and a formula |
 | `from $5 to $10`, `cost $5` | text. Among text, a formula has no space just inside its `$`s and no digit right after the closing one |
 | `\$5 for $n$` | `\$` is a literal dollar sign: “$5 for” and a formula |
+
+`textAnchor` and `dominantBaseline` place a formula as they place text.
+Labels leave the room the renderer says a formula takes (its `measure`),
+or an estimate from its letters.
 
 Without a renderer, a formula falls back to its TeX in italics: with
 its `$`s when it is the whole label, without them among text. Works in

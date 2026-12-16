@@ -35,7 +35,7 @@ export default function render(container: HTMLElement) {
   // Levers (pawn breaks) — dashed arrows with edge labels
   const lever = (from: Point, to: Point, san: string) =>
     pic.edge(point(from.x + 13, from.y + 4), point(to.x + 13, to.y - 4),
-      { arrowEnd: 'stealth', label: { text: san, offset: 9 }, style: { stroke: '#dc2626', dash: 'dashed', strokeWidth: 1.5 } })
+      { arrowEnd: 'stealth', label: { text: san, style: { fontSize: 11 } }, style: { stroke: '#dc2626', dash: 'dashed', strokeWidth: 1.5 } })
   lever(sq(2, 7), sq(2, 5), '\u2026c5!')   // c7 -> c5 attacks the d4 link
   lever(sq(5, 7), sq(5, 6), '\u2026f6!')   // f7 -> f6 attacks the e5 head
 

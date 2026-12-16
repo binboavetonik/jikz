@@ -1,15 +1,19 @@
 /**
- * Edge routers — TikZ's `to path` as a function. An {@link EdgeRouter}
- * turns the resolved endpoints of an edge into the {@link Path} it
- * draws; `edge(a, b, { route })` uses it instead of the built-in
- * `straight`/`-|`/`|-`/`bezier` routing. The routers here are the
- * common shapes; write your own for anything else.
+ * Edge routers — TikZ's `to path` as a function: `edge(a, b, { route })`
+ * draws the {@link Path} an {@link EdgeRouter} returns. The routers here
+ * are the common shapes; write your own for anything else.
  */
 import { Point, point } from '../core/Point'
 import { Path, path } from '../path/Path'
 import type { Edge } from './Edge'
 
-/** Builds the path an edge draws from its resolved endpoints. */
+/**
+ * Builds the path an edge draws between two places. For a node these are
+ * its centre — or the anchor the edge names — and the edge then cuts the
+ * path off at the node's border, so each leg meets the border where it
+ * is heading. Start the path somewhere else and it is left as it is.
+ * `edge` has its options, but no `path` yet.
+ */
 export type EdgeRouter = (from: Point, to: Point, edge: Edge) => Path
 
 /** A straight segment — what `routing: 'straight'` draws. */

@@ -1,12 +1,7 @@
 import { JikzError } from '../core/errors'
 import { Point, point } from '../core/Point'
 import { measureText, LINE_HEIGHT } from '../text/measureText'
-import {
-  DEFAULT_LABEL_DISTANCE,
-  DEFAULT_LABEL_FONT_SIZE,
-  estimateLabelSize,
-} from '../text/placeText'
-import { degToRad } from '../utils/math'
+import { beside, DEFAULT_LABEL_DISTANCE, DEFAULT_LABEL_FONT_SIZE, heading } from '../text/placeText'
 // Deferred circular import: Positioning imports Node, Node imports the
 // positioning wrappers. Both sides only touch the other's bindings
 // inside function bodies, never at module-evaluation time, so the
@@ -14,9 +9,9 @@ import { degToRad } from '../utils/math'
 import { nodeRight, nodeLeft, nodeAbove, nodeBelow } from './Positioning'
 import type { PointLike } from '../core/types'
 import { parseAnchorSpec, isTextAnchor, type AnchorSpec, type Anchorable, type TextAnchor } from '../core/Anchor'
-import type { Label, Pin, TextStyle } from '../text/Label'
-import { labelLines, measureFont } from '../text/labelLines'
-import { runSource, runsBody } from '../render/MathRenderer'
+import { mathText, toLabel, type Label, type Pin, type TextStyle } from '../text/Label'
+import { estimateLabelSize, labelLines, measureFont } from '../text/labelLines'
+import { runSource, runsBody, type MathRenderer } from '../render/MathRenderer'
 import type { Shape, ShapeOptions } from '../geometry/Shape'
 import { Rotated } from '../geometry/Rotated'
 
@@ -82,6 +77,8 @@ export { DEFAULT_LABEL_DISTANCE, DEFAULT_LABEL_FONT_SIZE }
 export interface NodeOptions<S extends ShapeSpec = ShapeSpec> {
   name?: string
   text?: string
+  /** The whole text is a formula: `{ text: '\\alpha', math: true }` is `'$\\alpha$'`. */
+  math?: boolean
   at?: PointLike
   shape?: S
   /**
@@ -217,17 +214,17 @@ export class Node implements Anchorable {
     const opts = { ...DEFAULT_NODE_OPTIONS, ...options }
 
     this.name = options.name ?? ''
-    this.text = options.text ?? ''
+    this.text = mathText(options.text ?? '', Boolean(options.text && options.math))
     this.innerSep = opts.innerSep
     this.outerSep = opts.outerSep
-    this.labels = options.labels ?? []
+    this.labels = (options.labels ?? []).map(toLabel)
     this.labelDistance = opts.labelDistance
     this.rotate = opts.rotate
     this.rotateText = opts.rotateText
     this.textWidth = options.textWidth
     this.align = options.align ?? 'center'
     this.textStyle = options.textStyle
-    this.pins = options.pins ?? []
+    this.pins = (options.pins ?? []).map(toLabel)
     if (this.text) {
       const font = measureFont(options.textStyle)
       const lines = labelLines(this.text, font, options.textWidth)
@@ -413,25 +410,35 @@ export class Node implements Anchorable {
   // ─────────────────────────────────────────────────────────────────────────────
 
   /**
-   * Resolved center point for one label, in picture coordinates.
+   * The centre of a label's box: `distance` px from the border, its
+   * facing side or corner nearest to the node — to the north east, its
+   * bottom left corner (see {@link beside}). The border is the one
+   * `anchor()` uses, outside `outerSep`. A `'center'` label sits on the
+   * node's centre, TikZ's `label=center:…`.
    *
-   * `anchor()` anchors on the outerSep-expanded shape (TikZ: label
-   * distance is measured from the outer border), so the gap lands
-   * outside `outer sep` automatically. A 'center' label sits on the
-   * node's center — TikZ's `label=center:...`.
+   * Labels follow a rotated node, as in TikZ: `north` on a node rotated
+   * 90° is to its right on the page. The text itself stays upright.
+   * `frame: 'screen'` reads `at` on the page instead.
    *
-   * Rotation: labels follow the node (TikZ). The border anchor and the
-   * push direction are computed in the node's LOCAL (unrotated) frame
-   * and then rotated by the node's angle — so `label=north:X` on a
-   * node rotated 90° lands to the node's visual right. The label box
-   * itself stays upright, so its extent along the push direction
-   * ({@link halfAlongRay}) is measured with the ROTATED direction.
+   * `math` is the renderer that will set the label's formulas; it says
+   * how big they are.
    *
    * @throws if `label.at` is a text anchor ('base', 'mid', …) — those
    * position relative to the node's own text and are meaningless for
    * placing another text outside the border.
    */
-  labelPoint(label: Label): Point {
+  labelPoint(label: Label, math?: MathRenderer): Point {
+    const ray = this.labelRay(label)
+    if (!ray) return this.center
+    return beside(ray.from, ray.dir, ray.gap, estimateLabelSize(label.text, measureFont(label.style), math))
+  }
+
+  /**
+   * Where a label starts from, which way it goes and how far: the border
+   * point, a unit vector and px. Undefined for a `'center'` label.
+   * @internal
+   */
+  labelRay(label: Label): { from: Point; dir: Point; gap: number } | undefined {
     const spec = label.at ?? 'north'
     if (isTextAnchor(spec)) {
       throw new JikzError('invalid-argument', 
@@ -440,65 +447,17 @@ export class Node implements Anchorable {
       )
     }
     const angle = parseAnchorSpec(spec)
-    if (angle === null) return this.center
-
+    if (angle === null) return undefined
     const gap = label.distance ?? this.labelDistance
-    const fontSize = label.style?.fontSize ?? DEFAULT_LABEL_FONT_SIZE
-    const { width, height } = estimateLabelSize(label.text, {
-      fontSize,
-      fontFamily: label.style?.fontFamily,
-    })
+    const dir = heading(angle)
+    // A numeric anchor is a direction on the page, whatever the rotation.
+    if (label.frame === 'screen') return { from: this.anchor(angle), dir, gap }
 
-    // Screen frame: the spec is a screen-absolute DIRECTION from the
-    // shape as drawn — 'north' is always the visual top, even on a
-    // rotated node. Numeric anchors are already screen-absolute (see
-    // Rotated), so this rides the numeric path; Node.anchor is
-    // outerSep-aware.
-    if (label.frame === 'screen') {
-      const rad = degToRad(angle)
-      const dx = Math.cos(rad)
-      const dy = Math.sin(rad)
-      const halfAlongRay = (Math.abs(dx) * width + Math.abs(dy) * height) / 2
-      const base = this.anchor(angle)
-      const d = gap + halfAlongRay
-      return point(base.x + dx * d, base.y + dy * d)
-    }
-
-    // Local frame: unrotated shape (outerSep-expanded, TikZ semantics).
-    const localShape =
-      this.shape instanceof Rotated ? this.shape.base : this.shape
-    const expanded =
-      this.outerSep === 0
-        ? localShape
-        : localShape.resize(
-            localShape.width + 2 * this.outerSep,
-            localShape.height + 2 * this.outerSep
-          )
-
-    // Push along the placement ANGLE (TikZ shifts the label along the
-    // specified angle), not the center→anchor ray — a wide rectangle's
-    // corner anchor isn't on its named angle's ray, and a degenerate
-    // zero-size shape has anchor === center (no ray at all).
-    const rad = degToRad(angle)
-    let dx = Math.cos(rad)
-    let dy = Math.sin(rad)
-    let base = expanded.anchor(spec)
-
-    if (this.rotate !== 0) {
-      base = base.rotateAround(this.center, this.rotate)
-      const dir = point(dx, dy).rotate(this.rotate)
-      dx = dir.x
-      dy = dir.y
-    }
-
-    // Half the label's extent ALONG the (final) push direction, so
-    // `distance` is a border-to-border gap (TikZ semantics), not a
-    // center offset. Uses the rotated direction because the label box
-    // itself stays upright.
-    const halfAlongRay = (Math.abs(dx) * width + Math.abs(dy) * height) / 2
-
-    const d = gap + halfAlongRay
-    return point(base.x + dx * d, base.y + dy * d)
+    const own = this.shape instanceof Rotated ? this.shape.base : this.shape
+    const sep = 2 * this.outerSep
+    const from = (sep === 0 ? own : own.resize(own.width + sep, own.height + sep)).anchor(spec)
+    if (this.rotate === 0) return { from, dir, gap }
+    return { from: from.rotateAround(this.center, this.rotate), dir: dir.rotate(this.rotate), gap }
   }
 
   // ─────────────────────────────────────────────────────────────────────────────

@@ -15,7 +15,7 @@ export default function render(container: HTMLElement) {
   // axes
   const { x, y, z } = P.axes(1.8)
   for (const [axis, label] of [[x, '$x$'], [y, '$y$'], [z, '$z$']] as const) {
-    pic.edge(O.add(axis.start), O.add(axis.end), { arrowEnd: '->', label: { text: label, pos: 1, offset: 10 }, style: { stroke: '#64748b' } })
+    pic.edge(O.add(axis.start), O.add(axis.end), { arrowEnd: '->', label: { text: label, pos: 1, at: axis.start.angleTo(axis.end) }, style: { stroke: '#64748b' } })
   }
 
   // back edges first, dashed; then the faces; then the front edges

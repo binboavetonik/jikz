@@ -174,8 +174,8 @@ describe("text anchors ('base'/'mid' family)", () => {
 
 describe('labels on rotated nodes', () => {
   // 80×40 at (100,100), rotated 90° cw → visual 40×80, borders at
-  // x∈[80,120], y∈[60,140]. Label 'X' at font 12: Helvetica X = 667/1000
-  // → 8.004 × 15 measured; default gap 4 → push = 4 + 8.004/2 = 8.002
+  // x∈[80,120], y∈[60,140]. Label 'X' at font 14: Helvetica X = 667/1000
+  // → 9.338 × 17.5 measured; default gap 4 → push = 4 + 9.338/2 = 8.669
   // along the push direction.
   const mk = (label: import('../../src/node/Node').Label) =>
     rectNode({
@@ -188,19 +188,19 @@ describe('labels on rotated nodes', () => {
 
   it("label at 'north' follows the rotation: pushed to the visual east", () => {
     const n = mk({ text: 'X' }) // default at: 'north'
-    // Rotated north anchor: (120,100); push dir east; 4 + 8.004/2 = 8.002.
-    expectPt(n.labelPoint(n.labels[0]!), 128.002, 100, 'label north')
+    // Rotated north anchor: (120,100); push dir east; 4 + 9.338/2 = 8.669.
+    expectPt(n.labelPoint(n.labels[0]!), 128.669, 100, 'label north')
   })
 
   it('numeric label angles rotate with the node too', () => {
     const n = mk({ text: 'X', at: 270 }) // local 270° = north → east
-    expectPt(n.labelPoint(n.labels[0]!), 128.002, 100, 'label 270')
+    expectPt(n.labelPoint(n.labels[0]!), 128.669, 100, 'label 270')
   })
 
   it("label at 'south' lands on the visual west", () => {
     const n = mk({ text: 'X', at: 'south' })
-    // Rotated south anchor: (80,100); push dir west → 80 − 8.002.
-    expectPt(n.labelPoint(n.labels[0]!), 71.998, 100, 'label south')
+    // Rotated south anchor: (80,100); push dir west → 80 − 8.669.
+    expectPt(n.labelPoint(n.labels[0]!), 71.331, 100, 'label south')
   })
 
   it("label at 'center' stays at the center (rotation-invariant)", () => {
@@ -217,8 +217,8 @@ describe('labels on rotated nodes', () => {
       outerSep: 5,
       labels: [{ text: 'X' }],
     })
-    // Local outer border north: (100,75) → rotated → (125,100); +7.3.
-    expectPt(n.labelPoint(n.labels[0]!), 133.002, 100, 'label outerSep')
+    // Local outer border north: (100,75) → rotated → (125,100); +8.669.
+    expectPt(n.labelPoint(n.labels[0]!), 133.669, 100, 'label outerSep')
   })
 
   it('unrotated labels are unchanged', () => {
@@ -228,8 +228,8 @@ describe('labels on rotated nodes', () => {
       height: 40,
       labels: [{ text: 'X' }],
     })
-    // north (100,80); push up; 4 + 15/2 = 11.5.
-    expectPt(n.labelPoint(n.labels[0]!), 100, 68.5, 'label north')
+    // north (100,80); push up; 4 + 17.5/2 = 12.75.
+    expectPt(n.labelPoint(n.labels[0]!), 100, 67.25, 'label north')
   })
 
   it('text anchors are rejected as label positions with a clear error', () => {

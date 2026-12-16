@@ -1,8 +1,8 @@
 import { Point, point } from '../core/Point'
 import type { PointLike } from '../core/types'
 import { degToRad, EPSILON } from '../utils/math'
-import { arcAnglePoint, endpointToCenter } from './arcMath'
 import { Path, path, type PathSegment } from './Path'
+import { Piece, Track } from './Track'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Path Decorations
@@ -63,15 +63,7 @@ function getPointAndTangent(
   else if (position === 'mid') t = 0.5
   else t = position
 
-  const pt = p.pointAt(t)
-
-  // Calculate tangent by sampling nearby points
-  const delta = 0.001
-  const p1 = p.pointAt(Math.max(0, t - delta))
-  const p2 = p.pointAt(Math.min(1, t + delta))
-  const angle = p1.angleTo(p2)
-
-  return { point: pt, angle }
+  return { point: p.pointAt(t), angle: p.tangentAt(t) }
 }
 
 /**
@@ -483,32 +475,19 @@ function segmentsOfSubpath(p: Path, start: Point): PathSegment[] {
 }
 
 /**
- * Trim a path at its ends — TikZ `shorten <`/`shorten >`. The first
- * point moves `start` px into the first segment and the last point
- * `end` px back along the last one (along the final control leg for
- * a curve). Closed paths are returned as they are.
+ * Cut `start` and `end` px off the ends of an open path, along it —
+ * TikZ `shorten <`/`shorten >`. What is left is the same line: a curve
+ * stays on its curve, and a cut longer than the last piece goes on into
+ * the one before. A hundredth of the path always stays. Closed paths are
+ * returned as they are.
  */
 export function shortenPath(p: Path, start: number, end: number): Path {
-  if (p.isEmpty || p.isClosed || (start <= 0 && end <= 0)) return p
-  const segs = p.segments.map((s) => ({ ...s, points: [...s.points] }))
-  const first = segs.findIndex((s) => s.type !== 'M')
-  if (first < 1) return p
-  if (start > 0) {
-    const m = segs[first - 1]!
-    const from = m.points[0]!
-    const towards = segs[first]!.points[0]!
-    m.points[0] = from.towardByDistance(towards, Math.min(start, from.distanceTo(towards)))
-  }
-  if (end > 0) {
-    const last = segs[segs.length - 1]!
-    const endPt = last.points[last.points.length - 1]!
-    const prev =
-      last.points.length > 1
-        ? last.points[last.points.length - 2]!
-        : (segs[segs.length - 2]?.points.slice(-1)[0] ?? endPt)
-    last.points[last.points.length - 1] = endPt.towardByDistance(prev, Math.min(end, endPt.distanceTo(prev)))
-  }
-  return new Path(segs)
+  const s = Math.max(0, start)
+  const e = Math.max(0, end)
+  const { length } = p
+  if (p.isClosed || s + e === 0 || length === 0) return p
+  const k = Math.min(1, (length * 0.99) / (s + e))
+  return new Path(Track.of(p).between(s * k, length - e * k))
 }
 
 function lastPoint(segs: readonly PathSegment[]): Point {
@@ -516,30 +495,12 @@ function lastPoint(segs: readonly PathSegment[]): Point {
   return points[points.length - 1]!
 }
 
-/** The first part of a segment leaving `from`, up to parameter `t`. */
-function segmentHead(from: Point, seg: PathSegment, t: number): PathSegment {
-  const arc = seg.type === 'A' ? endpointToCenter(from, seg) : null
-  if (arc) {
-    const sweep = arc.sweepAngle * t
-    return { ...seg, points: [arcAnglePoint(arc, arc.startAngle + sweep)], largeArc: Math.abs(sweep) > 180 }
-  }
-  // De Casteljau: a line and both curves.
-  const points: Point[] = []
-  let row: readonly Point[] = [from, ...seg.points]
-  while (row.length > 1) {
-    const last = row
-    row = last.slice(1).map((p, i) => last[i]!.toward(p, t))
-    points.push(row[0]!)
-  }
-  return { ...seg, points }
-}
-
 /** Whether a path turns by more than 45° where segment `i` begins. */
 function isCorner(segs: readonly PathSegment[], i: number): boolean {
   const heading = (k: number, t: number) => {
     const from = lastPoint(segs.slice(0, k))
-    const at = (u: number) => lastPoint([segmentHead(from, segs[k]!, u)])
-    return at(t).angleTo(at(t + 0.01))
+    const piece = new Piece(from, segs[k]!)
+    return piece.at(t).angleTo(piece.at(t + 0.01))
   }
   const turn = Math.abs(heading(i, 0) - heading(i - 1, 0.99)) % 360
   return Math.min(turn, 360 - turn) > 45
@@ -569,14 +530,15 @@ export function trimEnd(p: Path, dist: number): { path: Path; cut: number } {
     const span = from.distanceTo(end)
     if (i === segs.length - 1 && seg.type === 'L' && span > dist + 0.1) return finish(kept, dist)
     if (span > far) {
+      const piece = new Piece(from, seg)
       let lo = 0
       let hi = 1
       for (let k = 0; k < 24; k++) {
         const t = (lo + hi) / 2
-        if (lastPoint([segmentHead(from, seg, t)]).distanceTo(end) > far) lo = t
+        if (piece.at(t).distanceTo(end) > far) lo = t
         else hi = t
       }
-      return finish([...kept, segmentHead(from, seg, lo)], dist)
+      return finish([...kept, piece.slice(0, lo)], dist)
     }
     const first = segs[i - 1]!.type === 'M'
     if (span < EPSILON && !first) continue
@@ -587,26 +549,10 @@ export function trimEnd(p: Path, dist: number): { path: Path; cut: number } {
   return { path: p, cut: 0 }
 }
 
-/**
- * Extract a portion of a path
- */
+/** The stretch of a path between two fractions of its length, lines, curves and arcs kept as such. */
 export function subPath(p: Path, startT: number, endT: number): Path {
-  if (p.isEmpty) return path()
-
-  const samples = Math.max(10, Math.ceil((endT - startT) * 50))
-  const points: Point[] = []
-
-  for (let i = 0; i <= samples; i++) {
-    const t = startT + (endT - startT) * (i / samples)
-    points.push(p.pointAt(t))
-  }
-
-  let result = path().moveTo(points[0]!)
-  for (let i = 1; i < points.length; i++) {
-    result = result.lineTo(points[i]!)
-  }
-
-  return result
+  const at = (t: number) => Math.min(1, Math.max(0, t)) * p.length
+  return new Path(Track.of(p).between(at(startT), at(endT)))
 }
 
 /**

@@ -226,9 +226,9 @@ export function mathjaxAdapter(mathjax: MathJaxLike): MathRenderer {
 }
 
 /**
- * Whether a label has math in it: a formula between delimiters, or a
- * bare TeX command like `\frac`. A `$` that opens no formula (see
- * {@link splitLabelRuns}) is not math.
+ * Whether a label has math in it: a formula between `$`s. A bare
+ * `\frac` is text, and so is a `$` that opens no formula (see
+ * {@link splitLabelRuns}).
  */
 export function isLaTeX(text: string): boolean {
   return splitLabelRuns(text).some((r) => r.kind === 'math')
@@ -261,8 +261,8 @@ export type LabelRun = { kind: 'text'; text: string } | { kind: 'math'; tex: str
 /**
  * Split a label into text and math runs: `CuSO$_4$` is the text
  * `CuSO` then the formula `_4`; `time $t$ in s` is three runs. A
- * label that is one formula (`$x^2$`, `$$\sum$$`, or raw TeX such as
- * `\alpha`) is one math run; a label with no math is one text run.
+ * label that is one formula (`$x^2$`, `$$\sum$$`) is one math run; a
+ * label with no `$`s is one text run, backslashes and all.
  *
  * Labels carry prices as well as formulas, so a `$…$` inside a longer
  * label is math only where it reads as math — Pandoc's rule: no space
@@ -271,7 +271,7 @@ export type LabelRun = { kind: 'text'; text: string } | { kind: 'math'; tex: str
  * a `$` with no partner is text.
  */
 export function splitLabelRuns(text: string): LabelRun[] {
-  if (!/[$\\]/.test(text)) return [{ kind: 'text', text }]
+  if (!text.includes('$')) return [{ kind: 'text', text }]
   const runs: LabelRun[] = []
   let plain = ''
   let i = 0
@@ -292,10 +292,6 @@ export function splitLabelRuns(text: string): LabelRun[] {
     const n = text.startsWith('$$', i) ? 2 : 1
     plain += text.slice(i, i + n)
     i += n
-  }
-  // No formula between delimiters, but TeX commands: the whole thing is one.
-  if (runs.length === 0 && /\\[a-zA-Z]+/.test(text)) {
-    return [{ kind: 'math', tex: text, displayMode: false }]
   }
   if (plain || runs.length === 0) runs.push({ kind: 'text', text: plain })
   return runs

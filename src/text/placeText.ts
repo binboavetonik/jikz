@@ -3,8 +3,11 @@ import { Point, point } from '../core/Point'
 import type { PointLike } from '../core/types'
 import { parseAnchorSpec, isTextAnchor, type AnchorSpec } from '../core/Anchor'
 import { degToRad } from '../utils/math'
-import { measureText, type TextMeasureOptions, type TextMetrics } from './measureText'
-import { labelBody } from '../render/MathRenderer'
+import { DEFAULT_FONT_SIZE } from './measureText'
+import { estimateLabelSize } from './labelLines'
+import type { MathRenderer } from '../render/MathRenderer'
+
+export { estimateLabelSize } from './labelLines'
 
 /**
  * Default gap between a reference (node boundary, shape anchor) and a
@@ -13,26 +16,8 @@ import { labelBody } from '../render/MathRenderer'
  */
 export const DEFAULT_LABEL_DISTANCE = 4
 
-/**
- * Default font size for labels (node labels, draw labels). TikZ
- * labels inherit the surrounding font; a fixed small size reads
- * better in standalone SVG. Re-exported from `node/Node`.
- */
-export const DEFAULT_LABEL_FONT_SIZE = 12
-
-/**
- * Font-metric size estimate for label text. LaTeX (`$...$`, `\frac`,
- * …) measures as its TeX body with delimiters stripped — a rough proxy
- * for the rendered formula; exact sizing needs
- * `MathRenderer.measure` (browser-only). Centralized so labelPoint,
- * placeText, draw labels, and fit-bounds all estimate the same way.
- */
-export function estimateLabelSize(
-  text: string,
-  options: TextMeasureOptions = {}
-): TextMetrics {
-  return measureText(labelBody(text), options)
-}
+/** Font size of labels, the same as all other text. */
+export const DEFAULT_LABEL_FONT_SIZE = DEFAULT_FONT_SIZE
 
 /**
  * Placement options for {@link placeText} and `Picture.text` — TikZ's
@@ -51,7 +36,7 @@ export interface TextPlacement {
   at?: AnchorSpec
   /**
    * Gap in px between the reference point and the text's own border,
-   * measured along the placement ray (TikZ `label distance=<d>`).
+   * measured along `at` (TikZ `label distance=<d>`).
    * Default: {@link DEFAULT_LABEL_DISTANCE} (4).
    */
   distance?: number
@@ -60,13 +45,40 @@ export interface TextPlacement {
   fontFamily?: string
 }
 
+/** Within this much of a compass direction (sin 15°) the text slides from centred to cornered. */
+const SLIDE = 0.2588
+
+/**
+ * Where a `width` × `height` box goes beside a point: `gap` px away in
+ * the direction `dir` (a unit vector), touching with the side or corner
+ * that faces the point. Straight up it stands centred on the point; to
+ * the north east its bottom left corner is what is near, as with TikZ's
+ * `above right`.
+ */
+export function beside(
+  from: PointLike,
+  dir: PointLike,
+  gap: number,
+  { width, height }: { width: number; height: number }
+): Point {
+  const lean = (v: number) => Math.max(-1, Math.min(1, v / SLIDE))
+  return point(
+    from.x + dir.x * gap + (lean(dir.x) * width) / 2,
+    from.y + dir.y * gap + (lean(dir.y) * height) / 2
+  )
+}
+
+/** The unit vector at `angle` degrees. */
+export function heading(angle: number): Point {
+  const rad = degToRad(angle)
+  return point(Math.cos(rad), Math.sin(rad))
+}
+
 /**
  * Compute the center of a text label placed next to a reference point —
- * TikZ's `\node[<dir>] at <p> {<text>}` without a node. The point is a
- * zero-size boundary: the text box is pushed along the `at` ray by
- * `distance` plus half its own extent along that ray, so `distance` is
- * a point-to-border gap — the same math as {@link Node.labelPoint}
- * with a degenerate shape.
+ * TikZ's `\\node[<dir>] at <p> {<text>}` without a node. `distance` is the
+ * gap between the point and the text's box, whose facing side or corner
+ * is the part nearest to it.
  *
  * @example
  * ```ts
@@ -76,7 +88,8 @@ export interface TextPlacement {
 export function placeText(
   reference: PointLike,
   text: string,
-  placement: TextPlacement = {}
+  placement: TextPlacement = {},
+  math?: MathRenderer
 ): Point {
   const spec = placement.at ?? 'center'
   if (isTextAnchor(spec)) {
@@ -87,20 +100,7 @@ export function placeText(
   }
   const angle = parseAnchorSpec(spec)
   if (angle === null) return point(reference.x, reference.y)
-
-  const { width, height } = estimateLabelSize(text, {
-    fontSize: placement.fontSize ?? DEFAULT_LABEL_FONT_SIZE,
-    fontFamily: placement.fontFamily,
-  })
-  const gap = placement.distance ?? DEFAULT_LABEL_DISTANCE
-
-  // Push along the placement ANGLE (like Node.labelPoint); half the
-  // text's extent ALONG the ray keeps `distance` a border gap.
-  const rad = degToRad(angle)
-  const dx = Math.cos(rad)
-  const dy = Math.sin(rad)
-  const halfAlongRay = (Math.abs(dx) * width + Math.abs(dy) * height) / 2
-
-  const d = gap + halfAlongRay
-  return point(reference.x + dx * d, reference.y + dy * d)
+  const { fontSize, fontFamily } = placement
+  const size = estimateLabelSize(text, { fontSize, fontFamily }, math)
+  return beside(reference, heading(angle), placement.distance ?? DEFAULT_LABEL_DISTANCE, size)
 }

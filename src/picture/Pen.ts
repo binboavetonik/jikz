@@ -10,7 +10,7 @@
  * pic.pen({ style: { stroke: '#0f172a' } })
  *   .moveTo(40, 170)  .label('A', { at: 'south west' })
  *   .lineTo(300, 170) .label('B', { at: 'south east' })
- *                     .label('c', { pos: 0.5, offset: -10 }) // side label
+ *                     .label('c', { pos: 0.5, swap: true }) // side label
  *   .lineTo(300, 90)  .label('C', { at: 'north east' })
  *   .close()
  * ```
@@ -52,8 +52,9 @@ import {
   placeText,
   DEFAULT_LABEL_FONT_SIZE,
 } from '../text/placeText'
-import { pathLabelPoint, pathTangentAngle } from '../text/shapeLabels'
-import { readableAngle, type Label } from '../text/Label'
+import { rideLabel, ridePoint } from '../text/rideLabel'
+import { toLabel, type Label, type PathPosition } from '../text/Label'
+import type { MathRenderer } from '../render/MathRenderer'
 import { Frame, isRelative, type RelativePoint } from './Frame'
 import type { RenderOptions } from '../render/Renderer'
 import type { StyleSpec } from '../render/StyleMapper'
@@ -90,6 +91,8 @@ export interface PenHost {
   readonly frame?: Frame
   /** A label with the container's `every.text` and the label default folded in. */
   labelStyle?(label: Label): Label
+  /** The renderer its formulas are measured with. */
+  readonly mathRenderer?: MathRenderer
   /** Register a named node (the pen's `node` verb). */
   node?(name: string, options: Record<string, unknown>): unknown
 }
@@ -502,21 +505,22 @@ export class Pen {
 
   /**
    * TikZ `node[…] (name) {text}` on a path: a real, named node placed
-   * at the pen position — or riding the operation just drawn with
-   * `pos` — taking the same options as `pic.node()`, plus `dx`/`dy`, a
-   * screen-px move after placement (TikZ `above=2pt`). The pen does
-   * not move; the node paints after the path, as in TikZ.
+   * at the pen position — or on the operation just drawn, at `pos` —
+   * taking the same options as `pic.node()`, plus `dx`/`dy`, a
+   * screen-px move after placement (TikZ `above=2pt`). Give an `anchor`
+   * to stand it beside the line: `anchor: 'south'` is TikZ's `above`.
+   * The pen does not move; the node paints after the path, as in TikZ.
    */
-  node(name: string, options: Record<string, unknown> & { pos?: number; offset?: number; dx?: number; dy?: number } = {}): this {
+  node(name: string, options: Record<string, unknown> & { pos?: PathPosition; dx?: number; dy?: number } = {}): this {
     if (!this.host?.node) {
       throw new JikzError('invalid-argument', 'pen.node(): needs a picture — create pens via pic.pen().')
     }
-    const { pos, offset, dx, dy, ...rest } = options
+    const { pos, dx, dy, ...rest } = options
     if (pos !== undefined && !this.lastOp) {
       throw new JikzError('invalid-argument', `pen.node(): 'pos' rides the segment just drawn — none yet.`)
     }
     let at = this.frame.point(this.requirePen('node'))
-    if (pos !== undefined) at = pathLabelPoint(this.drawn(), { text: '', pos, offset: offset ?? 0 })
+    if (pos !== undefined) at = ridePoint(this.drawn(), pos)
     // `dx`/`dy`: a screen-px move after placement (TikZ `xshift`, `above=2pt` on a path node).
     if (dx || dy) at = at.add(dx ?? 0, dy ?? 0)
     // The host maps `at` through the frame; hand it a frame coordinate.
@@ -595,8 +599,9 @@ export class Pen {
    * Hang a label on the statement (TikZ `node[...]`):
    *   - default: placed relative to the CURRENT pen position via
    *     placeText — `{ at: 'south east', distance: 4 }`;
-   *   - with `pos`: rides the operation just drawn by arc length —
-   *     `{ pos: 0.5, offset: 8 }` (TikZ `node[midway, auto=left]`).
+   *   - with `pos`: rides the operation just drawn, that far along it
+   *     — `{ pos: 0.5 }` beside its middle, on the left of the way the
+   *     pen went (TikZ `node[midway, auto]`), `swap: true` on the right.
    *     Works on lines, corners (hvTo/vhTo), curves, arcs, and the
    *     closing segment.
    * The pen does not move.
@@ -605,10 +610,12 @@ export class Pen {
     const pen = this.requirePen('label')
     const raw: Label = { text, ...spec, ...(spec.at === undefined ? {} : { at: this.frame.anchor(spec.at) }) }
     const label = this.host?.labelStyle?.(raw) ?? {
-      ...raw,
+      ...toLabel(raw),
       style: { fontSize: DEFAULT_LABEL_FONT_SIZE, ...raw.style },
     }
+    const math = this.host?.mathRenderer
     let at: Point
+    let rotate: number | undefined
     if (label.pos !== undefined) {
       if (!this.lastOp) {
         throw new JikzError('invalid-argument', 
@@ -616,24 +623,16 @@ export class Pen {
             `(needs a lineTo/close before it).`
         )
       }
-      at = pathLabelPoint(this.drawn(), label)
+      ;({ at, rotate } = rideLabel(this.drawn(), label, math))
     } else {
-      at = placeText(this.frame.point(pen), text, {
-        at: label.at,
-        distance: label.distance,
-        fontSize: label.style?.fontSize,
-        fontFamily: label.style?.fontFamily,
-      })
+      const { at: side, distance, style } = label
+      const { fontSize, fontFamily } = style ?? {}
+      at = placeText(this.frame.point(pen), label.text, { at: side, distance, fontSize, fontFamily }, math)
     }
     this.texts.push({
       at,
-      text,
-      options: {
-        style: label.style,
-        ...(label.sloped && label.pos !== undefined && this.lastOp
-          ? { rotate: readableAngle(pathTangentAngle(this.drawn(), label.pos)) }
-          : {}),
-      },
+      text: label.text,
+      options: { style: label.style, ...(rotate === undefined ? {} : { rotate }) },
     })
     return this
   }

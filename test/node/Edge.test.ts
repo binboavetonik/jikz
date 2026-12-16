@@ -198,13 +198,17 @@ describe('Edge', () => {
   })
 
   describe('labelPoint', () => {
-    it('returns point offset from path', () => {
-      const e = edge(point(0, 0), point(100, 0), { label: { text: 'x', pos: 0.5, offset: 10 } })
-      const lp = e.labelPoint(e.labels[0]!)
-      expect(lp.x).toBeCloseTo(50)
-      // Left of travel (TikZ auto=left); for an eastward edge that's
-      // visually above the line, i.e. negative y on screen.
-      expect(lp.y).toBeCloseTo(-10)
+    it('puts the box `distance` clear of the line, left of travel or — swapped — right', () => {
+      const e = edge(point(0, 0), point(100, 0), {
+        labels: [{ text: 'x', distance: 10 }, { text: 'x', distance: 10, swap: true }],
+      })
+      // For an eastward edge left is above the line, i.e. negative y on screen.
+      for (const [i, side] of [-1, 1].entries()) {
+        const { at, height } = e.placeLabel(e.labels[i]!)
+        expect(at.x).toBeCloseTo(50)
+        expect(at.y).toBeCloseTo(side * (10 + height / 2))
+        expect(e.labelPoint(e.labels[i]!)).toEqual(at)
+      }
     })
   })
 
@@ -349,8 +353,9 @@ describe('Edge', () => {
     const A = node({ at: point(100, 100), shape: SHAPES['circle'], width: 40, height: 40 })
 
     it('creates a self-loop with loop looseness', () => {
+      expect(loopEdge(A, 'above').looseness).toBe(8)
       const e = loopEdge(point(50, 50), 'above')
-      expect(e.looseness).toBe(5)
+      expect(e.looseness).toBe(2)
       // A bare point has no boundary, so both ends coincide.
       expect(e.from.x).toBe(e.to.x)
       expect(e.from.y).toBe(e.to.y)
@@ -360,10 +365,10 @@ describe('Edge', () => {
     // (0° = east, clockwise). Both control points must land on the named
     // side — that is what makes the loop bulge there.
     it.each([
-      ['above', 300, 240],
-      ['below', 120, 60],
-      ['left', 210, 150],
-      ['right', 30, 330],
+      ['above', 255, 285],
+      ['below', 75, 105],
+      ['left', 165, 195],
+      ['right', 345, 15],
     ] as const)('loop %s uses out=%i, in=%i', (dir, out, inAngle) => {
       const e = loopEdge(A, dir)
       expect(e.outAngle).toBe(out)
@@ -392,6 +397,24 @@ describe('Edge', () => {
         expect(Math.hypot(p.x - 100, p.y - 100)).toBeCloseTo(20, 6) // on the circle
         expect(p.y).toBeLessThan(100) // on the top half
       }
+    })
+
+    it.each(['above', 'below', 'left', 'right'] as const)('labels a loop %s on its outside', (dir) => {
+      const e = loopEdge(A, dir, { label: 'x' })
+      const label = e.labelPoint(e.labels[0]!)
+      const far = e.pointAt(0.5)
+      expect(label.distanceTo(A.center)).toBeGreaterThan(far.distanceTo(A.center) + 4)
+    })
+
+    it('keeps a loop on a tiny node big enough to see', () => {
+      const dot = node({ at: point(0, 0), shape: SHAPES['circle'], width: 4, height: 4, minWidth: 0, minHeight: 0 })
+      const reach = (minDistance?: number) => {
+        const e = loopEdge(dot, 'above', { minDistance })
+        return e.from.distanceTo(e.controlPoints[0])
+      }
+      expect(reach()).toBeCloseTo(5 * (96 / 25.4)) // TikZ's `min distance=5mm`
+      expect(reach(30)).toBeCloseTo(30)
+      expect(reach(0)).toBeLessThan(5)
     })
 
     it('never dips inside the node it loops on', () => {
@@ -436,7 +459,7 @@ describe('Edge', () => {
 
     it('lets an explicit looseness beat the loop default', () => {
       expect(new Edge(A, A, { looseness: 2 }).looseness).toBe(2)
-      expect(new Edge(A, A).looseness).toBe(5)
+      expect(new Edge(A, A).looseness).toBe(8)
     })
 
     it('treats two distinct nodes on the same centre as a self-edge', () => {

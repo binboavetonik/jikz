@@ -33,6 +33,8 @@ export interface BezierRouteOptions {
   outLooseness?: number
   /** Looseness for the incoming control point only (overrides looseness). */
   inLooseness?: number
+  /** Least distance of either control point from its end, px (TikZ `min distance`, default 0). */
+  minDistance?: number
 }
 
 function ctrl(p: Point, dist: number, angle: number): Point {
@@ -62,7 +64,7 @@ export function bezierControlPoints(
   to: Point,
   options: BezierRouteOptions = {}
 ): [Point, Point] {
-  const { out, in: inAngle, looseness = 1, outLooseness, inLooseness } = options
+  const { out, in: inAngle, looseness = 1, outLooseness, inLooseness, minDistance = 0 } = options
   const bend = options.bend ?? 0
   const bendAngle = bend === 'left' ? 30 : bend === 'right' ? -30 : bend
 
@@ -70,9 +72,9 @@ export function bezierControlPoints(
   const effectiveLength = length < EPSILON ? 40 : length
   const baseAngle = from.angleTo(to)
 
-  const baseDist = effectiveLength * looseness * 0.4
-  const outDist = effectiveLength * (outLooseness ?? looseness) * 0.4
-  const inDist = effectiveLength * (inLooseness ?? looseness) * 0.4
+  const reach = (own: number | undefined) => Math.max(minDistance, effectiveLength * (own ?? looseness) * 0.4)
+  const outDist = reach(outLooseness)
+  const inDist = reach(inLooseness)
 
   if (out !== undefined || inAngle !== undefined) {
     const outAng = out ?? baseAngle
@@ -83,7 +85,7 @@ export function bezierControlPoints(
   if (bendAngle !== 0) {
     const outAngle = baseAngle - bendAngle
     const inAngle = baseAngle + 180 + bendAngle
-    return [ctrl(from, baseDist, outAngle), ctrl(to, baseDist, inAngle)]
+    return [ctrl(from, outDist, outAngle), ctrl(to, inDist, inAngle)]
   }
 
   // Straight bezier — control points on the chord.

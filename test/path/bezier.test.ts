@@ -70,4 +70,15 @@ describe('bezierControlPoints', () => {
     const dist = Math.hypot(c1.x - 10, c1.y - 10)
     expect(dist).toBeCloseTo(16, 0) // 40 * 1 * 0.4
   })
+
+  it('minDistance keeps both control points at least that far from their ends', () => {
+    const [a, b] = [point(0, 0), point(10, 0)]
+    for (const how of [{ bend: 30 }, { out: 270, in: 270 }]) {
+      const [c1, c2] = bezierControlPoints(a, b, { ...how, minDistance: 40 })
+      expect(a.distanceTo(c1)).toBeCloseTo(40, 9)
+      expect(b.distanceTo(c2)).toBeCloseTo(40, 9)
+      const far = bezierControlPoints(a, b, { ...how, looseness: 50, minDistance: 40 })
+      expect(a.distanceTo(far[0])).toBeGreaterThan(40)
+    }
+  })
 })

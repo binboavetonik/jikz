@@ -1,8 +1,7 @@
 /**
- * Shape- and path-relative label placement — the machinery behind
- * draw-verb labels (`pic.draw(shape, { label })`) and Pen labels.
- * Point-based placement lives in `./placeText`; this module adds
- * anchors (shapes) and path parameters (lines/arcs/paths).
+ * Labels beside a drawn shape (`pic.draw(shape, { label })`): its
+ * anchors, and the point-based placement of `./placeText` from there.
+ * Labels with a `pos` ride the shape instead, see `./rideLabel`.
  */
 import { JikzError } from '../core/errors'
 import { Point, point } from '../core/Point'
@@ -14,14 +13,11 @@ import {
 } from '../core/Anchor'
 import { degToRad } from '../utils/math'
 import { Rotated } from '../geometry/Rotated'
-import { Circle } from '../geometry/Circle'
 import type { Renderable } from '../render/Renderer'
+import type { MathRenderer } from '../render/MathRenderer'
 import type { Label } from './Label'
-import {
-  DEFAULT_LABEL_DISTANCE,
-  DEFAULT_LABEL_FONT_SIZE,
-  estimateLabelSize,
-} from './placeText'
+import { estimateLabelSize, measureFont } from './labelLines'
+import { beside, DEFAULT_LABEL_DISTANCE, heading } from './placeText'
 
 /**
  * Anchorable view of a renderable: native anchors when the object has
@@ -57,55 +53,9 @@ export function asAnchorable(obj: Renderable, pointRadius = 0): Anchorable {
 }
 
 /**
- * Path-relative label placement (TikZ `node[pos=t]`): the point on the
- * shape at parameter t, pushed `offset` px to the left of travel —
- * mirrors Edge.labelPoint's math (left = tangent − 90°, screen
- * convention). Tangent comes from `tangentAt` when the shape provides
- * it (Line), else a numeric derivative over `pointAt` (Arc, Path).
- */
-export function pathLabelPoint(obj: Renderable, label: Label): Point {
-  if (obj instanceof Circle) {
-    throw new JikzError('invalid-argument', 
-      `draw label: 'pos' needs a t-parameterized path, but Circle.pointAt ` +
-        `is angle-based — place with { at: <angle> } instead.`
-    )
-  }
-  const pointAt = (obj as { pointAt?: (t: number) => Point }).pointAt
-  if (typeof pointAt !== 'function') {
-    throw new JikzError('invalid-argument', 
-      `draw label: 'pos' requires a path-like renderable with pointAt ` +
-        `(Line, Arc, Path) — got ${(obj as { kind?: string }).kind ?? 'unknown'}.`
-    )
-  }
-  const t = label.pos ?? 0.5
-  const offset = label.offset ?? 5
-  const p = pointAt.call(obj, t)
-  const tangent = pathTangentAngle(obj, t)
-  const rad = degToRad(tangent - 90)
-  return point(p.x + offset * Math.cos(rad), p.y + offset * Math.sin(rad))
-}
-
-/**
- * The travel direction of a path-like renderable at parameter `t`,
- * degrees, screen convention — from `tangentAt` when the shape has it
- * (Line, Edge), else a numeric derivative over `pointAt`.
- */
-export function pathTangentAngle(obj: Renderable, t: number): number {
-  const pointAt = (obj as { pointAt?: (t: number) => Point }).pointAt
-  if (typeof pointAt !== 'function') {
-    throw new JikzError('invalid-argument', `tangent: needs a path-like renderable with pointAt.`)
-  }
-  const tangentAt = (obj as { tangentAt?: (t: number) => number }).tangentAt
-  return typeof tangentAt === 'function'
-    ? tangentAt.call(obj, t)
-    : pointAt.call(obj, Math.max(0, t - 1e-3)).angleTo(pointAt.call(obj, Math.min(1, t + 1e-3)))
-}
-
-/**
  * Resolved center for a draw-verb label: `at` selects the shape's
- * anchor as the reference point, and the text box is pushed outward
- * along the same direction by `distance` (border-to-border gap) —
- * placeText() from a shape anchor instead of a bare point.
+ * anchor, and the text goes `distance` px away from it in the same
+ * direction — placeText() from a shape anchor instead of a bare point.
  *
  * Frame semantics (see {@link NodeLabel.frame}):
  *   - 'screen' (default): screen-absolute direction from the shape as
@@ -120,9 +70,9 @@ export function pathTangentAngle(obj: Renderable, t: number): number {
 export function shapeLabelPoint(
   obj: Renderable,
   label: Label,
-  pointRadius = 0
+  pointRadius = 0,
+  math?: MathRenderer
 ): Point {
-  if (label.pos !== undefined) return pathLabelPoint(obj, label)
   const spec = label.at ?? 'north'
   if (isTextAnchor(spec)) {
     throw new JikzError('invalid-argument', 
@@ -134,31 +84,16 @@ export function shapeLabelPoint(
   const anchorable = asAnchorable(obj, pointRadius)
   if (angle === null) return anchorable.anchor('center')
 
-  const fontSize = label.style?.fontSize ?? DEFAULT_LABEL_FONT_SIZE
-  const { width, height } = estimateLabelSize(label.text, {
-    fontSize,
-    fontFamily: label.style?.fontFamily,
-  })
-  const gap = label.distance ?? DEFAULT_LABEL_DISTANCE
-
-  const rad = degToRad(angle)
-  let dx = Math.cos(rad)
-  let dy = Math.sin(rad)
-  let base: Point
+  // Numeric anchors are screen-absolute border points by convention
+  // (Rotated routes them through boundaryPoint; plain shapes too).
+  let base = anchorable.anchor(angle)
+  let dir = heading(angle)
   if (label.frame === 'local' && obj instanceof Rotated) {
     // Mirror Node.labelPoint's local frame: anchor on the unrotated
     // base shape, then rotate base and push direction by the angle.
     base = obj.base.anchor(spec).rotateAround(obj.center, obj.angle)
-    const dir = point(dx, dy).rotate(obj.angle)
-    dx = dir.x
-    dy = dir.y
-  } else {
-    // Numeric anchors are screen-absolute border points by convention
-    // (Rotated routes them through boundaryPoint; plain shapes too).
-    base = anchorable.anchor(angle)
+    dir = dir.rotate(obj.angle)
   }
-
-  const halfAlongRay = (Math.abs(dx) * width + Math.abs(dy) * height) / 2
-  const d = gap + halfAlongRay
-  return point(base.x + dx * d, base.y + dy * d)
+  const size = estimateLabelSize(label.text, measureFont(label.style), math)
+  return beside(base, dir, label.distance ?? DEFAULT_LABEL_DISTANCE, size)
 }

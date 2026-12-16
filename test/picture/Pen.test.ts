@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest'
 import { picture } from '../../src/picture/Picture'
 import { point } from '../../src/core/Point'
 import { placeText } from '../../src/text/placeText'
+import { DEFAULT_FONT_SIZE, measureText } from '../../src/text/measureText'
 
 function textXY(svg: string, content: string): { x: number; y: number } {
   const m = svg.match(new RegExp(`<text[^>]*x="([\\d.-]+)" y="([\\d.-]+)"[^>]*>${content}</text>`))
@@ -143,7 +144,7 @@ describe('pen path geometry', () => {
     pic.pen()
       .moveTo(0, 100)
       .to(point(100, 0), { bend: 'left' })
-      .label('m', { pos: 0.5, offset: 0 })
+      .label('m', { pos: 0.5, at: 'center' })
     const svg = pic.toSVG({ width: 120, height: 120 })
     expect(svg).toContain('>m</text>')
     // midpoint of a 30°-bent segment sits left of the straight chord
@@ -178,8 +179,11 @@ describe('pen labels', () => {
 
   it('pos labels ride the segment just drawn (left of travel)', () => {
     const pic = picture()
-    pic.pen().moveTo(0, 100).lineTo(200, 100).label('c', { pos: 0.5, offset: 8 })
-    expect(textXY(pic.toSVG({ width: 220, height: 200 }), 'c')).toEqual({ x: 100, y: 92 })
+    pic.pen().moveTo(0, 100).lineTo(200, 100).label('c', { pos: 0.5, distance: 8 }).label('d', { pos: 0.5, swap: true })
+    const svg = pic.toSVG({ width: 220, height: 200 })
+    const { height } = measureText('c', { fontSize: DEFAULT_FONT_SIZE })
+    expect(textXY(svg, 'c')).toEqual({ x: 100, y: 92 - height / 2 })
+    expect(textXY(svg, 'd')).toEqual({ x: 100, y: 104 + height / 2 })
   })
 
   it('pos label after close() rides the closing segment', () => {
@@ -188,24 +192,24 @@ describe('pen labels', () => {
       .moveTo(0, 0)
       .lineTo(100, 0)
       .close()
-      .label('x', { pos: 0.5, offset: 0 })
+      .label('x', { pos: 0.5, at: 'center' })
     // closing segment: (100,0) → (0,0); midpoint (50, 0)
     expect(textXY(pic.toSVG({ width: 100, height: 50 }), 'x')).toEqual({ x: 50, y: 0 })
   })
 
-  it('pos label rides a curve segment by arc length (offset 0)', () => {
+  it('pos label rides a curve segment by arc length', () => {
     const pic = picture()
     // symmetric cubic: midpoint lands on the axis of symmetry
     pic.pen()
       .moveTo(0, 0)
       .curveTo(point(0, 100), point(100, 100), point(100, 0))
-      .label('m', { pos: 0.5, offset: 0 })
+      .label('m', { pos: 0.5, at: 'center' })
     expect(textXY(pic.toSVG({ width: 120, height: 120 }), 'm')).toEqual({ x: 50, y: 75 })
   })
 
   it('pos label on a corner operation spans both legs (elbow at 0.5)', () => {
     const pic = picture()
-    pic.pen().moveTo(0, 0).hvTo(100, 100).label('k', { pos: 0.5, offset: 0 })
+    pic.pen().moveTo(0, 0).hvTo(100, 100).label('k', { pos: 0.5, at: 'center' })
     // total length 200; arc-length midpoint is the elbow (100, 0)
     expect(textXY(pic.toSVG({ width: 120, height: 120 }), 'k')).toEqual({ x: 100, y: 0 })
   })
@@ -216,22 +220,22 @@ describe('pen labels', () => {
     pic.pen()
       .moveTo(0, 50)
       .circularArcTo(50, false, true, point(100, 50))
-      .label('a', { pos: 0.5, offset: 0 })
+      .label('a', { pos: 0.5, at: 'center' })
     const xy = textXY(pic.toSVG({ width: 120, height: 80 }), 'a')
     expect(xy.x).toBeCloseTo(50, 9)
     expect(xy.y).toBeCloseTo(0, 9)
   })
 
-  it('pos label on an arc: offset pushes left of travel (radially outward)', () => {
+  it('pos label on an arc goes left of travel (radially outward)', () => {
     const pic = picture()
     // at the apex the pen travels east → left is north (up)
     pic.pen()
       .moveTo(0, 50)
       .circularArcTo(50, false, true, point(100, 50))
-      .label('a', { pos: 0.5, offset: 8 })
+      .label('a', { pos: 0.5, distance: 8 })
     const xy = textXY(pic.toSVG({ width: 120, height: 80 }), 'a')
     expect(xy.x).toBeCloseTo(50, 9)
-    expect(xy.y).toBeCloseTo(-8, 9)
+    expect(xy.y).toBeCloseTo(-8 - measureText('a', { fontSize: DEFAULT_FONT_SIZE }).height / 2, 9)
   })
 
   it('fit viewBox covers an arc bulge', () => {
@@ -376,7 +380,7 @@ describe('pen push — mid-statement restyling', () => {
       .push({ mode: 'fill' })
       .lineTo(100, 50).lineTo(0, 50)
       .close()
-      .label('c', { pos: 0.5, offset: 0 })
+      .label('c', { pos: 0.5, at: 'center' })
     const svg = pic.toSVG({ width: 120, height: 60 })
     expect(svg).toContain('M 100 0 L 100 50 L 0 50 Z')
     // closing segment (0,50) → push point (100,0); midpoint (50, 25)

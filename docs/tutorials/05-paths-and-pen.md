@@ -29,7 +29,7 @@ TikZ `\draw`:
 pic.pen({ style: { stroke: '#0f172a', strokeWidth: 1.6 } })
   .moveTo(40, 170)  .label('A', { at: 'south west' })   // node[below left]
   .lineTo(300, 170) .label('B', { at: 'south east' })
-                    .label('c', { pos: 0.5, offset: -10 }) // node[midway, below]
+                    .label('c', { pos: 0.5, at: 'south' }) // node[midway, below]
   .lineTo(300, 90)  .label('C', { at: 'north east' })
   .close()
 ```
@@ -75,12 +75,14 @@ Two placement modes, matching TikZ's two node placements:
 
 - `{ at: 'south west' }` — hangs on the **current pen position**,
   compass-style; the pen doesn't move.
-- `{ pos: 0.5, offset: -10 }` — rides the **segment just drawn** by
-  arc length (`pos`), pushed perpendicular (`offset`, left of travel).
-  This is TikZ's `node[midway, below]`.
+- `{ pos: 0.5 }` — rides the **segment just drawn**, half way along,
+  beside it on the left of the way the pen went (TikZ `node[midway,
+  auto]`); `swap: true` is the right. `{ pos: 0.5, at: 'south' }` goes
+  below the point instead, TikZ's `node[midway, below]`.
 
-The [angle-marking example](../../examples/angle-marking.ts) uses
-`pos`/`offset` on `circularArcTo` so KaTeX labels ride the arc itself.
+Either way `distance` is the gap to the text's own box, 4px unless you
+say otherwise. Everything about [labels on
+edges](./04-edges-and-routing.md#labels-on-edges) holds here too.
 
 ## Naming & restyling mid-statement
 

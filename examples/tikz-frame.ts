@@ -31,12 +31,12 @@ export default function render(container: HTMLElement) {
   pic.pen({ style: { stroke: color('blue') } })
     .moveTo(0.3, 0)
     .arc({ start: 0, end: 30, radius: 0.3 })
-    .label('$\\theta$', { pos: 0.5, offset: -8 })
+    .label('$\\theta$', { pos: 0.5, at: 'east' })
 
   pic.pen({ style: { stroke: '#334155', dash: 'dashed' } })
     .moveTo('P')
     .lineTo(rel(0, -0.5))
-    .label('$\\sin\\theta$', { pos: 0.5, offset: -6, sloped: true })
+    .label('$\\sin\\theta$', { pos: 0.5, at: 'north', sloped: true })
     .coordinate('foot')
 
   pic.mount(container, { fit: true, padding: 12 })

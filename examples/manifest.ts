@@ -257,7 +257,7 @@ const meta: DemoMeta[] = [
     id: "edge-routing",
     category: "nodes-edges",
     title: "Edge routing — bends, out/in, loops",
-    description: "bendAngle curves to the LEFT of travel when positive; out/in name the side of each node the edge leaves and arrives on; a self-edge with looseness makes a loop.",
+    description: "bendAngle curves to the LEFT of travel when positive; out/in name the side of each node the edge leaves and arrives on; `loop: 'above'` hangs a self-edge off that side. Labels sit beside the line, on the left of the way it travels.",
   },
   {
     id: "arrow-tips",

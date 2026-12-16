@@ -332,6 +332,10 @@ export function anchorOnCircle(
  * Single source of truth for ellipse anchoring — {@link Ellipse.anchor}
  * delegates here. `rotation` (degrees, clockwise on screen) matches
  * `Ellipse.rotation`; omit it for axis-aligned ellipses.
+ *
+ * Names turn with the ellipse, the diagonal ones lying where the eighths
+ * of its outline do, as in TikZ. An angle is the direction on screen:
+ * the point of the outline seen that way from the centre.
  */
 export function anchorOnEllipse(
   center: PointLike,
@@ -346,21 +350,16 @@ export function anchorOnEllipse(
     return point(center.x, center.y)
   }
 
-  const rad = degToRad(angle)
-  const x = radiusX * Math.cos(rad)
-  const y = radiusY * Math.sin(rad)
-
-  if (rotation === 0) {
-    return point(center.x + x, center.y + y)
+  const named = typeof spec === 'string' && /^\s*[a-z]/i.test(spec)
+  const rad = degToRad(named ? angle : angle - rotation)
+  let x = radiusX * Math.cos(rad)
+  let y = radiusY * Math.sin(rad)
+  if (!named) {
+    const miss = Math.hypot(radiusY * Math.cos(rad), radiusX * Math.sin(rad))
+    x *= miss && radiusY / miss
+    y *= miss && radiusX / miss
   }
-
-  const rotRad = degToRad(rotation)
-  const cosRot = Math.cos(rotRad)
-  const sinRot = Math.sin(rotRad)
-  return point(
-    center.x + x * cosRot - y * sinRot,
-    center.y + x * sinRot + y * cosRot
-  )
+  return point(x, y).rotate(rotation).add(center)
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { splitLabelRuns, isMixedLabel, labelBody } from '../../src/render/MathRenderer'
+import { splitLabelRuns, isLaTeX, isMixedLabel, labelBody } from '../../src/render/MathRenderer'
 import { estimateLabelSize } from '../../src/text/placeText'
 import { labelLines } from '../../src/text/labelLines'
 import { measureText } from '../../src/text/measureText'
@@ -29,7 +29,13 @@ describe('splitLabelRuns', () => {
     expect(splitLabelRuns('hello')).toEqual([{ kind: 'text', text: 'hello' }])
     expect(splitLabelRuns('$x^2$')).toEqual([{ kind: 'math', tex: 'x^2', displayMode: false }])
     expect(splitLabelRuns('$$\\sum_i$$')).toEqual([{ kind: 'math', tex: '\\sum_i', displayMode: true }])
-    expect(splitLabelRuns('\\alpha')).toEqual([{ kind: 'math', tex: '\\alpha', displayMode: false }])
+  })
+
+  it('without a `$` a label is text, whatever backslashes it has', () => {
+    for (const text of ['\\alpha', 'C:\\temp\\new', '\\frac{1}{2}', 'a\\b']) {
+      expect(splitLabelRuns(text)).toEqual([{ kind: 'text', text }])
+      expect(isLaTeX(text)).toBe(false)
+    }
   })
 
   it('a mixed label splits at the delimiters, dropping nothing', () => {
@@ -93,7 +99,6 @@ describe('splitLabelRuns', () => {
   })
 
   it('among formulas, a TeX command outside the delimiters is text', () => {
-    expect(splitLabelRuns('\\alpha')).toEqual([{ kind: 'math', tex: '\\alpha', displayMode: false }])
     expect(splitLabelRuns('\\alpha is $x$')).toEqual([
       { kind: 'text', text: '\\alpha is ' },
       { kind: 'math', tex: 'x', displayMode: false },
@@ -189,10 +194,10 @@ describe('math on edges', () => {
 
   it('is set at the size of any other edge label', () => {
     for (const text of ['$k$', 'rate $k$']) {
-      expect(edge({ text }), text).toContain('font-size:12px')
+      expect(edge({ text }), text).toContain('font-size:14px')
       expect(edge({ text, style: { fontSize: 9 } }), text).toContain('font-size:9px')
     }
-    expect(textRuns(edge({ text: 'rate $k$' }))[0]!.attrs).toContain('font-size="12"')
+    expect(textRuns(edge({ text: 'rate $k$' }))[0]!.attrs).toContain('font-size="14"')
   })
 
   it('slopes with the edge', () => {
@@ -229,6 +234,35 @@ describe('placing a mixed label on a point', () => {
     expect(first('alphabetic')).toBeCloseTo(50, 4)
     expect(first('auto')).toBe(first('alphabetic'))
     expect(first('hanging')).toBeGreaterThan(55)
+  })
+})
+
+describe('placing a label that is one formula on a point', () => {
+  const box = { width: 20, height: 10, depth: 2 }
+  const at = (options: object, measure: MathRenderer['measure'] = () => box) =>
+    formulas(picture({ mathRenderer: { ...fakeMath, measure } }).text(point(100, 50), '$x$', options).toSVG())[0]!
+
+  it('textAnchor sets it against the point, like any other text', () => {
+    expect(at({})).toEqual({ x: 100, y: 50 })
+    expect(at({ textAnchor: 'start' }).x).toBe(110)
+    expect(at({ textAnchor: 'end' }).x).toBe(90)
+  })
+
+  it('dominantBaseline puts its own baseline on the point', () => {
+    for (const dominantBaseline of ['auto', 'alphabetic']) {
+      expect(at({ dominantBaseline }).y + box.height / 2 - box.depth).toBeCloseTo(50, 9)
+    }
+    expect(at({ dominantBaseline: 'hanging' }).y).toBeGreaterThan(50)
+    // Size unknown: centred on the line the baseline belongs to.
+    expect(at({ dominantBaseline: 'auto' }, () => undefined).y).toBeCloseTo(50 - 0.3 * 14, 9)
+  })
+
+  it('holds when there is nothing to set it with', () => {
+    const svg = picture({ mathRenderer: { renderToString: () => { throw new Error('no') } } })
+      .text(point(100, 50), '$x$', { textAnchor: 'end', dominantBaseline: 'hanging' })
+      .toSVG()
+    expect(svg).toContain('text-anchor="end"')
+    expect(svg).toContain('dominant-baseline="hanging"')
   })
 })
 
