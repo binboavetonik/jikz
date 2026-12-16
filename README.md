@@ -526,10 +526,10 @@ lives in `examples/` (one self-contained module per card, registered in
 
 ## Status
 
-0.9 is the release candidate for 1.0: the vocabulary is settled (one
-option bag, one `Label`, one `TextStyle`, `every`, style names, the
-math frame), nothing in it is deprecated, and the public surface is
-recorded in `api-report/jikz.api.md` and diffed in CI. From 1.0 the
+0.11 settles names and drawings for 1.0, and
+[Upgrading to 0.11](https://binboavetonik.github.io/jikz/upgrading) says
+how to follow. The public surface is recorded in
+`api-report/jikz.api.md` and diffed in CI. From 1.0 the
 package follows semver, drawings included:
 [What you can count on](https://binboavetonik.github.io/jikz/concepts/stability).
 
