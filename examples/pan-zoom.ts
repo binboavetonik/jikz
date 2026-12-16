@@ -1,16 +1,15 @@
-import { allShapes, attachPanZoom, picture, point, tree } from 'jikz'
+import { attachPanZoom, picture, tree } from 'jikz'
 
 export default function render(container: HTMLElement) {
   // mount({ panZoom: attachPanZoom }): the wheel zooms to the cursor, drag pans,
   // two-pointer pinch zooms, double-click refits. The scene is wrapped in
   // <g class="jikz-viewport"> and the returned controller mutates only its
   // transform attribute — panning never re-renders the picture.
-  const { nodes, edges } = tree({
+  const opening = tree({
     edgeOptions: { arrowEnd: 'stealth' },
-    at: point(0, 0),
     grow: 'right',
-    levelDistance: 16,
-    siblingDistance: 8,
+    levelSep: 16,
+    siblingSep: 8,
   })
     .root('1.e4')
       .child('1...e5')
@@ -30,16 +29,10 @@ export default function render(container: HTMLElement) {
           .children(['3.Nc3 Nf6', '3.e5 c5'])
     .build()
 
-  const pic = picture({ shapes: allShapes })
-  for (const e of edges) pic.draw(e, { style: { stroke: '#94a3b8', strokeWidth: 1.2 } })
-  for (const n of nodes) {
-    pic.node(n.name, {
-      at: n.center, shape: 'rectangle',
-      width: n.width, height: n.height, text: n.text,
-      innerSep: 0, minWidth: 0, minHeight: 0,
-      style: { stroke: '#2563eb', fill: '#dbeafe', strokeWidth: 1.5 }
-    })
-  }
+  const pic = picture().add(opening, {
+    edges: { style: { stroke: '#94a3b8', strokeWidth: 1.2 } },
+    nodes: { style: { stroke: '#2563eb', fill: '#dbeafe', strokeWidth: 1.5 } },
+  })
 
   const ctl = pic.mount(container, {
     fit: true,

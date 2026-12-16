@@ -417,15 +417,14 @@ export function trimEnd(p: Path, dist: number): { path: Path; cut: number } {
     const from = lastPoint(kept)
     const span = from.distanceTo(end)
     if (i === segs.length - 1 && seg.type === 'L' && span > dist + 0.1) return finish(kept, dist)
-    if (span > far) {
-      const piece = new Piece(from, seg)
-      let lo = 0
-      let hi = 1
-      for (let k = 0; k < 24; k++) {
-        const t = (lo + hi) / 2
-        if (piece.at(t).distanceTo(end) > far) lo = t
-        else hi = t
-      }
+    // The last stretch to come in from further off. A loop begins beside
+    // its own end, so where a curve begins says nothing.
+    const piece = new Piece(from, seg)
+    const away = (t: number) => piece.at(t).distanceTo(end) > far
+    let lo = 15 / 16
+    while (lo >= 0 && !away(lo)) lo -= 1 / 16
+    if (lo >= 0) {
+      for (let step = 1 / 32; step > 1e-7; step /= 2) if (away(lo + step)) lo += step
       return finish([...kept, piece.slice(0, lo)], dist)
     }
     const first = segs[i - 1]!.type === 'M'

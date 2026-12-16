@@ -27,9 +27,9 @@ describe('graph builder', () => {
 
 describe('circular layout', () => {
   it('places nodes evenly on a ring of the given radius', () => {
-    const r = graph()
+    const r = graph({ anchor: 'ring' })
       .node('n0').node('n1').node('n2').node('n3')
-      .circular({ center: { x: 0, y: 0 }, radius: 100, startAngle: 0 })
+      .circular({ radius: 100, startAngle: 0 })
       .build()
 
     expect(dist(r.getNode('n0')!.center, { x: 100, y: 0 })).toBeLessThan(1e-6)
@@ -39,7 +39,7 @@ describe('circular layout', () => {
   })
 
   it('computes a radius when none is given', () => {
-    const r = graph().node('a').node('b').node('c').circular().build()
+    const r = graph({ anchor: 'ring' }).node('a').node('b').node('c').circular().build()
     const c = r.getNode('a')!.center
     expect(dist(c, { x: 0, y: 0 })).toBeGreaterThan(0)
     for (const n of r.nodes) {

@@ -8,7 +8,7 @@ const MODES: Mode[] = ['gansner', 'brandes-koepf']
 const BK: LayeredOptions = {
   at: point(0, 0),
   grow: 'down',
-  nodeSep: 30,
+  siblingSep: 30,
   coordinates: 'brandes-koepf',
 }
 
@@ -44,8 +44,8 @@ describe('brandes-koepf coordinate assignment', () => {
     }
   })
 
-  it('separates rank neighbors by at least nodeSep, edge to edge', () => {
-    const b = layered({ ...BK, nodeSep: 25 })
+  it('separates rank neighbors by at least siblingSep, edge to edge', () => {
+    const b = layered({ ...BK, siblingSep: 25 })
       .node('root', { width: 60, height: 20 })
       .node('w', { width: 100, height: 20 })
       .node('x', { width: 20, height: 20 })
@@ -207,13 +207,11 @@ describe('brandes-koepf coordinate assignment', () => {
     })
   }
 
-  // Documents a real difference, not a preference: with a lone parent over
-  // two children every position between them is an optimum of Gansner's
-  // objective, and `balanceLeftRight` does not break that tie — the parent
-  // lands flush with one child. Brandes–Köpf's four-way median centers it.
-  // Both are "correct"; BK simply looks better here.
+  // Every place between the two children is as good as any other to
+  // Gansner's objective, which would leave the parent flush with one of
+  // them; `centring.ts` settles it, for both.
   it.each(['down', 'right'] as const)(
-    'centers a lone parent over two children (grow: %s) where gansner does not',
+    'centres a lone parent over two children (grow: %s)',
     (grow) => {
       const build = (coordinates: Mode) =>
         layered({ at: point(0, 0), grow, coordinates })
@@ -227,13 +225,10 @@ describe('brandes-koepf coordinate assignment', () => {
       const cross = (n: { center: { x: number; y: number } }) =>
         grow === 'down' ? n.center.x : n.center.y
 
-      const bk = build('brandes-koepf')
-      const midBk = (cross(bk.getNode('B')!) + cross(bk.getNode('C')!)) / 2
-      expect(cross(bk.getNode('A')!)).toBeCloseTo(midBk, 6)
-
-      const g = build('gansner')
-      const midG = (cross(g.getNode('B')!) + cross(g.getNode('C')!)) / 2
-      expect(cross(g.getNode('A')!)).not.toBeCloseTo(midG, 6)
+      for (const mode of ['gansner', 'brandes-koepf'] as const) {
+        const g = build(mode)
+        expect(cross(g.getNode('A')!)).toBeCloseTo((cross(g.getNode('B')!) + cross(g.getNode('C')!)) / 2, 6)
+      }
     }
   )
 })

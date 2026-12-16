@@ -22,22 +22,23 @@ export default function render(container: HTMLElement) {
     }
   }
 
-  // map the BST onto the tree-layout DSL (node names = values)
+  // map the BST onto the tree-layout DSL, each node named by its value
   const layout = tree({
     at: point(210, 30),
+    anchor: 'root',
     grow: 'down',
-    levelDistance: 44,
-    siblingDistance: 30,
+    levelSep: 44,
+    siblingSep: 30,
     nodeOptions: { shape: allShapes['circle'], minWidth: 30, minHeight: 30 },
   })
   const build = (t: ReturnType<typeof layout.root>, n: BNode | undefined): void => {
     if (!n) return
-    const me = t.child(String(n.v))
+    const me = t.child({ name: String(n.v) })
     build(me, n.l)
     build(me, n.r)
     me.parent()
   }
-  const t = layout.root(String(root!.v))
+  const t = layout.root({ name: String(root!.v) })
   build(t, root!.l)
   build(t, root!.r)
   const { nodes } = t.build()
@@ -46,8 +47,8 @@ export default function render(container: HTMLElement) {
 
   // nodes first — edge endpoints resolve eagerly, by name
   for (const n of nodes) {
-    const isTarget = n.text === String(SEARCH_KEY)
-    pic.node(n.text, { at: n.center, shape: 'circle', minWidth: 30, minHeight: 30, text: n.text, style: isTarget
+    const isTarget = n.name === String(SEARCH_KEY)
+    pic.node(n.name, { at: n.center, shape: 'circle', minWidth: 30, minHeight: 30, text: n.text, style: isTarget
         ? { stroke: '#dc2626', fill: '#fee2e2', strokeWidth: 2 }
         : { stroke: '#334155', fill: '#f1f5f9', strokeWidth: 1.5 }, textStyle: { fontSize: 11 } })
   }

@@ -2,15 +2,15 @@ import { layered, point, SVGRenderer } from 'jikz'
 
 export default function render(container: HTMLElement) {
   // Build-pipeline dependency graph. `config → publish` spans four
-  // ranks: layered() routes it through dummy nodes (rendered as bend
+  // levels: layered() routes it through dummy nodes (rendered as bend
   // points), and the network-simplex coordinate pass keeps that long
   // edge straight instead of zig-zagging.
   const { nodes, edges } = layered({
     edgeOptions: { arrowEnd: 'stealth' },
     at: point(24, 16),
     grow: 'down',
-    rankSep: 28,
-    nodeSep: 16,
+    levelSep: 28,
+    siblingSep: 16,
   })
     .node('src', {})
     .node('assets', {})

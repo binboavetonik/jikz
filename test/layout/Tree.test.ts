@@ -7,7 +7,7 @@ const SHAPES = allShapes
 describe('Tree', () => {
   describe('basic tree creation', () => {
     it('creates a tree with just a root', () => {
-      const result = tree({ at: point(100, 50) })
+      const result = tree({ at: point(100, 50), anchor: 'root' })
         .root('Root')
         .build()
 
@@ -20,8 +20,8 @@ describe('Tree', () => {
 
     it('creates a tree with one level of children', () => {
       const result = tree({ at: point(100, 50) })
-        .root('Root')
-          .children(['A', 'B', 'C'])
+        .root({ name: 'Root' })
+          .children([{ name: 'A' }, { name: 'B' }, { name: 'C' }])
         .build()
 
       expect(result.nodes).toHaveLength(4)
@@ -30,8 +30,8 @@ describe('Tree', () => {
 
     it('creates edges connecting parent to children', () => {
       const result = tree({ at: point(100, 50) })
-        .root('Root')
-          .child('A')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
         .build()
 
       expect(result.edges).toHaveLength(1)
@@ -39,8 +39,8 @@ describe('Tree', () => {
 
     it('positions children correctly (grow down)', () => {
       const result = tree({ at: point(100, 50), grow: 'down' })
-        .root('Root')
-          .children(['A', 'B'])
+        .root({ name: 'Root' })
+          .children([{ name: 'A' }, { name: 'B' }])
         .build()
 
       // Children should be below the root
@@ -58,12 +58,12 @@ describe('Tree', () => {
   describe('nested subtrees', () => {
     it('handles deep nesting with parent()', () => {
       const result = tree({ at: point(100, 30) })
-        .root('Root')
-          .child('A')
-            .children(['A1', 'A2'])
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
+            .children([{ name: 'A1' }, { name: 'A2' }])
             .parent()
           .parent()
-          .child('B')
+          .child({ name: 'B' })
         .build()
 
       expect(result.nodes).toHaveLength(5)
@@ -79,10 +79,10 @@ describe('Tree', () => {
 
     it('handles multiple levels of nesting', () => {
       const result = tree({ at: point(100, 30) })
-        .root('1')
-          .child('1.1')
-            .child('1.1.1')
-              .child('1.1.1.1')
+        .root({ name: '1' })
+          .child({ name: '1.1' })
+            .child({ name: '1.1.1' })
+              .child({ name: '1.1.1.1' })
         .build()
 
       expect(result.levelCount).toBe(4)
@@ -90,8 +90,8 @@ describe('Tree', () => {
 
     it('centers parent over children', () => {
       const result = tree({ at: point(200, 30), grow: 'down' })
-        .root('Root')
-          .children(['A', 'B', 'C'])
+        .root({ name: 'Root' })
+          .children([{ name: 'A' }, { name: 'B' }, { name: 'C' }])
         .build()
 
       const root = result.root
@@ -108,12 +108,12 @@ describe('Tree', () => {
 
     it('calculates subtree widths correctly', () => {
       const result = tree({ at: point(200, 30), grow: 'down' })
-        .root('Root')
-          .child('A')
-            .children(['A1', 'A2', 'A3'])
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
+            .children([{ name: 'A1' }, { name: 'A2' }, { name: 'A3' }])
             .parent()
           .parent()
-          .child('B')
+          .child({ name: 'B' })
         .build()
 
       // A's subtree is wider, so A should have more space
@@ -128,8 +128,8 @@ describe('Tree', () => {
   describe('growth directions', () => {
     it('grows down (default)', () => {
       const result = tree({ at: point(100, 50), grow: 'down' })
-        .root('Root')
-          .child('A')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
         .build()
 
       expect(result.getNode('A')!.center.y).toBeGreaterThan(result.root.center.y)
@@ -137,8 +137,8 @@ describe('Tree', () => {
 
     it('grows up', () => {
       const result = tree({ at: point(100, 200), grow: 'up' })
-        .root('Root')
-          .child('A')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
         .build()
 
       expect(result.getNode('A')!.center.y).toBeLessThan(result.root.center.y)
@@ -146,8 +146,8 @@ describe('Tree', () => {
 
     it('grows right', () => {
       const result = tree({ at: point(50, 100), grow: 'right' })
-        .root('Root')
-          .child('A')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
         .build()
 
       expect(result.getNode('A')!.center.x).toBeGreaterThan(result.root.center.x)
@@ -156,8 +156,8 @@ describe('Tree', () => {
 
     it('grows left', () => {
       const result = tree({ at: point(200, 100), grow: 'left' })
-        .root('Root')
-          .child('A')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
         .build()
 
       expect(result.getNode('A')!.center.x).toBeLessThan(result.root.center.x)
@@ -165,8 +165,8 @@ describe('Tree', () => {
 
     it('arranges siblings perpendicular to growth (grow right)', () => {
       const result = tree({ at: point(50, 100), grow: 'right' })
-        .root('Root')
-          .children(['A', 'B'])
+        .root({ name: 'Root' })
+          .children([{ name: 'A' }, { name: 'B' }])
         .build()
 
       const nodeA = result.getNode('A')!
@@ -181,15 +181,15 @@ describe('Tree', () => {
   })
 
   describe('distance options', () => {
-    it('respects levelDistance option', () => {
-      const smallDist = tree({ at: point(100, 30), levelDistance: 30 })
-        .root('Root')
-          .child('A')
+    it('respects levelSep option', () => {
+      const smallDist = tree({ at: point(100, 30), levelSep: 30 })
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
         .build()
 
-      const largeDist = tree({ at: point(100, 30), levelDistance: 80 })
-        .root('Root')
-          .child('A')
+      const largeDist = tree({ at: point(100, 30), levelSep: 80 })
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
         .build()
 
       const smallGap = smallDist.getNode('A')!.center.y - smallDist.root.center.y
@@ -198,15 +198,15 @@ describe('Tree', () => {
       expect(largeGap).toBeGreaterThan(smallGap)
     })
 
-    it('respects siblingDistance option', () => {
-      const smallDist = tree({ at: point(100, 30), siblingDistance: 15 })
-        .root('Root')
-          .children(['A', 'B'])
+    it('respects siblingSep option', () => {
+      const smallDist = tree({ at: point(100, 30), siblingSep: 15 })
+        .root({ name: 'Root' })
+          .children([{ name: 'A' }, { name: 'B' }])
         .build()
 
-      const largeDist = tree({ at: point(100, 30), siblingDistance: 60 })
-        .root('Root')
-          .children(['A', 'B'])
+      const largeDist = tree({ at: point(100, 30), siblingSep: 60 })
+        .root({ name: 'Root' })
+          .children([{ name: 'A' }, { name: 'B' }])
         .build()
 
       const smallGap = Math.abs(
@@ -218,23 +218,11 @@ describe('Tree', () => {
 
       expect(largeGap).toBeGreaterThan(smallGap)
     })
-
-    it('allows changing distances via builder methods', () => {
-      const result = tree({ at: point(100, 30) })
-        .levelDistance(80)
-        .siblingDistance(50)
-        .root('Root')
-          .children(['A', 'B'])
-        .build()
-
-      // Just verify it builds without error
-      expect(result.nodes).toHaveLength(3)
-    })
   })
 
   describe('size-aware spacing', () => {
     it('places children edge-to-edge along the growth axis', () => {
-      const result = tree({ at: point(0, 0), grow: 'right', levelDistance: 30 })
+      const result = tree({ at: point(0, 0), grow: 'right', levelSep: 30 })
         .root({ text: 'P', name: 'P', width: 40, height: 20 })
           .child({ text: 'C', name: 'C', width: 20, height: 20 })
         .build()
@@ -246,7 +234,7 @@ describe('Tree', () => {
     })
 
     it('uses node heights for vertical growth', () => {
-      const result = tree({ at: point(0, 0), grow: 'down', levelDistance: 30 })
+      const result = tree({ at: point(0, 0), grow: 'down', levelSep: 30 })
         .root({ text: 'P', name: 'P', width: 50, height: 40 })
           .child({ text: 'C', name: 'C', width: 20, height: 30 })
         .build()
@@ -257,7 +245,7 @@ describe('Tree', () => {
     })
 
     it('supports per-node sep via the builder', () => {
-      const result = tree({ at: point(0, 0), grow: 'down', levelDistance: 30 })
+      const result = tree({ at: point(0, 0), grow: 'down', levelSep: 30 })
         .root({ text: 'P', name: 'P', width: 20, height: 20 })
           .sep(80)
           .child({ text: 'C', name: 'C', width: 20, height: 20 })
@@ -272,13 +260,13 @@ describe('Tree', () => {
         content: { text: 'P', name: 'P', width: 20, height: 20 },
         sep: 80,
         children: [{ content: { text: 'C', name: 'C', width: 20, height: 20 } }],
-      }, { at: point(0, 0), grow: 'down', levelDistance: 30 })
+      }, { at: point(0, 0), grow: 'down', levelSep: 30 })
 
       expect(result.getNode('C')!.center.y - result.root.center.y).toBe(100)
     })
 
     it('supports an invisible zero-size root with a small sep', () => {
-      const result = tree({ at: point(0, 0), grow: 'right', levelDistance: 50 })
+      const result = tree({ at: point(0, 0), grow: 'right', levelSep: 50 })
         .root({ text: '', name: 'root', width: 0, height: 0, minWidth: 0, minHeight: 0 })
           .sep(20)
           .child({ text: 'A', name: 'A', width: 20, height: 20 })
@@ -290,9 +278,9 @@ describe('Tree', () => {
 
     it('advances a wide parent further than a narrow parent', () => {
       const short = tree({ at: point(0, 0), grow: 'right' })
-        .root('1.e4').child('2.Nf3').build()
+        .root({ name: '1.e4' }).child({ name: '2.Nf3' }).build()
       const long = tree({ at: point(0, 0), grow: 'right' })
-        .root('6.Bg5 e6 Nf3 d5').child('7...').build()
+        .root({ name: '6.Bg5 e6 Nf3 d5' }).child({ name: '7...' }).build()
 
       const shortAdvance = short.getNode('2.Nf3')!.center.x - short.root.center.x
       const longAdvance = long.getNode('7...')!.center.x - long.root.center.x
@@ -300,7 +288,7 @@ describe('Tree', () => {
     })
 
     it('aligns sibling near edges under a parent', () => {
-      const result = tree({ at: point(0, 0), grow: 'right', levelDistance: 30 })
+      const result = tree({ at: point(0, 0), grow: 'right', levelSep: 30 })
         .root({ text: 'P', name: 'P', width: 40, height: 20 })
           .children([
             { text: 'A', name: 'A', width: 20, height: 20 },
@@ -310,15 +298,15 @@ describe('Tree', () => {
 
       const a = result.getNode('A')!
       const wide = result.getNode('Wide')!
-      // parent far edge (20) + gap (30) = 50 from parent center
-      expect(a.center.x - a.width / 2).toBe(50)
-      expect(wide.center.x - wide.width / 2).toBe(50)
+      // The parent is 40 wide from x = 0: its far edge (40) + the gap (30).
+      expect(a.center.x - a.width / 2).toBe(70)
+      expect(wide.center.x - wide.width / 2).toBe(70)
       expect(wide.center.x).toBeGreaterThan(a.center.x)
     })
 
     it('does not overlap a long parent label', () => {
-      const result = tree({ at: point(0, 0), grow: 'right', levelDistance: 20 })
-        .root('6.Bg5 e6 Nf3 d5').child('7...').build()
+      const result = tree({ at: point(0, 0), grow: 'right', levelSep: 20 })
+        .root({ name: '6.Bg5 e6 Nf3 d5' }).child({ name: '7...' }).build()
 
       const child = result.getNode('7...')!
       const parentFar = result.root.center.x + result.root.width / 2
@@ -329,7 +317,7 @@ describe('Tree', () => {
 
   describe('rank alignment', () => {
     it('aligns every level to one column (grow right)', () => {
-      const result = tree({ at: point(0, 0), grow: 'right', align: 'rank', levelDistance: 50 })
+      const result = tree({ at: point(0, 0), grow: 'right', align: 'rank', levelSep: 50 })
         .root({ text: 'P', name: 'P', width: 40, height: 20 })
           .children([
             { text: 'A', name: 'A', width: 20, height: 20 },
@@ -341,14 +329,14 @@ describe('Tree', () => {
       const wide = result.getNode('Wide')!
       // Same column (centers aligned, unlike parent mode's near edges)
       expect(a.center.x).toBe(wide.center.x)
-      // root.half (20) + gap (50) + level-1 max half (40)
-      expect(a.center.x).toBe(110)
+      // root (40) + gap (50) + level-1 max half (40)
+      expect(a.center.x).toBe(130)
       // Level box near edge sits at the root's far edge + gap
-      expect(wide.center.x - wide.width / 2).toBe(70)
+      expect(wide.center.x - wide.width / 2).toBe(90)
     })
 
     it('aligns every level to one column (grow down)', () => {
-      const result = tree({ at: point(0, 0), grow: 'down', align: 'rank', levelDistance: 50 })
+      const result = tree({ at: point(0, 0), grow: 'down', align: 'rank', levelSep: 50 })
         .root({ text: 'P', name: 'P', width: 20, height: 40 })
           .children([
             { text: 'A', name: 'A', width: 20, height: 20 },
@@ -359,12 +347,12 @@ describe('Tree', () => {
       const a = result.getNode('A')!
       const tall = result.getNode('Tall')!
       expect(a.center.y).toBe(tall.center.y)
-      // root.half (20) + gap (50) + level-1 max half (40)
-      expect(a.center.y).toBe(110)
+      // root (40) + gap (50) + level-1 max half (40)
+      expect(a.center.y).toBe(130)
     })
 
     it('keeps per-parent drift by default', () => {
-      const result = tree({ at: point(0, 0), grow: 'right', levelDistance: 50 })
+      const result = tree({ at: point(0, 0), grow: 'right', levelSep: 50 })
         .root({ text: 'P', name: 'P', width: 40, height: 20 })
           .children([
             { text: 'A', name: 'A', width: 20, height: 20 },
@@ -380,12 +368,12 @@ describe('Tree', () => {
     })
 
     it('ignores per-node sep in rank mode', () => {
-      const withSep = tree({ at: point(0, 0), grow: 'right', align: 'rank', levelDistance: 50 })
+      const withSep = tree({ at: point(0, 0), grow: 'right', align: 'rank', levelSep: 50 })
         .root({ text: 'P', name: 'P', width: 40, height: 20 })
           .sep(200)
           .child({ text: 'A', name: 'A', width: 20, height: 20 })
         .build()
-      const withoutSep = tree({ at: point(0, 0), grow: 'right', align: 'rank', levelDistance: 50 })
+      const withoutSep = tree({ at: point(0, 0), grow: 'right', align: 'rank', levelSep: 50 })
         .root({ text: 'P', name: 'P', width: 40, height: 20 })
           .child({ text: 'A', name: 'A', width: 20, height: 20 })
         .build()
@@ -400,8 +388,8 @@ describe('Tree', () => {
         at: point(100, 30),
         edgeOptions: { arrowEnd: 'stealth' }
       })
-        .root('Root')
-          .child('A')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
         .build()
 
       expect(result.edges[0]!.arrowEnd).toBe('stealth')
@@ -409,9 +397,9 @@ describe('Tree', () => {
 
     it('disables edges with drawEdges: false', () => {
       const result = tree({ at: point(100, 30), drawEdges: false })
-        .root('Root')
-          .child('A')
-          .child('B')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
+          .child({ name: 'B' })
         .build()
 
       expect(result.nodes).toHaveLength(3)
@@ -425,8 +413,8 @@ describe('Tree', () => {
         at: point(100, 30),
         nodeOptions: { shape: SHAPES['circle'] }
       })
-        .root('Root')
-          .child('A')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
         .build()
 
       expect(result.root.shape.type).toBe('circle')
@@ -450,8 +438,8 @@ describe('Tree', () => {
   describe('children() helper', () => {
     it('adds multiple children at once', () => {
       const result = tree({ at: point(100, 30) })
-        .root('Root')
-          .children(['A', 'B', 'C'])
+        .root({ name: 'Root' })
+          .children([{ name: 'A' }, { name: 'B' }, { name: 'C' }])
         .build()
 
       expect(result.nodes).toHaveLength(4)
@@ -462,12 +450,12 @@ describe('Tree', () => {
   describe('TreeResult', () => {
     it('provides level access', () => {
       const result = tree({ at: point(100, 30) })
-        .root('Root')
-          .child('A')
-            .child('A1')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
+            .child({ name: 'A1' })
             .parent()
           .parent()
-          .child('B')
+          .child({ name: 'B' })
         .build()
 
       expect(result.level(0)).toHaveLength(1)
@@ -484,9 +472,9 @@ describe('Tree', () => {
 
     it('provides levelCount', () => {
       const result = tree({ at: point(100, 30) })
-        .root('Root')
-          .child('A')
-            .child('A1')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
+            .child({ name: 'A1' })
         .build()
 
       expect(result.levelCount).toBe(3)
@@ -505,8 +493,8 @@ describe('Tree', () => {
 
     it('provides children navigation', () => {
       const result = tree({ at: point(100, 30) })
-        .root('Root')
-          .children(['A', 'B'])
+        .root({ name: 'Root' })
+          .children([{ name: 'A' }, { name: 'B' }])
         .build()
 
       const children = result.children(result.root)
@@ -519,9 +507,9 @@ describe('Tree', () => {
 
     it('provides parent navigation', () => {
       const result = tree({ at: point(100, 30) })
-        .root('Root')
-          .child('A')
-            .child('A1')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
+            .child({ name: 'A1' })
         .build()
 
       expect(result.parent(result.root)).toBeUndefined()
@@ -531,8 +519,8 @@ describe('Tree', () => {
 
     it('toRenderables returns nodes and edges', () => {
       const result = tree({ at: point(100, 30) })
-        .root('Root')
-          .child('A')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
         .build()
 
       const renderables = result.toRenderables()
@@ -541,8 +529,8 @@ describe('Tree', () => {
 
     it('calculates correct bounds', () => {
       const result = tree({ at: point(100, 50) })
-        .root('Root')
-          .children(['A', 'B', 'C'])
+        .root({ name: 'Root' })
+          .children([{ name: 'A' }, { name: 'B' }, { name: 'C' }])
         .build()
 
       const [minX, minY, maxX, maxY] = result.bounds
@@ -635,7 +623,7 @@ describe('Tree', () => {
             { content: N('C') },
           ],
         },
-        { at: point(0, 0), grow: 'down', siblingDistance: GAP }
+        { at: point(0, 0), grow: 'down', siblingSep: GAP }
       )
 
       const B = result.getNode('B')!
@@ -657,7 +645,7 @@ describe('Tree', () => {
             { content: N('R', 120) },
           ],
         },
-        { at: point(0, 0), grow: 'down', siblingDistance: GAP }
+        { at: point(0, 0), grow: 'down', siblingSep: GAP }
       )
       const root = result.root
       const L = result.getNode('L')!
@@ -665,16 +653,16 @@ describe('Tree', () => {
       expect(root.center.x).toBeCloseTo((L.center.x + R.center.x) / 2, 6)
     })
 
-    it('keeps the root at `at` on the cross axis', () => {
+    it('puts the root at `at` when it is the anchor', () => {
       const result = treeFromSpec(
         { content: N('root'), children: [{ content: N('a') }, { content: N('b') }, { content: N('c') }] },
-        { at: point(137, 11), grow: 'down', siblingDistance: GAP }
+        { at: point(137, 11), anchor: 'root', grow: 'down', siblingSep: GAP }
       )
       expect(result.root.center.x).toBeCloseTo(137, 6)
       expect(result.root.center.y).toBeCloseTo(11, 6)
     })
 
-    it('respects siblingDistance with mixed node widths', () => {
+    it('respects siblingSep with mixed node widths', () => {
       const result = treeFromSpec(
         {
           content: N('root'),
@@ -684,7 +672,7 @@ describe('Tree', () => {
             { content: N('mid', 60) },
           ],
         },
-        { at: point(0, 0), grow: 'down', siblingDistance: GAP }
+        { at: point(0, 0), grow: 'down', siblingSep: GAP }
       )
       expect(tightestGap(result)).toBeGreaterThanOrEqual(GAP - 1e-9)
     })
@@ -708,12 +696,12 @@ describe('Tree', () => {
             { content: N('C'), children: [{ content: N('c1') }, { content: N('c2') }] },
           ],
         },
-        { at: point(0, 0), grow: 'down', siblingDistance: GAP }
+        { at: point(0, 0), grow: 'down', siblingSep: GAP }
       )
       expect(tightestGap(result)).toBeGreaterThanOrEqual(GAP - 1e-9)
     })
 
-    it('never overlaps and always honors siblingDistance, over many shapes', () => {
+    it('never overlaps and always honors siblingSep, over many shapes', () => {
       const mulberry = (a: number) => () => {
         a |= 0
         a = (a + 0x6d2b79f5) | 0
@@ -735,7 +723,7 @@ describe('Tree', () => {
         const result = treeFromSpec(rand(0, mulberry(seed)), {
           at: point(0, 0),
           grow: 'down',
-          siblingDistance: GAP,
+          siblingSep: GAP,
         })
         expect(tightestGap(result)).toBeGreaterThanOrEqual(GAP - 1e-9)
       }
@@ -744,7 +732,7 @@ describe('Tree', () => {
     it('lays out a deep chain without drift', () => {
       let spec: Parameters<typeof treeFromSpec>[0] = { content: N('leaf') }
       for (let i = 0; i < 500; i++) spec = { content: N('n' + i), children: [spec] }
-      const result = treeFromSpec(spec, { at: point(50, 0), grow: 'down', siblingDistance: GAP })
+      const result = treeFromSpec(spec, { at: point(50, 0), anchor: 'root', grow: 'down', siblingSep: GAP })
       // A pure chain has no siblings to separate: one straight column.
       const xs = new Set(result.nodes.map((n) => n.center.x))
       expect(xs).toEqual(new Set([50]))
@@ -759,7 +747,7 @@ describe('Tree', () => {
             { content: N('C') },
           ],
         },
-        { at: point(0, 0), grow: 'right', siblingDistance: GAP }
+        { at: point(0, 0), grow: 'right', siblingSep: GAP }
       )
       const B = result.getNode('B')!
       const C = result.getNode('C')!
@@ -826,7 +814,7 @@ describe('Tree', () => {
               ],
             },
           ],
-        }, { at: point(0, 0), grow, levelDistance: 26, siblingDistance: 10 })
+        }, { at: point(0, 0), grow, levelSep: 26, siblingSep: 10 })
 
         // Sanity: the scenario really is set up — B1a's primary range
         // reaches back into A-long-row's primary span (interval overlap
@@ -870,12 +858,12 @@ describe('Tree', () => {
       for (let seed = 0; seed < 60; seed++) {
         for (const grow of ['right', 'down', 'left', 'up'] as const) {
           for (const align of ['parent', 'rank'] as const) {
-            for (const siblingDistance of [10, 0]) {
+            for (const siblingSep of [10, 0]) {
               counter = 0
               const result = treeFromSpec(rand(0, mulberry(seed)), {
-                at: point(0, 0), grow, align, levelDistance: 26, siblingDistance,
+                at: point(0, 0), grow, align, levelSep: 26, siblingSep,
               })
-              // Strict inequality: with siblingDistance 0 boxes may touch,
+              // Strict inequality: with siblingSep 0 boxes may touch,
               // and touching edges are not an overlap.
               expect(overlappingPairs(result)).toEqual([])
             }
@@ -886,7 +874,7 @@ describe('Tree', () => {
 
     it('still packs tightly: no phantom separation where primary ranges never meet', () => {
       // B1a is narrow enough that its primary range ends before A's
-      // children begin: it must slide back up to exactly siblingDistance
+      // children begin: it must slide back up to exactly siblingSep
       // below A's own row — only true primary overlaps may force
       // separation, or the layout degenerates to bounding-box packing.
       // Runs both growth signs: 'left' mirrors the primary axis of
@@ -901,7 +889,7 @@ describe('Tree', () => {
               children: [{ content: spec('B1', 30), children: [{ content: spec('B1a', 40) }] }],
             },
           ],
-        }, { at: point(0, 0), grow, levelDistance: 26, siblingDistance: 10 })
+        }, { at: point(0, 0), grow, levelSep: 26, siblingSep: 10 })
 
         // Sanity: B1a's x-range really is disjoint from A1/A2's.
         const a1 = result.getNode('A1')!

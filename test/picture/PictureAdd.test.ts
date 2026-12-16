@@ -11,11 +11,11 @@ import { edge } from '../../src/node/Edge'
 
 describe('Picture.add', () => {
   const org = () =>
-    tree({ at: point(100, 20), grow: 'down' })
-      .root('CEO')
-      .child('CTO')
+    tree({ at: point(100, 20), anchor: 'root', grow: 'down' })
+      .root({ name: 'CEO' })
+      .child({ name: 'CTO' })
       .parent()
-      .child('CFO')
+      .child({ name: 'CFO' })
       .build()
 
   it('registers a layout result’s named nodes and paints its edges', () => {

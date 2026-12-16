@@ -2,14 +2,14 @@ import { picture, tree, point } from 'jikz'
 
 export default function render(container: HTMLElement) {
   // Size-aware horizontal tree: each parent pushes its children past its
-  // OWN measured text — levelDistance is an edge-to-edge gap, not a fixed
+  // OWN measured text — levelSep is an edge-to-edge gap, not a fixed
   // column offset. Long labels no longer overlap the next level.
   const opening = tree({
     edgeOptions: { arrowEnd: 'stealth' },
     at: point(24, 60),
     grow: 'right',
-    levelDistance: 24,
-    siblingDistance: 22,
+    levelSep: 24,
+    siblingSep: 22,
   })
     .root('1.e4')
       .child('2.Nf3 Nc6')

@@ -1,75 +1,61 @@
-import { point } from '../core/Point'
-import type { PointLike } from '../core/types'
-import { Node, type NodeOptions } from '../node/Node'
-import { Edge, edge, type EdgeOptions } from '../node/Edge'
+import type { Node } from '../node/Node'
+import { edge } from '../node/Edge'
 import {
-  type LayoutGrowth,
   axesToPoint,
-  contentToNodeOptions,
-  measureNode,
+  layoutNode,
+  layoutResult,
   perpendicularExtent,
+  place,
   primaryExtent,
-  primaryOf,
   primarySign,
-  secondaryOf,
+  type LayoutGrowth,
+  type LayoutNode,
+  type LayoutOptions,
+  type LayoutResult,
 } from './shared'
 
-/**
- * Direction the tree grows
- */
-export type TreeGrowth = LayoutGrowth
-
-/**
- * Options for tree configuration
- */
-export interface TreeOptions {
+/** Options for {@link tree}. */
+export interface TreeOptions extends LayoutOptions {
   /**
-   * Root position
+   * Names the root, unless it has a name of its own. The children of a
+   * node with a name are called after it and their place, as in TikZ:
+   * those of `org` are `org-1`, `org-2`, …, and the first child of the
+   * second `org-2-1`. A child's own `name` wins, for what is under it
+   * too.
    */
-  at?: PointLike
+  name?: string
 
   /**
-   * Growth direction (default: 'down')
+   * The point of the tree that sits at `at` — see
+   * {@link LayoutOptions.anchor}. `'root'` is the root's centre,
+   * whatever it is called.
    */
-  grow?: TreeGrowth
+  anchor?: string
+
+  /** Growth direction (default: 'down'). */
+  grow?: LayoutGrowth
 
   /**
    * Column policy along the growth axis:
    * - `'parent'` (default): each parent advances its children past its
    *   own measured edge (tidy-tree behavior).
    * - `'rank'`: every depth level shares one column; the inter-level gap
-   *   is `levelDistance` between the two levels' widest nodes. Per-node
+   *   is `levelSep` between the two levels' widest nodes. Per-node
    *   `sep` is ignored in rank mode.
    */
   align?: 'parent' | 'rank'
 
   /**
    * Gap along the growth axis between a node's far edge and its
-   * children's near edges (default: 50). Node extents are
-   * auto-measured, so this is whitespace, not center-to-center
-   * distance.
+   * children's near edges, px (default: 50). It is whitespace, not the
+   * distance between centres that TikZ's `level distance` is.
    */
-  levelDistance?: number
+  levelSep?: number
 
-  /**
-   * Gap along the axis perpendicular to growth between sibling subtree
-   * bounding boxes (default: 30).
-   */
-  siblingDistance?: number
+  /** Least gap across the growth axis between sibling subtrees, px (default: 30). */
+  siblingSep?: number
 
-  /**
-   * Default node options
-   */
-  nodeOptions?: Omit<NodeOptions, 'at' | 'text'>
-
-  /**
-   * Default edge options for parent-child connections
-   */
-  edgeOptions?: EdgeOptions
-
-  /**
-   * Whether to draw edges (default: true)
-   */
+  /** Whether to draw edges (default: true). */
   drawEdges?: boolean
 
   /**
@@ -80,25 +66,17 @@ export interface TreeOptions {
   maxDepth?: number
 }
 
-/**
- * Tree node specification (recursive)
- */
+/** A node of a tree and what is under it, for {@link treeFromSpec}. */
 export interface TreeNodeSpec {
-  /**
-   * Node content/options
-   */
-  content: string | Omit<NodeOptions, 'at'>
+  /** Its text, or node options. */
+  content: LayoutNode
 
-  /**
-   * Child nodes
-   */
   children?: TreeNodeSpec[]
 
   /**
-   * Primary-axis gap between this node's far edge and each child's near
-   * edge, in px. Overrides `levelDistance` for this node's children.
-   * Node extents are auto-measured; `sep` is only the whitespace
-   * between them. Use small values for invisible/spacer roots.
+   * Gap between this node's far edge and its children's near edges, px:
+   * `levelSep` for this node alone. Use small values for
+   * invisible/spacer roots.
    */
   sep?: number
 
@@ -113,32 +91,23 @@ export interface TreeNodeSpec {
   collapsed?: number
 }
 
-/**
- * Internal tree node with computed properties
- */
-interface InternalTreeNode {
+/** A node on its way to a place. */
+interface Branch {
   spec: TreeNodeSpec
-  node?: Node
-  children: InternalTreeNode[]
-  parent?: InternalTreeNode
+  /** As measured; it has no place yet. */
+  node: Node
+  children: Branch[]
+  parent?: Branch
+  level: number
   /** Half the node's extent along the growth axis (edge-to-edge advance). */
   primaryHalf: number
   /** Half the node's extent across the growth axis (drives sibling separation). */
   secondaryHalf: number
-  level: number
-  /** 0-based position among its siblings. */
-  siblingIndex: number
-
-  // ── Contour-layout scratch ─────────────────────────────────────────────
-  /** Centre coordinate along the growth axis, NORMALIZED to the growth
-   *  direction (multiplied by the direction sign): children always advance
-   *  toward +primary, so their shared parent-facing edge is always the
-   *  interval's min end and the contour machinery is direction-agnostic.
-   *  Convert back with the direction sign when materializing positions. */
-  primaryCenter: number
-  /** Cross-axis coordinate relative to the parent's centre. */
-  rel: number
-  /** Absolute cross-axis coordinate, set by the second walk. */
+  /** Centre coordinate along the growth axis, always growing away from
+   *  the root, so the contours need not know the direction. */
+  primary: number
+  /** Cross-axis coordinate, relative to the parent's centre until the
+   *  whole tree is packed. */
   cross: number
   /** Subtree's left contour: cross-min per primary interval, relative to
    *  this node's cross. */
@@ -167,9 +136,14 @@ interface ContourSeg {
 }
 
 /**
+ * A node of no size still takes up its place: its contour is this thick,
+ * or nothing would keep two of them apart.
+ */
+const THIN = 1e-3
+
+/**
  * Place every node on the cross axis so sibling subtrees nest as tightly
- * as their *contours* allow, then shift the tree so the root sits at
- * `rootCross`.
+ * as their *contours* allow. `branches` are in pre-order.
  *
  * This replaced the Buchheim–Jünger–Leipert walk. That walk descends the
  * two facing contours in level lockstep and separates each pair on the
@@ -197,73 +171,40 @@ interface ContourSeg {
  * quadratic segment copies; fine for diagram-sized trees, and typical
  * contours stay within a handful of segments.
  */
-function contourLayout(
-  root: InternalTreeNode,
-  siblingDistance: number,
-  rootCross: number
-): void {
-  layoutContours(root, siblingDistance)
-  assignCross(root, rootCross)
-}
-
-/** Turn relative cross coordinates into absolute ones. */
-function assignCross(v: InternalTreeNode, cross: number): void {
-  v.cross = cross
-  for (const child of v.children) {
-    assignCross(child, cross + child.rel)
-  }
+function pack(branches: readonly Branch[], siblingSep: number): void {
+  // Children before their parents.
+  for (const v of [...branches].reverse()) packChildren(v, siblingSep)
+  for (const v of branches) if (v.parent) v.cross += v.parent.cross
 }
 
 /**
- * Lay out `v`'s subtree on the cross axis (post-order): children are
- * placed left to right, each as tight against the already-placed
- * siblings' aggregate right contour as `siblingDistance` allows; `v`
- * centres over its outermost children. Afterwards `child.rel` holds each
- * child's cross relative to `v`, and `v.left`/`v.right` hold the
+ * Lay out `v`'s children on the cross axis, left to right, each as tight
+ * against the already-placed siblings' aggregate right contour as `sep`
+ * allows; `v` centres over its outermost children. Afterwards each
+ * child's `cross` is relative to `v`, and `v.left`/`v.right` hold the
  * subtree's contours relative to `v`'s cross.
  */
-function layoutContours(v: InternalTreeNode, dist: number): void {
-  const near = v.primaryCenter - v.primaryHalf
-  const far = v.primaryCenter + v.primaryHalf
-
-  if (v.children.length === 0) {
-    v.left = [{ start: near, end: far, cross: -v.secondaryHalf }]
-    v.right = [{ start: near, end: far, cross: v.secondaryHalf }]
-    v.rel = 0
-    return
-  }
-
-  for (const child of v.children) {
-    layoutContours(child, dist)
-  }
+function packChildren(v: Branch, sep: number): void {
+  const half = Math.max(v.primaryHalf, THIN)
+  const own = { start: v.primary - half, end: v.primary + half }
 
   // Working frame: children accumulate at their final cross relative to
   // an origin that recentres onto v once the outermost children are known.
   let unionLeft: ContourSeg[] = []
   let unionRight: ContourSeg[] = []
-
   for (const child of v.children) {
-    const shift = requiredShift(unionRight, child.left, dist)
-    child.rel = shift
-    unionLeft = extendUnion(unionLeft, child.left, shift)
-    unionRight = replaceUnion(unionRight, child.right, shift)
+    child.cross = requiredShift(unionRight, child.left, sep)
+    unionLeft = extendUnion(unionLeft, child.left, child.cross)
+    unionRight = replaceUnion(unionRight, child.right, child.cross)
+    child.left = child.right = []
   }
 
-  const first = v.children[0]!.rel
-  const last = v.children[v.children.length - 1]!.rel
-  const mid = (first + last) / 2
-  for (const child of v.children) {
-    child.rel -= mid
-  }
+  const { children } = v
+  const mid = children.length ? (children[0]!.cross + children[children.length - 1]!.cross) / 2 : 0
+  for (const child of children) child.cross -= mid
 
-  v.left = [
-    { start: near, end: far, cross: -v.secondaryHalf },
-    ...offsetContours(unionLeft, -mid),
-  ]
-  v.right = [
-    { start: near, end: far, cross: v.secondaryHalf },
-    ...offsetContours(unionRight, -mid),
-  ]
+  v.left = [{ ...own, cross: -v.secondaryHalf }, ...offsetContours(unionLeft, -mid)]
+  v.right = [{ ...own, cross: v.secondaryHalf }, ...offsetContours(unionRight, -mid)]
 }
 
 /**
@@ -329,59 +270,16 @@ function offsetContours(contour: ContourSeg[], off: number): ContourSeg[] {
   return contour.map((seg) => ({ ...seg, cross: seg.cross + off }))
 }
 
-/**
- * Result of building a tree
- */
-export interface TreeResult {
-  /**
-   * Root node
-   */
+/** A built tree. */
+export interface TreeResult extends LayoutResult {
   root: Node
-
-  /**
-   * All nodes (including root)
-   */
-  nodes: Node[]
-
-  /**
-   * All edges
-   */
-  edges: Edge[]
-
-  /**
-   * Get nodes at a specific level (0 = root)
-   */
+  /** The nodes a number of levels under the root (0 = the root). */
   level(index: number): Node[]
-
-  /**
-   * Total number of levels
-   */
   levelCount: number
-
-  /**
-   * Get node by name
-   */
-  getNode(name: string): Node | undefined
-
-  /**
-   * Get children of a node
-   */
+  /** The children of a node. */
   children(node: Node): Node[]
-
-  /**
-   * Get parent of a node (undefined for root)
-   */
+  /** The parent of a node (undefined for the root). */
   parent(node: Node): Node | undefined
-
-  /**
-   * Get all nodes and edges for rendering
-   */
-  toRenderables(): (Node | Edge)[]
-
-  /**
-   * Bounding box of the tree [minX, minY, maxX, maxY]
-   */
-  bounds: [number, number, number, number]
 
   /**
    * Nodes laid out as leaves via {@link TreeNodeSpec.collapsed}, with
@@ -391,30 +289,19 @@ export interface TreeResult {
   readonly collapsed: readonly { node: Node; hidden: number }[]
 }
 
-/**
- * Builder interface for tree nodes
- */
+/** Builder for the nodes of a {@link tree}. */
 export interface TreeNodeBuilder {
-  /**
-   * Add a child to this node
-   */
-  child(content: string | Omit<NodeOptions, 'at'>): TreeNodeBuilder
+  /** Add a child: its text, or node options. Goes on from the child. */
+  child(content: LayoutNode): TreeNodeBuilder
 
-  /**
-   * Add multiple children at once
-   */
-  children(contents: (string | Omit<NodeOptions, 'at'>)[]): TreeNodeBuilder
+  /** Add several children. Goes on from this node. */
+  children(contents: readonly LayoutNode[]): TreeNodeBuilder
 
-  /**
-   * Go back to parent builder
-   */
+  /** Back to the parent. */
   parent(): TreeNodeBuilder
 
-  /**
-   * Set the gap between this node and its children along the growth
-   * axis (overrides `levelDistance` for this node's children).
-   */
-  sep(d: number): TreeNodeBuilder
+  /** Gap between this node and its children: `levelSep` for it alone. */
+  sep(gap: number): TreeNodeBuilder
 
   /**
    * Mark this node as collapsed: laid out as a leaf, children withheld,
@@ -423,449 +310,140 @@ export interface TreeNodeBuilder {
    */
   collapsed(hidden: number): TreeNodeBuilder
 
-  /**
-   * Build the tree
-   */
   build(): TreeResult
 }
 
-/**
- * Builder interface for trees
- */
+/** Builder for {@link tree}. */
 export interface TreeBuilder {
-  /**
-   * Set the root node
-   */
-  root(content: string | Omit<NodeOptions, 'at'>): TreeNodeBuilder
-
-  /**
-   * Set level distance
-   */
-  levelDistance(d: number): TreeBuilder
-
-  /**
-   * Set sibling distance
-   */
-  siblingDistance(d: number): TreeBuilder
+  /** Set the root: its text, or node options. Goes on from it. */
+  root(content: LayoutNode): TreeNodeBuilder
 }
 
-/**
- * Default tree options
- */
-const DEFAULT_LEVEL_DISTANCE = 50
-const DEFAULT_SIBLING_DISTANCE = 30
+const DEFAULT_LEVEL_SEP = 50
+const DEFAULT_SIBLING_SEP = 30
 
-/**
- * Internal node builder implementation
- */
 class TreeNodeBuilderImpl implements TreeNodeBuilder {
-  private _spec: TreeNodeSpec
-  private _parentBuilder?: TreeNodeBuilderImpl
-  private _treeBuilder: TreeBuilderImpl
+  private readonly spec: TreeNodeSpec & { children: TreeNodeSpec[] }
 
   constructor(
-    content: string | Omit<NodeOptions, 'at'>,
-    treeBuilder: TreeBuilderImpl,
-    parentBuilder?: TreeNodeBuilderImpl
+    content: LayoutNode,
+    private readonly finish: () => TreeResult,
+    private readonly above?: TreeNodeBuilderImpl
   ) {
-    this._spec = { content, children: [] }
-    this._treeBuilder = treeBuilder
-    this._parentBuilder = parentBuilder
+    this.spec = { content, children: [] }
+    above?.spec.children.push(this.spec)
   }
 
-  get spec(): TreeNodeSpec {
-    return this._spec
+  /** The root's specification, which the rest hangs from. */
+  static root(content: LayoutNode, options: TreeOptions): TreeNodeBuilderImpl {
+    const root: TreeNodeBuilderImpl = new TreeNodeBuilderImpl(content, () => treeFromSpec(root.spec, options))
+    return root
   }
 
-  child(content: string | Omit<NodeOptions, 'at'>): TreeNodeBuilder {
-    const childBuilder = new TreeNodeBuilderImpl(content, this._treeBuilder, this)
-    this._spec.children!.push(childBuilder.spec)
-    return childBuilder
+  child(content: LayoutNode): TreeNodeBuilder {
+    return new TreeNodeBuilderImpl(content, this.finish, this)
   }
 
-  children(contents: (string | Omit<NodeOptions, 'at'>)[]): TreeNodeBuilder {
-    for (const content of contents) {
-      const childBuilder = new TreeNodeBuilderImpl(content, this._treeBuilder, this)
-      this._spec.children!.push(childBuilder.spec)
-    }
+  children(contents: readonly LayoutNode[]): TreeNodeBuilder {
+    for (const content of contents) this.child(content)
     return this
   }
 
   parent(): TreeNodeBuilder {
-    if (!this._parentBuilder) {
-      return this
-    }
-    return this._parentBuilder
+    return this.above ?? this
   }
 
-  sep(d: number): TreeNodeBuilder {
-    this._spec.sep = d
+  sep(gap: number): TreeNodeBuilder {
+    this.spec.sep = gap
     return this
   }
 
   collapsed(hidden: number): TreeNodeBuilder {
-    this._spec.collapsed = hidden
+    this.spec.collapsed = hidden
     return this
   }
 
   build(): TreeResult {
-    return this._treeBuilder.buildFromSpec(this.getRootSpec())
-  }
-
-  private getRootSpec(): TreeNodeSpec {
-    // eslint-disable-next-line @typescript-eslint/no-this-alias -- walks up the parent chain
-    let current: TreeNodeBuilderImpl = this
-    while (current._parentBuilder) {
-      current = current._parentBuilder
-    }
-    return current._spec
+    return this.finish()
   }
 }
 
-/**
- * Internal tree builder implementation
- */
-class TreeBuilderImpl implements TreeBuilder {
-  private _options: TreeOptions
-  private _rootBuilder?: TreeNodeBuilderImpl
-  /** Primary coordinate per level, only set when `align === 'rank'`. */
-  private rankColumns?: Map<number, number>
-
-  constructor(options: TreeOptions = {}) {
-    this._options = {
-      at: { x: 0, y: 0 },
-      grow: 'down',
-      levelDistance: DEFAULT_LEVEL_DISTANCE,
-      siblingDistance: DEFAULT_SIBLING_DISTANCE,
-      drawEdges: true,
-      ...options,
-    }
-  }
-
-  root(content: string | Omit<NodeOptions, 'at'>): TreeNodeBuilder {
-    this._rootBuilder = new TreeNodeBuilderImpl(content, this)
-    return this._rootBuilder
-  }
-
-  levelDistance(d: number): TreeBuilder {
-    this._options.levelDistance = d
-    return this
-  }
-
-  siblingDistance(d: number): TreeBuilder {
-    this._options.siblingDistance = d
-    return this
-  }
-
-  buildFromSpec(rootSpec: TreeNodeSpec): TreeResult {
-    // Build internal tree structure
-    const internalRoot = this.buildInternalTree(rootSpec, 0)
-
-    // Measure both axes (post-order).
-    this.measureTree(internalRoot)
-
-    // Primary axis first: in parent mode a node's growth-axis coordinate
-    // depends only on its ancestors' extents; in rank mode it is the
-    // level's shared column. Either way it is independent of the cross
-    // axis, and the contour packing below needs it to know which nodes'
-    // primary ranges actually overlap.
-    this.rankColumns = undefined
-    const sign = primarySign(this._options.grow!)
-    const rootPrimary = sign * primaryOf(point(this._options.at!.x, this._options.at!.y), this._options.grow!)
-    if (this._options.align === 'rank') {
-      this.rankColumns = this.computeRankColumns(internalRoot)
-      this.assignRankPrimary(internalRoot)
-    } else {
-      this.computeParentPrimary(internalRoot, rootPrimary)
-    }
-
-    // Cross axis: contour packing against the primary ranges just computed.
-    contourLayout(
-      internalRoot,
-      this._options.siblingDistance!,
-      secondaryOf(point(this._options.at!.x, this._options.at!.y), this._options.grow!)
-    )
-
-    // Position nodes (pre-order)
-    this.positionNodes(internalRoot)
-
-    // Collect results
-    const nodes: Node[] = []
-    const edges: Edge[] = []
-    const nodesByName: Map<string, Node> = new Map()
-    const childrenMap: Map<Node, Node[]> = new Map()
-    const parentMap: Map<Node, Node> = new Map()
-    const levelNodes: Map<number, Node[]> = new Map()
-    let maxLevel = 0
-
-    this.collectResults(
-      internalRoot,
-      nodes,
-      edges,
-      nodesByName,
-      childrenMap,
-      parentMap,
-      levelNodes
-    )
-
-    for (const level of levelNodes.keys()) {
-      maxLevel = Math.max(maxLevel, level)
-    }
-
-    // Calculate bounds
-    const bounds = this.calculateBounds(nodes)
-
-    // Collapsed bookkeeping: nodes laid out as leaves by truncation,
-    // with their withheld-descendant counts.
-    const collapsed: { node: Node; hidden: number }[] = []
-    const collectCollapsed = (n: InternalTreeNode) => {
-      if (n.spec.collapsed !== undefined && n.node) {
-        collapsed.push({ node: n.node, hidden: n.spec.collapsed })
-      }
-      for (const c of n.children) collectCollapsed(c)
-    }
-    collectCollapsed(internalRoot)
-
-    return {
-      root: internalRoot.node!,
-      nodes,
-      edges,
-      collapsed,
-      levelCount: maxLevel + 1,
-      bounds,
-      level(index: number): Node[] {
-        return levelNodes.get(index) ?? []
-      },
-      getNode(name: string): Node | undefined {
-        return nodesByName.get(name)
-      },
-      children(node: Node): Node[] {
-        return childrenMap.get(node) ?? []
-      },
-      parent(node: Node): Node | undefined {
-        return parentMap.get(node)
-      },
-      toRenderables(): (Node | Edge)[] {
-        return [...nodes, ...edges]
-      },
-    }
-  }
-
-  private buildInternalTree(
-    spec: TreeNodeSpec,
-    level: number,
-    parent?: InternalTreeNode,
-    siblingIndex = 0
-  ): InternalTreeNode {
-    const internal: InternalTreeNode = {
+/** Every node to be laid out, parents before their children. */
+function grown(spec: TreeNodeSpec, options: TreeOptions, grow: LayoutGrowth): Branch[] {
+  const { name, nodeOptions, maxDepth = Infinity } = options
+  const branches: Branch[] = []
+  const waiting: { spec: TreeNodeSpec; parent?: Branch; name?: string }[] = [{ spec, name }]
+  for (let next = waiting.pop(); next; next = waiting.pop()) {
+    const { spec, parent } = next
+    const node = layoutNode(spec.content, nodeOptions, next.name)
+    const branch: Branch = {
       spec,
+      node,
       children: [],
       parent,
-      primaryHalf: 0,
-      secondaryHalf: 0,
-      level,
-      siblingIndex,
-      primaryCenter: 0,
-      rel: 0,
+      level: parent ? parent.level + 1 : 0,
+      primaryHalf: primaryExtent(node, grow) / 2,
+      secondaryHalf: perpendicularExtent(node, grow) / 2,
+      primary: 0,
       cross: 0,
       left: [],
       right: [],
     }
-
-    // Truncation: collapsed nodes and the maxDepth cut are laid out as
-    // leaves — their children never enter the internal tree.
-    const cut =
-      spec.collapsed !== undefined ||
-      (this._options.maxDepth !== undefined && level >= this._options.maxDepth)
-
-    if (spec.children && !cut) {
-      spec.children.forEach((childSpec, i) => {
-        internal.children.push(this.buildInternalTree(childSpec, level + 1, internal, i))
-      })
-    }
-
-    return internal
-  }
-
-  /**
-   * Measure every node's half-extent on both axes (post-order).
-   * `primaryHalf` drives the edge-to-edge advance to children;
-   * `secondaryHalf` is what the contour pass separates siblings by.
-   */
-  private measureTree(node: InternalTreeNode): void {
-    const tempNode = measureNode(node.spec.content, this._options.nodeOptions)
-    node.primaryHalf = primaryExtent(tempNode, this._options.grow!) / 2
-    node.secondaryHalf = perpendicularExtent(tempNode, this._options.grow!) / 2
-
-    for (const child of node.children) {
-      this.measureTree(child)
+    branches.push(branch)
+    parent?.children.push(branch)
+    // Collapsed nodes and those at the depth cap are leaves.
+    if (spec.collapsed !== undefined || branch.level >= maxDepth) continue
+    const below = spec.children ?? []
+    for (let i = below.length - 1; i >= 0; i--) {
+      waiting.push({ spec: below[i]!, parent: branch, name: node.name ? `${node.name}-${i + 1}` : undefined })
     }
   }
-
-  /**
-   * Parent alignment: each child's centre is `levelDistance` (or the
-   * parent's `sep`) past the parent's far edge — edge-to-edge advance
-   * along the growth axis. Coordinates are normalized to the growth
-   * direction, so the advance is always positive.
-   */
-  private computeParentPrimary(node: InternalTreeNode, center: number): void {
-    node.primaryCenter = center
-    for (const child of node.children) {
-      const gap = node.spec.sep ?? this._options.levelDistance!
-      const advance = node.primaryHalf + gap + child.primaryHalf
-      this.computeParentPrimary(child, center + advance)
-    }
-  }
-
-  /** Rank alignment: every level sits on its shared column. Columns are
-   *  computed in screen coordinates; normalize to the growth direction. */
-  private assignRankPrimary(node: InternalTreeNode): void {
-    const sign = primarySign(this._options.grow!)
-    node.primaryCenter = sign * this.rankColumns!.get(node.level)!
-    for (const child of node.children) {
-      this.assignRankPrimary(child)
-    }
-  }
-
-  /** Materialize the Node objects from the two computed coordinates. */
-  private positionNodes(node: InternalTreeNode): void {
-    const nodeOpts = contentToNodeOptions(node.spec.content, this._options.nodeOptions)
-    const sign = primarySign(this._options.grow!)
-    node.node = new Node({
-      ...nodeOpts,
-      at: axesToPoint(sign * node.primaryCenter, node.cross, this._options.grow!),
-    })
-
-    for (const child of node.children) {
-      this.positionNodes(child)
-    }
-  }
-
-  private computeRankColumns(root: InternalTreeNode): Map<number, number> {
-    const maxHalf = new Map<number, number>()
-    this.collectMaxPrimaryHalf(root, maxHalf)
-
-    const maxLevel = maxHalf.size > 0 ? Math.max(...maxHalf.keys()) : 0
-    const sign = primarySign(this._options.grow!)
-    const gap = this._options.levelDistance!
-    const columns = new Map<number, number>()
-    columns.set(0, primaryOf(point(this._options.at!.x, this._options.at!.y), this._options.grow!))
-
-    for (let level = 0; level < maxLevel; level++) {
-      const prev = columns.get(level)!
-      const advance = (maxHalf.get(level) ?? 0) + gap + (maxHalf.get(level + 1) ?? 0)
-      columns.set(level + 1, prev + sign * advance)
-    }
-
-    return columns
-  }
-
-  private collectMaxPrimaryHalf(node: InternalTreeNode, maxHalf: Map<number, number>): void {
-    const current = maxHalf.get(node.level) ?? 0
-    maxHalf.set(node.level, Math.max(current, node.primaryHalf))
-    for (const child of node.children) {
-      this.collectMaxPrimaryHalf(child, maxHalf)
-    }
-  }
-
-
-
-  private collectResults(
-    node: InternalTreeNode,
-    nodes: Node[],
-    edges: Edge[],
-    nodesByName: Map<string, Node>,
-    childrenMap: Map<Node, Node[]>,
-    parentMap: Map<Node, Node>,
-    levelNodes: Map<number, Node[]>
-  ): void {
-    const currentNode = node.node!
-    nodes.push(currentNode)
-
-    if (currentNode.name) {
-      nodesByName.set(currentNode.name, currentNode)
-    }
-
-    // Track level
-    if (!levelNodes.has(node.level)) {
-      levelNodes.set(node.level, [])
-    }
-    levelNodes.get(node.level)!.push(currentNode)
-
-    // Track children
-    const childNodes: Node[] = []
-    for (const child of node.children) {
-      this.collectResults(
-        child,
-        nodes,
-        edges,
-        nodesByName,
-        childrenMap,
-        parentMap,
-        levelNodes
-      )
-
-      childNodes.push(child.node!)
-      parentMap.set(child.node!, currentNode)
-
-      // Create edge
-      if (this._options.drawEdges) {
-        const edgeOpts = { ...this._options.edgeOptions }
-        edges.push(edge(currentNode, child.node!, edgeOpts))
-      }
-    }
-
-    childrenMap.set(currentNode, childNodes)
-  }
-
-  private calculateBounds(nodes: Node[]): [number, number, number, number] {
-    if (nodes.length === 0) {
-      return [0, 0, 0, 0]
-    }
-
-    let minX = Infinity
-    let minY = Infinity
-    let maxX = -Infinity
-    let maxY = -Infinity
-
-    for (const node of nodes) {
-      const halfW = node.extent.width / 2
-      const halfH = node.extent.height / 2
-      minX = Math.min(minX, node.center.x - halfW)
-      minY = Math.min(minY, node.center.y - halfH)
-      maxX = Math.max(maxX, node.center.x + halfW)
-      maxY = Math.max(maxY, node.center.y + halfH)
-    }
-
-    return [minX, minY, maxX, maxY]
-  }
-
+  return branches
 }
 
 /**
- * Create a new tree builder.
- *
- * `levelDistance` is an edge-to-edge gap (node sizes are auto-measured);
- * override it per node with `.sep(d)` or `TreeNodeSpec.sep`.
+ * Places along the growth axis. Under its parent, a node starts a gap
+ * past the parent's far edge; by rank, each level shares one line, past
+ * the largest node of the level before.
+ */
+function advance(branches: readonly Branch[], { align, levelSep = DEFAULT_LEVEL_SEP }: TreeOptions): void {
+  if (align !== 'rank') {
+    for (const v of branches) {
+      if (v.parent) {
+        v.primary = v.parent.primary + v.parent.primaryHalf + (v.parent.spec.sep ?? levelSep) + v.primaryHalf
+      }
+    }
+    return
+  }
+  const largest: number[] = []
+  for (const v of branches) largest[v.level] = Math.max(largest[v.level] ?? 0, v.primaryHalf)
+  const lines = [0]
+  for (let i = 1; i < largest.length; i++) lines[i] = lines[i - 1]! + largest[i - 1]! + levelSep + largest[i]!
+  for (const v of branches) v.primary = lines[v.level]!
+}
+
+/**
+ * A tree, packed as tightly as its nodes allow.
  *
  * @example
  * ```typescript
- * const t = tree({ at: point(200, 30), grow: 'down' })
+ * const org = tree({ name: 'org', at: point(40, 30), grow: 'down' })
  *   .root('CEO')
  *     .child('CTO')
  *       .children(['Dev Lead', 'QA Lead'])
  *       .parent()
  *     .child('CFO')
- *       .child('Finance')
+ *       .child({ name: 'finance', text: 'Finance' })
  *   .build()
+ * // org, org-1, org-1-1, org-1-2, org-2, finance
  * ```
  */
-export function tree(options?: TreeOptions): TreeBuilder {
-  return new TreeBuilderImpl(options)
+export function tree(options: TreeOptions = {}): TreeBuilder {
+  return { root: (content) => TreeNodeBuilderImpl.root(content, options) }
 }
 
 /**
- * Create a tree directly from a specification object
+ * A tree straight from a specification object.
  *
  * @example
  * ```typescript
@@ -878,10 +456,32 @@ export function tree(options?: TreeOptions): TreeBuilder {
  * }, { grow: 'down' })
  * ```
  */
-export function treeFromSpec(
-  spec: TreeNodeSpec,
-  options?: TreeOptions
-): TreeResult {
-  const builder = new TreeBuilderImpl(options)
-  return builder.buildFromSpec(spec)
+export function treeFromSpec(spec: TreeNodeSpec, options: TreeOptions = {}): TreeResult {
+  const { grow = 'down', siblingSep = DEFAULT_SIBLING_SEP, drawEdges = true } = options
+  const branches = grown(spec, options, grow)
+  // Along the growth axis first: the packing needs to know which nodes
+  // come by each other.
+  advance(branches, options)
+  pack(branches, siblingSep)
+
+  const sign = primarySign(grow)
+  const seats = branches.map((v) => ({ node: v.node, at: axesToPoint(sign * v.primary, v.cross, grow) }))
+  const { nodes, bounds } = place(seats, options, [], (name) => (name === 'root' ? seats[0] : undefined))
+
+  const placed = new Map(branches.map((v, i) => [v, nodes[i]!]))
+  const branchOf = new Map(branches.map((v, i) => [nodes[i]!, v]))
+  const edges = drawEdges
+    ? branches.slice(1).map((v) => edge(placed.get(v.parent!)!, placed.get(v)!, options.edgeOptions))
+    : []
+  return {
+    ...layoutResult(nodes, edges, bounds, options.at ?? { x: 0, y: 0 }),
+    root: nodes[0]!,
+    levelCount: branches.reduce((most, v) => Math.max(most, v.level + 1), 0),
+    collapsed: branches.flatMap((v) =>
+      v.spec.collapsed === undefined ? [] : [{ node: placed.get(v)!, hidden: v.spec.collapsed }]
+    ),
+    level: (index) => nodes.filter((_, i) => branches[i]!.level === index),
+    children: (node) => (branchOf.get(node)?.children ?? []).map((v) => placed.get(v)!),
+    parent: (node) => placed.get(branchOf.get(node)?.parent as Branch),
+  }
 }

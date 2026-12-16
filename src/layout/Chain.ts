@@ -1,287 +1,175 @@
-import { JikzError } from '../core/errors'
-import { Point, point } from '../core/Point'
 import type { PointLike } from '../core/types'
-import { Node, type NodeOptions } from '../node/Node'
+import { Node } from '../node/Node'
 import { Edge, edge, type EdgeOptions } from '../node/Edge'
+import { calculateRelativePosition, type PositionDirection } from '../node/Positioning'
 import {
-  calculateRelativePosition,
-  type PositionDirection,
-} from '../node/Positioning'
+  around,
+  layoutNode,
+  layoutResult,
+  place,
+  seatBox,
+  unknownNode,
+  type LayoutGrowth,
+  type LayoutNode,
+  type LayoutOptions,
+  type LayoutResult,
+} from './shared'
 
-/**
- * Direction for chain growth
- */
-export type ChainDirection = PositionDirection
+/** Which way a chain goes on: a {@link LayoutGrowth}, or a diagonal such as `'below right'`. */
+export type ChainDirection = LayoutGrowth | `${'above' | 'up' | 'below' | 'down'} ${'left' | 'right'}`
 
-/**
- * Options for chain configuration
- */
-export interface ChainOptions {
+/** Options for {@link chain}. */
+export interface ChainOptions extends LayoutOptions {
   /**
-   * Direction the chain grows (default: 'right')
+   * Names the nodes that have no name of their own `<name>-1`,
+   * `<name>-2` and so on, as TikZ's `start chain=<name>`.
    */
-  direction?: ChainDirection
+  name?: string
 
-  /**
-   * Distance between nodes (default: 20)
-   */
-  spacing?: number
+  /** Direction the chain grows (default: `'right'`). */
+  grow?: ChainDirection
 
-  /**
-   * Default edge options applied to all connections
-   */
-  edgeOptions?: EdgeOptions
+  /** Gap between one node and the next, border to border, px (default: 20). */
+  sep?: number
 
-  /**
-   * Default node options applied to all nodes
-   */
-  nodeOptions?: Omit<NodeOptions, 'at' | 'text'>
-
-  /**
-   * Whether to automatically connect nodes with edges (default: true)
-   */
-  connectNodes?: boolean
+  /** Whether to connect each node to the next (default: true). */
+  drawEdges?: boolean
 }
 
-/**
- * Result of building a chain
- */
-export interface ChainResult {
-  /**
-   * All nodes in the chain (in order of creation)
-   */
-  nodes: Node[]
+/** A built chain. */
+export type ChainResult = LayoutResult
 
-  /**
-   * All edges connecting the nodes
-   */
-  edges: Edge[]
-
-  /**
-   * Get a node by name
-   */
-  getNode(name: string): Node | undefined
-
-  /**
-   * Get all nodes and edges as a flat array for rendering
-   */
-  toRenderables(): (Node | Edge)[]
-}
-
-/**
- * Builder interface for creating node chains
- */
+/** Builder for {@link chain}. */
 export interface ChainBuilder {
-  /**
-   * Add a node to the chain
-   */
-  node(options: Omit<NodeOptions, 'at'>): ChainBuilder
+  /** Add a node: its text, or options. */
+  node(content: LayoutNode): ChainBuilder
 
-  /**
-   * Change direction for subsequent nodes
-   */
+  /** Go on in another direction. */
   going(direction: ChainDirection): ChainBuilder
 
-  /**
-   * Set spacing for subsequent nodes
-   */
-  withSpacing(spacing: number): ChainBuilder
+  /** Another gap for the nodes that follow. */
+  sep(gap: number): ChainBuilder
 
-  /**
-   * Set edge options for the next connection
-   */
+  /** Edge options for the next connection. */
   withEdge(options: EdgeOptions): ChainBuilder
 
-  /**
-   * Skip edge connection to the next node
-   */
+  /** No edge to the next node. */
   skipEdge(): ChainBuilder
 
-  /**
-   * Create a branch from a specific node
-   */
-  branch(fromNodeName: string, direction?: ChainDirection): ChainBuilder
+  /** Go on from a node already in the chain. */
+  branch(from: string, direction?: ChainDirection): ChainBuilder
 
-  /**
-   * Build and return the chain result
-   */
   build(): ChainResult
 }
 
-/**
- * Default spacing between chain nodes
- */
-const DEFAULT_CHAIN_SPACING = 20
+const DEFAULT_CHAIN_SEP = 20
 
-/**
- * Internal class implementing the chain builder
- */
 class ChainBuilderImpl implements ChainBuilder {
-  private _nodes: Node[] = []
-  private _edges: Edge[] = []
-  private _nodesByName: Map<string, Node> = new Map()
-  private _currentDirection: ChainDirection
-  private _currentSpacing: number
-  private _options: ChainOptions
-  private _lastNode?: Node
-  private _nextEdgeOptions?: EdgeOptions
-  private _skipNextEdge = false
-  private _startPoint: Point
+  private nodes: Node[] = []
+  private links: { from: number; to: number; options: EdgeOptions }[] = []
+  private last = -1
+  private direction: ChainDirection
+  private gap: number
+  private edgeOptions?: EdgeOptions
+  private skip = false
 
-  constructor(start: PointLike, options: ChainOptions = {}) {
-    this._startPoint = point(start.x, start.y)
-    this._options = {
-      direction: 'right',
-      spacing: DEFAULT_CHAIN_SPACING,
-      connectNodes: true,
-      ...options,
-    }
-    this._currentDirection = this._options.direction!
-    this._currentSpacing = this._options.spacing!
+  /** `start`: a node the chain hangs from, which stays where it is. */
+  constructor(
+    private readonly options: ChainOptions,
+    private readonly start?: Node
+  ) {
+    this.direction = options.grow ?? 'right'
+    this.gap = options.sep ?? DEFAULT_CHAIN_SEP
+    if (start) this.last = this.nodes.push(start) - 1
   }
 
-  /**
-   * Adopt an existing node as the chain's current tail. Used by
-   * `chainFrom`; package-internal, not part of the fluent API.
-   * @internal
-   */
-  adoptNode(node: Node): void {
-    this._nodes.push(node)
-    if (node.name) {
-      this._nodesByName.set(node.name, node)
+  node(content: LayoutNode): ChainBuilder {
+    const { name, nodeOptions, drawEdges = true } = this.options
+    let added = layoutNode(content, nodeOptions, name && `${name}-${this.nodes.length + 1}`)
+    const before = this.nodes[this.last]
+    const at = this.nodes.length
+    if (before) {
+      const direction = this.direction.replace('down', 'below').replace('up', 'above') as PositionDirection
+      added = added.moveTo(calculateRelativePosition(before, direction, { distance: this.gap }, added.extent))
+      if (drawEdges && !this.skip) this.links.push({ from: this.last, to: at, options: this.edgeOptions ?? {} })
     }
-    this._lastNode = node
-  }
-
-  node(options: Omit<NodeOptions, 'at'>): ChainBuilder {
-    const mergedOptions = { ...this._options.nodeOptions, ...options }
-
-    let newNode: Node
-
-    if (!this._lastNode) {
-      // First node - place at start point
-      newNode = new Node({ ...mergedOptions, at: this._startPoint })
-    } else {
-      // Subsequent nodes - position relative to last node
-      const tempNode = new Node({ ...mergedOptions, at: { x: 0, y: 0 } })
-      const position = calculateRelativePosition(
-        this._lastNode,
-        this._currentDirection,
-        { distance: this._currentSpacing },
-        tempNode.extent
-      )
-
-      newNode = new Node({ ...mergedOptions, at: position })
-
-      // Create edge if needed
-      if (this._options.connectNodes && !this._skipNextEdge) {
-        const edgeOpts = {
-          ...this._options.edgeOptions,
-          ...this._nextEdgeOptions,
-        }
-        const newEdge = edge(this._lastNode, newNode, edgeOpts)
-        this._edges.push(newEdge)
-      }
-    }
-
-    // Track node
-    this._nodes.push(newNode)
-    if (newNode.name) {
-      this._nodesByName.set(newNode.name, newNode)
-    }
-
-    // Reset state
-    this._lastNode = newNode
-    this._nextEdgeOptions = undefined
-    this._skipNextEdge = false
-
+    this.nodes.push(added)
+    this.last = at
+    this.edgeOptions = undefined
+    this.skip = false
     return this
   }
 
   going(direction: ChainDirection): ChainBuilder {
-    this._currentDirection = direction
+    this.direction = direction
     return this
   }
 
-  withSpacing(spacing: number): ChainBuilder {
-    this._currentSpacing = spacing
+  sep(gap: number): ChainBuilder {
+    this.gap = gap
     return this
   }
 
   withEdge(options: EdgeOptions): ChainBuilder {
-    this._nextEdgeOptions = options
+    this.edgeOptions = options
     return this
   }
 
   skipEdge(): ChainBuilder {
-    this._skipNextEdge = true
+    this.skip = true
     return this
   }
 
-  branch(fromNodeName: string, direction?: ChainDirection): ChainBuilder {
-    const branchFrom = this._nodesByName.get(fromNodeName)
-    if (!branchFrom) {
-      throw new JikzError('unknown-name', `Node with name "${fromNodeName}" not found in chain`)
-    }
-
-    this._lastNode = branchFrom
-    if (direction) {
-      this._currentDirection = direction
-    }
-    this._skipNextEdge = false
-
+  branch(from: string, direction?: ChainDirection): ChainBuilder {
+    const i = this.nodes.findIndex((n) => n.name === from)
+    if (i < 0) throw unknownNode('chain', from)
+    this.last = i
+    if (direction) this.direction = direction
+    this.skip = false
     return this
   }
 
   build(): ChainResult {
-    const nodes = [...this._nodes]
-    const edges = [...this._edges]
-    const nodesByName = new Map(this._nodesByName)
-
-    return {
-      nodes,
-      edges,
-      getNode(name: string): Node | undefined {
-        return nodesByName.get(name)
-      },
-      toRenderables(): (Node | Edge)[] {
-        return [...nodes, ...edges]
-      },
-    }
+    const seats = this.nodes.map((node) => ({ node, at: node.center }))
+    const { nodes, bounds } = this.start
+      ? { nodes: [...this.nodes], bounds: around(seats.map(seatBox)) }
+      : place(seats, this.options)
+    const edges = this.links.map(({ from, to, options }): Edge =>
+      edge(nodes[from]!, nodes[to]!, { ...this.options.edgeOptions, ...options })
+    )
+    return layoutResult(nodes, edges, bounds, this.start ? undefined : (this.options.at ?? ORIGIN))
   }
 }
 
+const ORIGIN: PointLike = { x: 0, y: 0 }
+
 /**
- * Create a new chain builder starting at the given point
+ * A chain of nodes, each a gap away from the one before — TikZ's
+ * `chains` library.
  *
  * @example
  * ```typescript
- * const result = chain(point(50, 100))
- *   .node({ text: 'A' })
- *   .node({ text: 'B' })
- *   .node({ text: 'C' })
+ * const states = chain({ at: point(40, 50), sep: 46 })
+ *   .node('idle')
+ *   .node('running')
+ *   .going('below')
+ *   .node('done')
  *   .build()
  * ```
  */
-export function chain(start: PointLike, options?: ChainOptions): ChainBuilder {
-  return new ChainBuilderImpl(start, options)
+export function chain(options: ChainOptions = {}): ChainBuilder {
+  return new ChainBuilderImpl(options)
 }
 
 /**
- * Create a chain starting from an existing node
+ * A chain that hangs from a node you have, such as one of a picture's.
+ * That node is its first, and stays where it is.
  *
  * @example
  * ```typescript
- * const firstNode = rectNode({ at: point(50, 100), text: 'Start' })
- * const result = chainFrom(firstNode)
- *   .node({ text: 'A' })
- *   .node({ text: 'B' })
- *   .build()
+ * pic.add(chainFrom(pic.getNode('start')!).node('A').node('B').build())
  * ```
  */
-export function chainFrom(node: Node, options?: ChainOptions): ChainBuilder {
-  const builder = new ChainBuilderImpl(node.center, options)
-  // Add the starting node to the chain
-  builder.adoptNode(node)
-  return builder
+export function chainFrom(node: Node, options: Omit<ChainOptions, 'at' | 'anchor'> = {}): ChainBuilder {
+  return new ChainBuilderImpl(options, node)
 }

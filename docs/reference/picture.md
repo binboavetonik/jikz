@@ -151,7 +151,7 @@ is TikZ's `node[right]{x}` inside the statement.
 | `pic.coordinate(name, at)` | name a raw point (TikZ `\coordinate`) |
 | `pic.resolve(name)` | where a node, anchor or coordinate is, in the picture's frame |
 | `pic.point(x, y)`, `pic.point(name)`, `pic.length(v)` | a frame coordinate / name / length as screen px |
-| `pic.add(result, { nodes?, edges? })` | take a layout result (or a list of nodes/edges) whole; named nodes register |
+| `pic.add(layout, { nodes?, edges?, clusters? })` | take a [layout](layout.md) (or a list of nodes/edges) whole; named nodes and clusters register |
 | `pic.getNode(name)` | look up (returns `Node \| undefined`) |
 | `pic.pen(options?)` | start a fluent path statement |
 | `pic.text(p, text, { at, distance, style })` | bare text with directional placement; `style` is a `TextStyle` |

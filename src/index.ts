@@ -546,7 +546,7 @@ export {
 export { Pen, Frame, rel, screen, isRelative, isFrameMappable } from './picture'
 export type { FrameOptions, FrameName, RelativePoint, FrameMappable } from './picture'
 export type { PenOptions, PenHost, PenPoint, ToOptions } from './picture'
-export type { NodeOptionsFor, AddableItems, AddOptions, EveryOptions, StyleChain, StyleLevel, PictureEdgeOptions, PlacementOptions, AliasOptions } from './picture'
+export type { NodeOptionsFor, AddableItems, AddableCluster, AddOptions, EveryOptions, StyleChain, StyleLevel, PictureEdgeOptions, PlacementOptions, AliasOptions } from './picture'
 export type {
   PictureEndpoint,
   PictureItem,
@@ -649,32 +649,35 @@ export {
 export type {
   // Shared
   LayoutGrowth,
+  LayoutNode,
+  LayoutOptions,
+  LayoutResult,
   // Chain
   ChainDirection,
   ChainOptions,
   ChainResult,
   ChainBuilder,
   // Matrix
+  MatrixCell,
   MatrixOptions,
   MatrixResult,
   MatrixBuilder,
   // Tree
-  TreeGrowth,
   TreeOptions,
   TreeNodeSpec,
   TreeResult,
   TreeNodeBuilder,
   TreeBuilder,
   // Layered
+  ClusterOptions,
+  LayeredCluster,
+  LayeredEdgeOptions,
   LayeredOptions,
-  LayeredNodeSpec,
-  LayeredEdgeSpec,
   LayeredResult,
   LayeredBuilder,
   // Graph
   GraphBuilder,
-  GraphNodeSpec,
-  GraphEdgeSpec,
+  GraphOptions,
   GraphResult,
   ForceOptions,
   CircularOptions,

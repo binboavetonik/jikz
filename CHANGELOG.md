@@ -93,6 +93,14 @@
 | `subdividePath()`, `offsetPath()` gave a polyline of samples | `offsetPath()` gives a line for a line and an arc for an arc; `subdividePath()` as before |
 | `path.currentPoint` after `close()` was the last corner | where the piece began, as in SVG; a verb after it starts a new piece there |
 | the types `BumpsOptions`, `RandomOptions`, `PathOptions` | `PathDecorationOptions`, `RandomStepsOptions`; nothing used the last |
+| `at` was the root's centre in a tree, the first node's in a chain, the ring's in a circular graph, and in a layered graph the left end of the line through the middle of the first level | the top left corner of the whole layout, as in a matrix. For the old place: `anchor: 'root'` for a tree, the first node's name for a chain, `anchor: 'ring'` for a circular graph |
+| `pic.add()` read a layout's `at` as px in a `frame: 'math'` picture | as a coordinate of the picture |
+| layouts named a node after its text: `tree().root('CEO')` was `'CEO'` | after its place: `tree({ name: 'org' })` has `org`, `org-1`, `org-1-2`, a chain `c-1`, a matrix `m-1-2`. Or name it: `.root({ name: 'CEO' })`, whose text is then `CEO` too |
+| `tree`: `levelDistance`, `siblingDistance`, also as methods of the builder | the options `levelSep`, `siblingSep` |
+| `layered`: `rankSep`, `nodeSep` | `levelSep`, `siblingSep` |
+| `chain(point(60, 70), { direction, spacing, connectNodes })`, `.withSpacing(n)` | `chain({ at: point(40, 50), grow, sep, drawEdges })`, `.sep(n)` |
+| `graph().circular({ center })` | `graph({ at, anchor: 'ring' }).circular()` |
+| the types `TreeGrowth`, `LayeredNodeSpec`, `LayeredEdgeSpec`, `GraphNodeSpec`, `GraphEdgeSpec` | `LayoutGrowth`; the others described nothing you could pass |
 
 ### Changed
 
@@ -193,6 +201,20 @@
 - **Math is what is marked as math.** `C:\temp` is text.
 - **All text is 14px** unless it says otherwise, in a font that is as
   wide as it is measured on Linux too.
+- **`at` means one thing in every layout**: its top left corner goes
+  there, or the point that `anchor` names — `'center'`, a node, `'A.west'`.
+- **Layouts go where nodes go**: `pic.add()` reads their `at` in the
+  picture's coordinates, with gaps in px and "down" down the page.
+- **Nodes of a layout are named by their place**, as in TikZ, so texts
+  may repeat. Two nodes with one text threw.
+- **Parents stand over the middle of their children** in `layered()`,
+  with either way of finding coordinates. The default put a parent flush
+  with one of two children.
+- **Edges of a layout do not cover each other**: two between the same
+  nodes bend apart, and a second loop goes round the first.
+- A ring is large enough for its nodes.
+- `grow` takes the same words in `tree`, `layered` and `chain`: `'down'`
+  or `'below'`, `'up'` or `'above'`, `'right'`, `'left'`.
 
 ### Added
 
@@ -240,6 +262,16 @@
 - `edge.placeLabel(label)`: where a label goes and the box it takes up.
 - `path.tangentAt(t)` by distance, like `pointAt`, and
   `path.fractionAt(t)`, how far along the curve parameter `t` is.
+- `anchor` on every layout, and `bounds` and `toRenderables()` on every
+  result.
+- `pic.add()` draws the clusters of a `layered()` graph with their
+  labels, and knows their names: `pic.edge('log', 'gateway')` stops at
+  the box. `{ clusters: { style, textStyle } }` styles them.
+- `edge()` of a `layered()` graph takes every option an edge has: a
+  label, a bend, a tip, a style of its own.
+- `nodeOptions: { anchor: 'base' }` on a matrix, or on one cell, TikZ's
+  `nodes={anchor=base}`: what its rows and columns line up on.
+- `null` clears a cell, and `chain().node('text')` takes a text.
 
 ### Fixed
 
@@ -310,6 +342,20 @@
 - Labels left room for a formula's TeX source, not for the formula.
 - A label that is one formula ignored `textAnchor` and
   `dominantBaseline`.
+- **`coordinates: 'brandes-koepf'` put nodes on top of each other** in
+  graphs with nodes joined to nothing: 48 pairs in 100 random graphs of
+  60 nodes.
+- `layered()` never reordered its last level, so edges into it crossed
+  more than they had to: 5% fewer crossings, and 21% fewer where edges
+  have weights.
+- Leaves of no size were all put in one place by `tree()`.
+- A tree some 1,500 levels deep, or a long cycle in `layered()`, ran out
+  of stack.
+- `pic.add(chainFrom(pic.getNode('A')!)…)` threw, as `A` was there
+  already.
+- `graph().edge('a', 'typo')` threw a `TypeError` that named nothing.
+- `anchor: 'base'` and the other text anchors place a node; they threw.
+  `outerSep` counts for a node placed by its anchor, as in TikZ.
 
 ## 0.10.2 — 2026-12-15
 

@@ -69,7 +69,7 @@ describe('alias', () => {
       .node('long name', { at: point(10, 10), alias: ['ln', 'L'] })
       .edge('ln', point(50, 50))
     expect(pic.resolve('L')).toEqual(pic.resolve('long name'))
-    expect(() => pic.node('other', { alias: 'ln' })).toThrow(/alias "ln" already exists/)
+    expect(() => pic.node('other', { alias: 'ln' })).toThrow(/"ln" already exists/)
   })
 })
 

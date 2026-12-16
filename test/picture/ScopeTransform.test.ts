@@ -177,7 +177,7 @@ describe('scope transform', () => {
   })
 
   it('a layout moves, its nodes keep their size, its edges stay attached', () => {
-    const org = tree({ at: point(0, 0) }).root('CEO').child('CTO').build()
+    const org = tree({ anchor: 'root' }).root({ name: 'CEO' }).child({ name: 'CTO' }).build()
     const t = Transform.translation(200, 0).rotate(90).scale(1.5)
     const { pic, items } = inside({ transform: t }, (s) => s.add(org))
     const [ceo, cto] = org.nodes as [Node, Node]

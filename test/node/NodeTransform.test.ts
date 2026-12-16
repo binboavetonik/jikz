@@ -104,6 +104,14 @@ describe('node({ at, anchor }) — placement by anchor (TikZ at + anchor=)', () 
     expectPt(n.center, 140, 120, 'center')
   })
 
+  it('takes text anchors, and counts outerSep', () => {
+    const text = rectNode({ at: point(100, 100), text: 'pay', anchor: 'base west' })
+    expectPt(text.anchor('base west'), 100, 100, 'base west')
+    const apart = rectNode({ at: point(0, 0), width: 40, height: 20, outerSep: 5, anchor: 'west' })
+    expectPt(apart.anchor('west'), 0, 0, 'west')
+    expectPt(apart.center, 25, 0, 'center')
+  })
+
   it('places the ROTATED anchor at `at` when combined with rotate', () => {
     // rotate 90° cw: 'north' maps to the visual east edge midpoint,
     // 20px right of center. Placing it at (100,100) → center (80,100).

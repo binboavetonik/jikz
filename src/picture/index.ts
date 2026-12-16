@@ -2,6 +2,6 @@ export { Picture, picture, PATH_MODE_STYLE, mergePathMode, ItemContainer, Scope,
 export { Pen } from './Pen'
 export { Frame, rel, screen, isRelative, isFrameMappable } from './Frame'
 export type { FrameOptions, FrameName, RelativePoint, FrameMappable } from './Frame'
-export type { NodeOptionsFor, AddableItems, AddOptions, EveryOptions, StyleChain, StyleLevel, PictureEdgeOptions, PlacementOptions, AliasOptions } from './Container'
+export type { NodeOptionsFor, AddableItems, AddableCluster, AddOptions, EveryOptions, StyleChain, StyleLevel, PictureEdgeOptions, PlacementOptions, AliasOptions } from './Container'
 export type { PenOptions, PenHost, PenPoint, ToOptions } from './Pen'
 export type { PictureEndpoint, PictureItem, PathMode, PictureRenderer, PictureOptions, PictureTextOptions, PictureViewBox, MountOptions, PanZoomAttach, PanZoomMount, DrawOptions, ShadeOptions, ScopeOptions, GroupRenderOptions, ContainerRoot } from './Picture'

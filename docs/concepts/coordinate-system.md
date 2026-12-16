@@ -106,8 +106,9 @@ A node keeps its size and stays upright in any frame, so the angles in
 its `shapeOptions` (`borderRotate`, `pointerAngle`) are the screen's. A
 callout's `pointer` is a place in the picture, in its coordinates.
 
-And nodes and edges built by hand or by a layout (`pic.add()`) are in
-px whatever the frame.
+A layout (`pic.add(tree({ at }).…)`) goes where its `at` is in the
+picture's coordinates; its gaps are px and its "down" is the page's.
+A list of nodes and edges built by hand is in px whatever the frame.
 
 ## The escape hatch
 

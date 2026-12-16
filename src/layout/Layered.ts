@@ -1,117 +1,85 @@
 import { JikzError } from '../core/errors'
-import { point } from '../core/Point'
 import type { PointLike } from '../core/types'
+import { Rectangle, rectFromBounds } from '../geometry/Rectangle'
 import { basicShapes } from '../geometry/shapes/basic'
 import { Node, type NodeOptions } from '../node/Node'
-import { Edge, edge, type EdgeOptions, type LoopDirection } from '../node/Edge'
-import {
-  type LayoutGrowth,
-  axesToPoint,
-  perpendicularExtent,
-  primaryExtent,
-  primaryOf,
-  primarySign,
-  secondaryOf,
-} from './shared'
-import { Rectangle } from '../geometry/Rectangle'
-import { gapBetween } from './brandesKoepf'
+import { Edge, edge, type EdgeOptions } from '../node/Edge'
+import type { Bounds } from '../render/Renderer'
+import { assignCoordinatesBK, gapBetween } from './brandesKoepf'
+import { centre } from './centring'
+import { fan } from './fan'
 import { NetworkSimplex, networkSimplexRanks, type SimplexEdge, type SimplexVertex } from './networkSimplex'
 import { minimizeCrossings } from './ordering'
-import { assignCoordinatesBK } from './brandesKoepf'
+import {
+  around,
+  axesToPoint,
+  isVerticalGrowth,
+  layoutNode,
+  layoutResult,
+  perpendicularExtent,
+  place,
+  primaryExtent,
+  primarySign,
+  seatBox,
+  shifted,
+  unknownNode,
+  type LayoutGrowth,
+  type LayoutOptions,
+  type LayoutResult,
+  type Seat,
+} from './shared'
 
-/**
- * Options for the layered (Sugiyama) layout.
- */
-export interface LayeredOptions {
-  /**
-   * Origin of the first rank (default: { x: 0, y: 0 }).
-   */
-  at?: PointLike
-
-  /**
-   * Growth direction (default: 'down').
-   */
+/** Options for {@link layered}. */
+export interface LayeredOptions extends LayoutOptions {
+  /** Growth direction (default: 'down'). */
   grow?: LayoutGrowth
 
-  /**
-   * Edge-to-edge gap between rank boxes along the growth axis (default: 50).
-   */
-  rankSep?: number
+  /** Gap between one level and the next, border to border, px (default: 50). */
+  levelSep?: number
 
-  /**
-   * Edge-to-edge gap between sibling node boxes within a rank (default: 30).
-   */
-  nodeSep?: number
+  /** Least gap between neighbours on a level, border to border, px (default: 30). */
+  siblingSep?: number
 
-  /**
-   * Default node options applied to every node.
-   */
-  nodeOptions?: Omit<NodeOptions, 'at' | 'text'>
-
-  /**
-   * Default edge options applied to every connection.
-   */
-  edgeOptions?: EdgeOptions
-
-  /**
-   * Whether to create edges (default: true).
-   */
+  /** Whether to create edges (default: true). */
   drawEdges?: boolean
 
   /**
-   * Which algorithm assigns coordinates on the secondary (cross) axis —
-   * the axis perpendicular to `grow`. Ranking and crossing minimization
-   * are unaffected, so both settings produce the same ranks and the same
-   * left-to-right order; only the spacing within each rank differs.
+   * Which algorithm assigns coordinates across the growth axis. Levels
+   * and the order on them are the same with either; only the spacing
+   * differs. Both put a node over the middle of the children that are
+   * its alone.
    *
    * - `'gansner'` (default) — network simplex on the Gansner et al. 1993
    *   auxiliary graph, the same choice TikZ's
-   *   `NodePositioningGansnerKNV1993` makes. Optimal for its objective,
-   *   so drawings come out maximally balanced and symmetric. Cost grows
-   *   superlinearly: the auxiliary graph has |V|+|E| vertices and the
-   *   simplex does full work per pivot, which dominates `build()` past a
-   *   few hundred nodes.
+   *   `NodePositioningGansnerKNV1993` makes. The narrower and straighter
+   *   of the two. Cost grows superlinearly: the auxiliary graph has
+   *   |V|+|E| vertices and the simplex does full work per pivot, which
+   *   dominates `build()` past a few hundred nodes.
    * - `'brandes-koepf'` — Brandes & Köpf 2002, a linear-time heuristic
    *   (four extreme alignments, median-averaged). Keeps long edges
-   *   straight and is dramatically faster on large graphs; spacing is
-   *   slightly less symmetric than `'gansner'`.
+   *   straight and is dramatically faster on large graphs, which come
+   *   out wider.
    *
    * Rule of thumb: keep the default for hand-authored diagrams, switch to
    * `'brandes-koepf'` for generated graphs of more than ~200 nodes.
    * Cyclic input reaches that threshold sooner: reversed back-edges tend
-   * to span many ranks, and every rank an edge crosses adds a dummy
+   * to span many levels, and every one an edge crosses adds a dummy
    * vertex to the auxiliary graph.
-   *
-   * @example
-   * ```typescript
-   * layered({ grow: 'down', coordinates: 'brandes-koepf' })
-   * ```
    */
   coordinates?: 'gansner' | 'brandes-koepf'
 
   /**
-   * Edge-to-edge gap between a cluster's box and the nodes inside it
-   * (default: 12). Also the gap the box keeps from anything outside.
+   * Gap between a cluster's box and the nodes inside it, px (default:
+   * 12). Also the gap the box keeps from anything outside.
    */
   clusterPadding?: number
-}
-
-/**
- * A cluster declaration. `members` names nodes, or other clusters to
- * nest inside this one — a cluster must be declared before it can be
- * named as a member.
- */
-export interface LayeredClusterSpec {
-  name: string
-  members: readonly string[]
-  options?: ClusterOptions
 }
 
 /** Per-cluster overrides. */
 export interface ClusterOptions {
   /** Gap between the box and its contents; defaults to `clusterPadding`. */
   padding?: number
-  /** Text drawn with the cluster (the caller decides where to put it). */
+  /** Text for the cluster's box. A picture's `add()` puts it in the top left corner. */
   label?: string
   /**
    * Growth direction for this cluster's own contents, overriding the
@@ -119,25 +87,25 @@ export interface ClusterOptions {
    * stage inside it, say.
    *
    * A cluster with its own `grow` cannot be a mere ordering constraint:
-   * two rank directions have no common rank assignment. It is instead
-   * laid out as a graph in its own right and collapsed to a single box
-   * in its parent, which is then laid out normally — so edges crossing
-   * the boundary attach to the nodes they name, but are routed by the
-   * parent as far as the box.
+   * two growth directions have no common assignment of levels. It is
+   * instead laid out as a graph in its own right and collapsed to a
+   * single box in its parent, which is then laid out normally — so edges
+   * crossing the boundary attach to the nodes they name, but are routed
+   * by the parent as far as the box.
    *
-   * Ranking, ordering and coordinates inside such a cluster are decided
+   * Levels, order and coordinates inside such a cluster are decided
    * entirely by its own layout, so `weight` and `minLength` on an edge
    * that crosses the boundary have no effect on the inside.
    */
   grow?: LayoutGrowth
 }
 
-/** A laid-out cluster: its box, in picture coordinates. */
+/** A laid-out cluster. */
 export interface LayeredCluster {
   name: string
   label?: string
-  /** Bounding box as [minX, minY, maxX, maxY], padding included. */
-  bounds: [number, number, number, number]
+  /** Its box, padding included. */
+  bounds: Bounds
   /** The box as a renderable rectangle. */
   rect: Rectangle
   /** Every node inside, nested clusters included. */
@@ -151,98 +119,63 @@ export interface LayeredCluster {
 }
 
 /**
- * A node in a layered layout: a name (for edge addressing) plus options.
+ * Options for one edge of a {@link layered} layout: how it is drawn, on
+ * top of the layout's `edgeOptions`, and what it asks of the layout.
+ *
+ * Edges between the same two nodes bend apart by themselves, and loops
+ * on one node grow. A loop goes out on the side that is clear of the
+ * next level unless `loop` says otherwise.
  */
-export interface LayeredNodeSpec {
-  name: string
-  /** Node options; `text` defaults to `name`. */
-  options?: Omit<NodeOptions, 'at'>
-}
-
-/**
- * An edge between two named nodes.
- */
-export interface LayeredEdgeSpec {
-  from: string
-  to: string
-  /** Minimum number of ranks this edge must span (default: 1). */
+export interface LayeredEdgeOptions extends EdgeOptions {
+  /** Least number of levels the edge spans (default: 1). */
   minLength?: number
-  /** Weight used by crossing minimization (default: 1). */
-  weight?: number
   /**
-   * Which side a self-edge (`from === to`) loops out on. Ignored on
-   * ordinary edges. Defaults to the side that does not collide with the
-   * rank direction: `'right'` for vertical growth, `'above'` for
-   * horizontal.
+   * How much it matters (default: 1): a heavier edge is kept shorter,
+   * straighter and clear of crossings.
    */
-  loop?: LoopDirection
+  weight?: number
 }
 
-/**
- * Result of building a layered layout.
- */
-export interface LayeredResult {
-  /** All real nodes, in insertion order. */
-  nodes: Node[]
-
+/** A built layered layout. */
+export interface LayeredResult extends LayoutResult {
   /** Laid-out clusters, in declaration order. */
   clusters: LayeredCluster[]
 
   /** Get a cluster by name. */
   getCluster(name: string): LayeredCluster | undefined
 
-  /** All edges (multi-rank edges carry bend points). */
-  edges: Edge[]
-
   /**
-   * Real nodes at a specific rank (0 = first rank).
+   * The nodes on a level (0 = the first).
    *
-   * Ranks describe the outer graph. A cluster given its own `grow` is
-   * ranked internally by its own layout, so it counts as a single rank
-   * here and all of its nodes are reported on it.
+   * A cluster given its own `grow` has levels of its own, so it counts
+   * as a single one here and all of its nodes are reported on it.
    */
   level(index: number): Node[]
 
-  /** Total number of ranks. */
+  /** Total number of levels. */
   levelCount: number
-
-  /** Get a node by name. */
-  getNode(name: string): Node | undefined
 
   /** Parent nodes (original edges into `node`). */
   incoming(node: Node): Node[]
 
   /** Child nodes (original edges out of `node`). */
   outgoing(node: Node): Node[]
-
-  /** Bounding box [minX, minY, maxX, maxY]. */
-  bounds: [number, number, number, number]
-
-  /** Nodes + edges for rendering. */
-  toRenderables(): (Node | Edge)[]
 }
 
-/**
- * Builder for the layered layout.
- */
+/** Builder for {@link layered}. */
 export interface LayeredBuilder {
+  /** Declare a node. Its text is its name unless the options say otherwise. */
   node(name: string, options?: Omit<NodeOptions, 'at'>): LayeredBuilder
   /**
    * Group nodes into a cluster — TikZ's `\begin{scope}[…]` around a
    * subgraph, or Graphviz's `subgraph cluster_x`. Members are kept
-   * contiguous in every rank they occupy, and the result carries a box
-   * that encloses them and nothing else.
+   * contiguous on every level they occupy, and the result carries a box
+   * that encloses them and nothing else. A member may be another
+   * cluster, declared before.
    */
-  cluster(
-    name: string,
-    members: readonly string[],
-    options?: ClusterOptions,
-  ): LayeredBuilder
-  edge(
-    from: string,
-    to: string,
-    options?: { minLength?: number; weight?: number; loop?: LoopDirection },
-  ): LayeredBuilder
+  cluster(name: string, members: readonly string[], options?: ClusterOptions): LayeredBuilder
+  /** Join two nodes or clusters. */
+  edge(from: string, to: string, options?: LayeredEdgeOptions): LayeredBuilder
   build(): LayeredResult
 }
 
@@ -253,11 +186,11 @@ interface InternalVertex {
   group?: readonly string[]
   /** −1 pins to the front of its group, +1 to the back. */
   groupPin?: number
-  /** Overrides `nodeSep` against rank neighbours (cluster borders). */
+  /** Overrides `siblingSep` against neighbours on the level (cluster borders). */
   gap?: number
   /** Set on the two border chains of a cluster. */
   border?: { cluster: string; side: 'left' | 'right' }
-  resolvedOptions?: Omit<NodeOptions, 'at'>
+  /** Its node as measured; a dummy has none. */
   node?: Node
   rank: number
   secondary: number
@@ -272,12 +205,16 @@ interface InternalEdge {
   from: InternalVertex
   /** Effective head after cycle removal (equals origTo unless reversed). */
   to: InternalVertex
-  /** Original tail (set on user-declared edges; undefined on sub-edges). */
-  origFrom?: InternalVertex
-  /** Original head (set on user-declared edges; undefined on sub-edges). */
-  origTo?: InternalVertex
+  minLength: number
+  weight: number
+}
+
+/** An edge the caller declared. */
+interface DeclaredEdge extends InternalEdge {
+  origFrom: InternalVertex
+  origTo: InternalVertex
   /** True when the edge was reversed to break a cycle. */
-  reversed?: boolean
+  reversed: boolean
   /**
    * Set when the caller named a cluster as an endpoint. The layout runs
    * against a representative member, but the drawn edge stops at the
@@ -285,15 +222,32 @@ interface InternalEdge {
    */
   fromCluster?: string
   toCluster?: string
-  minLength: number
-  weight: number
-  edge?: Edge
+  /** How it is to be drawn. */
+  options: EdgeOptions
   /** Dummy vertices inserted along this edge (effective direction). */
-  dummies?: InternalVertex[]
+  dummies: InternalVertex[]
 }
 
-const DEFAULT_RANK_SEP = 50
-const DEFAULT_NODE_SEP = 30
+interface ClusterSpec {
+  name: string
+  members: readonly string[]
+  options: ClusterOptions
+}
+
+/** A layout worked out, before it is put anywhere. */
+interface Plan {
+  /** Where the centre of each node goes. */
+  seats: Map<string, Seat>
+  /** The box of each cluster. */
+  boxes: Map<string, Bounds>
+  /** The corners of each declared edge, from where it starts. */
+  bends: PointLike[][]
+  /** Names by level. */
+  levels: string[][]
+}
+
+const DEFAULT_LEVEL_SEP = 50
+const DEFAULT_SIBLING_SEP = 30
 const DEFAULT_CLUSTER_PADDING = 12
 
 /**
@@ -304,19 +258,11 @@ const DEFAULT_CLUSTER_PADDING = 12
  */
 const BORDER_CHAIN_WEIGHT = 16
 
-/** Drop keys whose value is `undefined`, so spreads keep defaults. */
 /** Longest shared prefix of two cluster paths. */
-function commonPrefix(
-  a: readonly string[] | undefined,
-  b: readonly string[] | undefined,
-): readonly string[] {
-  if (!a || !b) return []
-  const out: string[] = []
-  for (let i = 0; i < Math.min(a.length, b.length); i++) {
-    if (a[i] !== b[i]) break
-    out.push(a[i]!)
-  }
-  return out
+function commonPrefix(a: readonly string[] = [], b: readonly string[] = []): readonly string[] {
+  let n = 0
+  while (n < a.length && a[n] === b[n]) n++
+  return a.slice(0, n)
 }
 
 /** Name of the stand-in node an independently-grown cluster collapses to. */
@@ -324,32 +270,18 @@ function placeholderName(cluster: string): string {
   return `__cluster__${cluster}`
 }
 
-function isPlaceholder(name: string | undefined): boolean {
-  return name !== undefined && name.startsWith('__cluster__')
-}
-
-function definedOnly<T extends object>(options: T): Partial<T> {
-  const out: Partial<T> = {}
-  for (const [k, v] of Object.entries(options) as [keyof T, T[keyof T]][]) {
-    if (v !== undefined) out[k] = v
-  }
-  return out
-}
-
-function resolveNodeOptions(
-  name: string,
-  options: Omit<NodeOptions, 'at'> | undefined,
-  nodeOptions: Omit<NodeOptions, 'at' | 'text'> | undefined,
-): Omit<NodeOptions, 'at'> {
-  return { ...nodeOptions, ...options, name, text: options?.text ?? name }
+function blankVertex(name: string, kind: InternalVertex['kind'], rank = 0): InternalVertex {
+  return { name, kind, rank, secondary: 0, primaryHalf: 0, secondaryHalf: 0, inEdges: [], outEdges: [] }
 }
 
 class LayeredBuilderImpl implements LayeredBuilder {
-  private _options: LayeredOptions
+  private readonly grow: LayoutGrowth
+  private readonly levelSep: number
+  private readonly siblingSep: number
+  private readonly clusterPadding: number
   private _vertices = new Map<string, InternalVertex>()
-  private _edges: InternalEdge[] = []
+  private _edges: DeclaredEdge[] = []
   private _dummies: InternalVertex[] = []
-  private _dummyCounter = 0
   private _unitEdges: InternalEdge[] = []
   /**
    * Self-edges, held aside. A loop carries no ranking or ordering
@@ -357,76 +289,59 @@ class LayeredBuilderImpl implements LayeredBuilder {
    * useless vertex to the coordinate simplex — so it stays out of the
    * layout entirely and is re-attached as a loop at render time.
    */
-  private _selfEdges: { vertex: InternalVertex; loop?: LoopDirection }[] = []
-  private _clusters: LayeredClusterSpec[] = []
-  /** Border chains built during `build()`, keyed by cluster name. */
+  private _selfEdges: { vertex: InternalVertex; options: EdgeOptions }[] = []
+  private _clusters: ClusterSpec[] = []
+  /** Border chains built while planning, keyed by cluster name. */
   private _borders = new Map<string, { left: InternalVertex[]; right: InternalVertex[] }>()
-  private _ranks: Map<number, InternalVertex[]> = new Map()
-  private _maxRank = 0
+  private _ranks: InternalVertex[][] = []
 
-  constructor(options: LayeredOptions = {}) {
-    this._options = {
-      at: { x: 0, y: 0 },
-      grow: 'down',
-      rankSep: DEFAULT_RANK_SEP,
-      nodeSep: DEFAULT_NODE_SEP,
-      drawEdges: true,
-      coordinates: 'gansner',
-      clusterPadding: DEFAULT_CLUSTER_PADDING,
-      // Explicit `undefined` must not clobber a default — passing an
-      // optional through (`{ nodeSep: maybeUndefined }`) is ordinary
-      // caller code, and a plain spread would turn it into NaN downstream.
-      ...definedOnly(options),
-    }
+  constructor(private readonly options: LayeredOptions = {}) {
+    this.grow = options.grow ?? 'down'
+    this.levelSep = options.levelSep ?? DEFAULT_LEVEL_SEP
+    this.siblingSep = options.siblingSep ?? DEFAULT_SIBLING_SEP
+    this.clusterPadding = options.clusterPadding ?? DEFAULT_CLUSTER_PADDING
   }
 
   node(name: string, options?: Omit<NodeOptions, 'at'>): LayeredBuilder {
     if (this._vertices.has(name)) {
       throw new JikzError('duplicate-name', `layered layout: duplicate node name "${name}"`)
     }
+    const node = layoutNode({ ...options, name }, this.options.nodeOptions)
     this._vertices.set(name, {
-      name,
-      kind: 'node',
-      resolvedOptions: resolveNodeOptions(name, options, this._options.nodeOptions),
-      rank: 0,
-      secondary: 0,
-      primaryHalf: 0,
-      secondaryHalf: 0,
-      inEdges: [],
-      outEdges: [],
+      ...blankVertex(name, 'node'),
+      node,
+      primaryHalf: primaryExtent(node, this.grow) / 2,
+      secondaryHalf: perpendicularExtent(node, this.grow) / 2,
     })
     return this
   }
 
-  cluster(
-    name: string,
-    members: readonly string[],
-    options?: ClusterOptions,
-  ): LayeredBuilder {
-    if (this._clusters.some((c) => c.name === name)) {
+  cluster(name: string, members: readonly string[], options: ClusterOptions = {}): LayeredBuilder {
+    if (this.spec(name)) {
       throw new JikzError('duplicate-name', `layered layout: duplicate cluster name "${name}"`)
     }
     if (this._vertices.has(name)) {
-      throw new JikzError('unknown-name', 
-        `layered layout: cluster name "${name}" collides with a node of the same name`,
+      throw new JikzError(
+        'duplicate-name',
+        `layered layout: cluster name "${name}" collides with a node of the same name`
       )
     }
     for (const m of members) {
-      const isNode = this._vertices.has(m)
-      const isCluster = this._clusters.some((c) => c.name === m)
-      if (!isNode && !isCluster) {
-        throw new JikzError('unknown-name', 
+      if (!this._vertices.has(m) && !this.spec(m)) {
+        throw new JikzError(
+          'unknown-name',
           `layered layout: cluster "${name}" references unknown node or cluster "${m}" ` +
-            '(a nested cluster must be declared before the one that contains it)',
+            '(a nested cluster must be declared before the one that contains it)'
         )
       }
       // One direct parent per entity: overlapping clusters have no
       // well-defined box, and two parents would make nesting a DAG.
-      const owner = this._clusters.find((c) => c.members.includes(m))
+      const owner = this.owner(m)
       if (owner) {
-        throw new JikzError('layout', 
+        throw new JikzError(
+          'layout',
           `layered layout: "${m}" is already in cluster "${owner.name}" ` +
-            '(a node or cluster may sit in only one cluster)',
+            '(a node or cluster may sit in only one cluster)'
         )
       }
     }
@@ -434,650 +349,316 @@ class LayeredBuilderImpl implements LayeredBuilder {
     return this
   }
 
-  /**
-   * An edge with a cluster at one or both ends.
-   *
-   * Ranking, ordering and coordinates all need a real vertex, so each
-   * cluster endpoint is stood in for by a representative member: the
-   * cluster's entry point for an edge coming in, its exit for one going
-   * out. Only the drawn geometry uses the box.
-   */
-  private clusterEdge(
-    from: string,
-    to: string,
-    fromIsCluster: boolean,
-    toIsCluster: boolean,
-    options?: { minLength?: number; weight?: number; loop?: LoopDirection },
-  ): LayeredBuilder {
-    if (from === to) {
-      throw new JikzError('unknown-name', `layered layout: cluster "${from}" cannot edge to itself`)
+  edge(from: string, to: string, given: LayeredEdgeOptions = {}): LayeredBuilder {
+    const { minLength = 1, weight = 1, ...options } = given
+    for (const name of [from, to]) {
+      if (!this._vertices.has(name) && !this.spec(name)) throw unknownNode('layered', name)
     }
-    for (const [name, isCluster, other] of [
-      [from, fromIsCluster, to],
-      [to, toIsCluster, from],
-    ] as const) {
-      if (!isCluster && !this._vertices.has(name)) {
-        throw new JikzError('unknown-name', `layered layout: edge references unknown node "${name}"`)
+    const fromIsCluster = this.spec(from) !== undefined
+    const toIsCluster = this.spec(to) !== undefined
+    if (from === to) {
+      if (fromIsCluster) {
+        throw new JikzError('layout', `layered layout: cluster "${from}" cannot edge to itself`)
       }
-      // An edge from a box to something already inside it has no
-      // direction that means anything.
-      if (isCluster && this.clusterNodes(name).includes(other)) {
-        throw new JikzError('layout', 
-          `layered layout: edge between cluster "${name}" and "${other}", ` +
-            'which is inside it',
+      this._selfEdges.push({ vertex: this._vertices.get(from)!, options })
+      return this
+    }
+    // An edge from a box to something already inside it has no direction
+    // that means anything.
+    for (const [cluster, other] of [
+      [from, to],
+      [to, from],
+    ] as const) {
+      if (this.spec(cluster) && this.clusterPath(other).slice(0, -1).includes(cluster)) {
+        throw new JikzError(
+          'layout',
+          `layered layout: edge between cluster "${cluster}" and "${other}", which is inside it`
         )
       }
-      if (isCluster && this._clusters.some((c) => c.name === other)) {
-        const nested =
-          this.clusterPath(name).includes(other) || this.clusterPath(other).includes(name)
-        if (nested) {
-          throw new JikzError('layout', 
-            `layered layout: edge between nested clusters "${from}" and "${to}"`,
-          )
-        }
-      }
     }
 
-    const fromName = fromIsCluster ? this.clusterExit(from) : from
-    const toName = toIsCluster ? this.clusterEntry(to) : to
-    const fromVertex = this._vertices.get(fromName)!
-    const toVertex = this._vertices.get(toName)!
-    if (fromVertex === toVertex) {
-      throw new JikzError('layout', 
-        `layered layout: edge "${from}" → "${to}" resolves to a single node`,
-      )
-    }
-
-    const internalEdge: InternalEdge = {
-      from: fromVertex,
-      to: toVertex,
-      origFrom: fromVertex,
-      origTo: toVertex,
+    // Ranking, ordering and coordinates all need a real vertex, so each
+    // cluster endpoint is stood in for by a representative member: the
+    // cluster's entry point for an edge coming in, its exit for one going
+    // out. Only the drawn geometry uses the box.
+    const tail = this._vertices.get(fromIsCluster ? this.clusterEnd(from, 'outEdges') : from)!
+    const head = this._vertices.get(toIsCluster ? this.clusterEnd(to, 'inEdges') : to)!
+    const e: DeclaredEdge = {
+      from: tail,
+      to: head,
+      origFrom: tail,
+      origTo: head,
       reversed: false,
-      minLength: options?.minLength ?? 1,
-      weight: options?.weight ?? 1,
+      minLength,
+      weight,
+      options,
+      dummies: [],
       ...(fromIsCluster ? { fromCluster: from } : {}),
       ...(toIsCluster ? { toCluster: to } : {}),
     }
-    fromVertex.outEdges.push(internalEdge)
-    toVertex.inEdges.push(internalEdge)
-    this._edges.push(internalEdge)
+    tail.outEdges.push(e)
+    head.inEdges.push(e)
+    this._edges.push(e)
     return this
   }
 
+  private spec(name: string): ClusterSpec | undefined {
+    return this._clusters.find((c) => c.name === name)
+  }
+
+  /** The cluster a node or cluster sits in. */
+  private owner(name: string): ClusterSpec | undefined {
+    return this._clusters.find((c) => c.members.includes(name))
+  }
+
   /**
-   * The member an edge into `cluster` should aim at: one with no
-   * incoming edge from inside, i.e. where the subgraph starts. Falls
-   * back to the first declared member when every node has one (a cycle).
+   * The member an edge into or out of `cluster` is laid out against: one
+   * with no edge on that side from inside, i.e. where the subgraph
+   * starts, or ends. Where every node has one (a cycle), the first
+   * declared member, or the last.
    */
-  private clusterEntry(cluster: string): string {
-    const inside = new Set(this.clusterNodes(cluster))
-    for (const name of inside) {
-      const v = this._vertices.get(name)!
-      if (!v.inEdges.some((e) => inside.has(e.from.name))) return name
-    }
-    return [...inside][0]!
-  }
-
-  /** The member an edge out of `cluster` should leave from — its exit. */
-  private clusterExit(cluster: string): string {
-    const inside = new Set(this.clusterNodes(cluster))
-    for (const name of inside) {
-      const v = this._vertices.get(name)!
-      if (!v.outEdges.some((e) => inside.has(e.to.name))) return name
-    }
-    return [...inside][inside.size - 1]!
-  }
-
-  /** Whether some enclosing cluster grows in its own direction. */
-  private hasIndependentAncestor(name: string): boolean {
-    return this.clusterPath(name)
-      .slice(0, -1)
-      .some(
-        (p) => this._clusters.find((c) => c.name === p)?.options?.grow !== undefined,
-      )
-  }
-
-  /** Direct child clusters of `name`, in declaration order. */
-  private childClusters(name: string): LayeredClusterSpec[] {
-    const spec = this._clusters.find((c) => c.name === name)!
-    return spec.members
-      .map((m) => this._clusters.find((c) => c.name === m))
-      .filter((c): c is LayeredClusterSpec => c !== undefined)
+  private clusterEnd(cluster: string, side: 'inEdges' | 'outEdges'): string {
+    const inside = this.clusterNodes(cluster)
+    const far = side === 'inEdges' ? 'from' : 'to'
+    const free = inside.find((n) => !this._vertices.get(n)![side].some((e) => inside.includes(e[far].name)))
+    return free ?? inside[side === 'inEdges' ? 0 : inside.length - 1]!
   }
 
   /** Every node name inside `name`, nested clusters included. */
   private clusterNodes(name: string): string[] {
-    const spec = this._clusters.find((c) => c.name === name)!
-    const out: string[] = []
-    for (const m of spec.members) {
-      if (this._vertices.has(m)) out.push(m)
-      else out.push(...this.clusterNodes(m))
-    }
-    return out
+    return this.spec(name)!.members.flatMap((m) => (this._vertices.has(m) ? [m] : this.clusterNodes(m)))
   }
 
-  /** Nesting path to `name`, outermost first and including it. */
+  /** Nesting path to a node or cluster, outermost first and including it. */
   private clusterPath(name: string): string[] {
-    const parent = this._clusters.find((c) => c.members.includes(name))
-    return parent ? [...this.clusterPath(parent.name), name] : [name]
-  }
-
-  edge(
-    from: string,
-    to: string,
-    options?: { minLength?: number; weight?: number; loop?: LoopDirection },
-  ): LayeredBuilder {
-    // An endpoint may name a cluster. Ranking needs a real vertex, so
-    // the layout runs against a representative member; the drawn edge
-    // stops at the box (see the render step in buildFlat).
-    const fromIsCluster = this._clusters.some((c) => c.name === from)
-    const toIsCluster = this._clusters.some((c) => c.name === to)
-    if (fromIsCluster || toIsCluster) {
-      return this.clusterEdge(from, to, fromIsCluster, toIsCluster, options)
-    }
-
-    const fromVertex = this._vertices.get(from)
-    const toVertex = this._vertices.get(to)
-    if (!fromVertex || !toVertex) {
-      throw new JikzError('unknown-name', 
-        `layered layout: edge references unknown node "${!fromVertex ? from : to}"`,
-      )
-    }
-    if (fromVertex === toVertex) {
-      this._selfEdges.push({ vertex: fromVertex, loop: options?.loop })
-      return this
-    }
-    const internalEdge: InternalEdge = {
-      from: fromVertex,
-      to: toVertex,
-      origFrom: fromVertex,
-      origTo: toVertex,
-      reversed: false,
-      minLength: options?.minLength ?? 1,
-      weight: options?.weight ?? 1,
-    }
-    fromVertex.outEdges.push(internalEdge)
-    toVertex.inEdges.push(internalEdge)
-    this._edges.push(internalEdge)
-    return this
+    const owner = this.owner(name)
+    return owner ? [...this.clusterPath(owner.name), name] : [name]
   }
 
   build(): LayeredResult {
-    // A cluster with its own `grow` cannot be expressed as a constraint
-    // on this graph's ranks, so it is peeled off and laid out separately
-    // (see buildWithSubLayouts). What remains is an ordinary graph.
-    // Only the outermost independently-grown cluster on each branch is
-    // peeled off here; one nested inside another is handled by that
-    // one's own sub-layout, recursively.
-    const independent = this._clusters.filter(
-      (c) => c.options?.grow !== undefined && !this.hasIndependentAncestor(c.name),
+    const plan = this.plan()
+    const names = [...this._vertices.keys()]
+    const { nodes, bounds, by } = place(
+      names.map((name) => plan.seats.get(name)!),
+      this.options,
+      [...plan.boxes.values()]
     )
-    if (independent.length > 0) return this.buildWithSubLayouts(independent)
-    return this.buildFlat()
+    const placed = new Map(names.map((name, i) => [name, nodes[i]!]))
+
+    const clusters = this._clusters.flatMap(({ name, options }): LayeredCluster[] => {
+      const planned = plan.boxes.get(name)
+      if (!planned) return []
+      const box = shifted(planned, by)
+      const path = this.clusterPath(name)
+      return [
+        {
+          name,
+          label: options.label,
+          bounds: box,
+          rect: rectFromBounds(box),
+          nodes: this.clusterNodes(name).map((n) => placed.get(n)!),
+          parent: path[path.length - 2],
+          children: this.spec(name)!.members.filter((m) => this.spec(m)),
+          depth: path.length - 1,
+        },
+      ]
+    })
+    const clusterOf = new Map(clusters.map((c) => [c.name, c]))
+
+    const neighbours = (node: Node, near: 'origFrom' | 'origTo', far: 'origFrom' | 'origTo'): Node[] => {
+      if (placed.get(node.name) !== node) return []
+      return [
+        ...this._edges.filter((e) => e[near].name === node.name).map((e) => placed.get(e[far].name)!),
+        // A self-edge makes the node its own neighbour. Callers that walk
+        // these lists must guard against the cycle.
+        ...this._selfEdges.filter((e) => e.vertex.name === node.name).map(() => node),
+      ]
+    }
+    return {
+      ...layoutResult(
+        nodes,
+        this.options.drawEdges === false ? [] : this.drawEdges(plan, placed, clusterOf, by),
+        bounds,
+        this.options.at ?? { x: 0, y: 0 }
+      ),
+      clusters,
+      getCluster: (name) => clusterOf.get(name),
+      levelCount: plan.levels.length,
+      level: (index) => (plan.levels[index] ?? []).map((name) => placed.get(name)!),
+      incoming: (node) => neighbours(node, 'origTo', 'origFrom'),
+      outgoing: (node) => neighbours(node, 'origFrom', 'origTo'),
+    }
+  }
+
+  private drawEdges(
+    plan: Plan,
+    placed: Map<string, Node>,
+    clusterOf: Map<string, LayeredCluster>,
+    by: PointLike
+  ): Edge[] {
+    const defaults = this.options.edgeOptions
+    // A cluster endpoint draws to the box, not to the member the layout
+    // ranked against. Rectangle is Anchorable, so the edge's usual
+    // boundary resolution does the clipping for free.
+    const end = (vertex: InternalVertex, cluster?: string) =>
+      (cluster === undefined ? undefined : clusterOf.get(cluster)?.rect) ?? placed.get(vertex.name)!
+    const ends = [
+      ...this._edges.map((e, i) => {
+        const bendPoints = plan.bends[i]!.map((p) => ({ x: p.x + by.x, y: p.y + by.y }))
+        return {
+          from: end(e.origFrom, e.fromCluster),
+          to: end(e.origTo, e.toCluster),
+          options: { ...defaults, ...(bendPoints.length ? { bendPoints } : {}), ...e.options },
+        }
+      }),
+      // Loops go out on the side that does not run into the next level.
+      ...this._selfEdges.map(({ vertex, options }) => {
+        const node = placed.get(vertex.name)!
+        const loop = isVerticalGrowth(this.grow) ? ('right' as const) : ('above' as const)
+        return { from: node, to: node, options: { loop, ...defaults, ...options } }
+      }),
+    ]
+    const options = fan(ends)
+    return ends.map(({ from, to }, i) => edge(from, to, options[i]))
   }
 
   /**
-   * Lay out each independently-growing cluster as a graph of its own,
-   * collapse each to a placeholder node the size of its box, lay out
-   * what is left, then re-run each sub-layout at the position its
-   * placeholder ended up in.
+   * Works the layout out.
    *
-   * Re-running rather than translating keeps every coordinate produced
-   * by the layout itself: `Node` positions are set at construction, so
-   * moving a finished sub-layout would mean rebuilding every node anyway.
-   * The sizing pass is cheap next to the risk of getting that wrong.
+   * A cluster with its own `grow` cannot be expressed as a constraint on
+   * this graph's levels. It is laid out as a graph of its own, stands in
+   * the rest as a single node the size of its box, and its contents go
+   * where that node ends up. Only the outermost such cluster on each
+   * branch is taken out here; one nested inside is its own layout's
+   * business.
    */
-  private buildWithSubLayouts(independent: LayeredClusterSpec[]): LayeredResult {
-    const grow = this._options.grow!
-    const swallowed = new Map<string, string>() // node name → its cluster
-    for (const c of independent) {
-      for (const n of this.clusterNodes(c.name)) swallowed.set(n, c.name)
-    }
+  private plan(): Plan {
+    const apart = this._clusters.filter(
+      (c) =>
+        c.options.grow !== undefined &&
+        !this.clusterPath(c.name).slice(0, -1).some((p) => this.spec(p)!.options.grow !== undefined)
+    )
+    if (apart.length === 0) return this.planFlat()
 
-    // 1. Size each cluster by laying it out at the origin.
-    const sized = new Map<string, { result: LayeredResult; pad: number }>()
-    for (const c of independent) {
-      const pad = c.options?.padding ?? this._options.clusterPadding!
-      sized.set(c.name, { result: this.subLayout(c, { x: 0, y: 0 }), pad })
-    }
+    const inside = new Map<string, string>() // node name → the cluster taken out with it
+    const parts = apart.map((c) => {
+      for (const n of this.clusterNodes(c.name)) inside.set(n, c.name)
+      const pad = c.options.padding ?? this.clusterPadding
+      const { builder, edges } = this.part(c)
+      const plan = builder.plan()
+      const box = around([...[...plan.seats.values()].map(seatBox), ...plan.boxes.values()])
+      return { name: c.name, plan, edges, box, pad }
+    })
 
-    // 2. Parent graph: everything not swallowed, plus one placeholder
-    //    node per independent cluster, sized to its box.
-    const parent = new LayeredBuilderImpl({ ...this._options, grow })
-    for (const [name, v] of this._vertices) {
-      if (!swallowed.has(name)) parent.node(name, v.resolvedOptions)
-    }
-    for (const c of independent) {
-      const { result, pad } = sized.get(c.name)!
-      const [x0, y0, x1, y1] = result.bounds
-      parent.node(placeholderName(c.name), {
+    // The rest, with a node for each of them.
+    const rest = new LayeredBuilderImpl(this.options)
+    for (const [name, v] of this._vertices) if (!inside.has(name)) rest._vertices.set(name, { ...v, inEdges: [], outEdges: [] })
+    for (const { name, box, pad } of parts) {
+      rest.node(placeholderName(name), {
         shape: basicShapes.rectangle,
         text: '',
-        width: x1 - x0 + 2 * pad,
-        height: y1 - y0 + 2 * pad,
+        width: box[2] - box[0] + 2 * pad,
+        height: box[3] - box[1] + 2 * pad,
         minWidth: 0,
         minHeight: 0,
       })
     }
-
-    const outer = (name: string): string => {
-      const owner = swallowed.get(name)
-      return owner ? placeholderName(owner) : name
-    }
-
-    // Crossing edges go into the parent so it ranks the cluster
-    // correctly, but their geometry is rebuilt afterwards against the
-    // real endpoints — the parent only ever saw the placeholder. Record
-    // which is which: `build()` emits one edge per declared edge, in
-    // declaration order, so the flags line up by index.
-    const crossesBoundary: boolean[] = []
-    for (const e of this._edges) {
-      const from = outer(e.origFrom!.name)
-      const to = outer(e.origTo!.name)
-      if (from === to) continue // wholly inside one cluster
-      parent.edge(from, to, { minLength: e.minLength, weight: e.weight })
-      crossesBoundary.push(this.needsRebuild(e, swallowed))
-    }
-    for (const self of this._selfEdges) {
-      if (!swallowed.has(self.vertex.name)) {
-        parent.edge(self.vertex.name, self.vertex.name, { loop: self.loop })
-      }
-    }
-    // Constraint clusters that live outside the independent ones carry
-    // over, with any independent child standing in as its placeholder.
-    const peeled = new Set(independent.map((i) => i.name))
-    for (const c of this._clusters) {
-      if (peeled.has(c.name)) continue
-      // A cluster inside a peeled one travels with that sub-layout.
-      if (this.clusterPath(c.name).some((p) => p !== c.name && peeled.has(p))) continue
-      const members = c.members
-        .filter((m) => !swallowed.has(m))
-        .map((m) => (peeled.has(m) ? placeholderName(m) : m))
-      if (members.length > 0) parent.cluster(c.name, members, c.options)
-    }
-
-    const outerResult = parent.build()
-
-    // 3. Re-run each sub-layout inside its placeholder's box.
-    const nodes = outerResult.nodes.filter((n) => !isPlaceholder(n.name))
-    const edges = outerResult.edges.filter((_, i) => !crossesBoundary[i])
-    const clusters = [...outerResult.clusters]
-
-    const placedByCluster = new Map<string, Node[]>()
-    for (const c of independent) {
-      const { result: sizing, pad } = sized.get(c.name)!
-      const box = outerResult.getNode(placeholderName(c.name))!.bounds
-      // `at` is not the bounding box origin, so shift by the offset the
-      // sizing pass produced between the two.
-      const at = {
-        x: box[0] + pad - sizing.bounds[0],
-        y: box[1] + pad - sizing.bounds[1],
-      }
-      const placed = this.subLayout(c, at)
-      placedByCluster.set(placeholderName(c.name), placed.nodes)
-      nodes.push(...placed.nodes)
-      edges.push(...placed.edges)
-      const path = this.clusterPath(c.name)
-      clusters.push(
-        {
-          name: c.name,
-          label: c.options?.label,
-          bounds: [box[0], box[1], box[2], box[3]],
-          rect: new Rectangle(box[0], box[1], box[2] - box[0], box[3] - box[1]),
-          nodes: placed.nodes,
-          parent: path.length > 1 ? path[path.length - 2] : undefined,
-          children: this.childClusters(c.name).map((x) => x.name),
-          depth: path.length - 1,
-        },
-        // Clusters nested inside sit below it, so their depths shift by
-        // however deep this cluster itself is.
-        ...placed.clusters.map((sub) => ({
-          ...sub,
-          parent: sub.parent ?? c.name,
-          depth: sub.depth + path.length,
-        })),
-      )
-    }
-
-    // A cluster that merely contained a collapsed one lists the
-    // placeholder among its nodes; swap in what the placeholder stood for.
-    for (const c of clusters) {
-      if (!c.nodes.some((n) => isPlaceholder(n.name))) continue
-      c.nodes = c.nodes.flatMap((n) =>
-        isPlaceholder(n.name) ? (placedByCluster.get(n.name!) ?? []) : [n],
-      )
-    }
-
-    return this.assembleSubLayouts(
-      outerResult,
-      nodes,
-      edges,
-      clusters,
-      swallowed,
-      placedByCluster,
-    )
-  }
-
-  /**
-   * Whether an edge the parent routed to a placeholder has to be rebuilt
-   * against the real endpoints.
-   *
-   * Normally yes — the parent only ever saw the box. But an edge that
-   * *named* the cluster is meant to stop at the box, and the parent's
-   * edge already ends on the placeholder's boundary, which is the box.
-   * Rebuilding it would drag it in to a member node instead.
-   */
-  private needsRebuild(e: InternalEdge, swallowed: Map<string, string>): boolean {
-    const fromOwner = swallowed.get(e.origFrom!.name)
-    const toOwner = swallowed.get(e.origTo!.name)
-    // Both outside, or both inside the same collapsed cluster: the edge
-    // is not the parent's business at all — the sub-layout drew it.
-    if (fromOwner === toOwner) return false
-
-    for (const [owner, declared] of [
-      [fromOwner, e.fromCluster],
-      [toOwner, e.toCluster],
-    ] as const) {
-      if (owner === undefined) continue // this end is outside
-      if (owner === declared) continue // the caller asked for the box
-      return true
-    }
-    return false
-  }
-
-  /** Build one independently-growing cluster as a graph of its own. */
-  private subLayout(spec: LayeredClusterSpec, at: PointLike): LayeredResult {
-    const inside = new Set(this.clusterNodes(spec.name))
-    const sub = new LayeredBuilderImpl({
-      ...this._options,
-      at,
-      grow: spec.options!.grow!,
+    const stand = (name: string): string => (inside.has(name) ? placeholderName(inside.get(name)!) : name)
+    const outer: number[] = []
+    this._edges.forEach((e, i) => {
+      const [from, to] = [stand(e.origFrom.name), stand(e.origTo.name)]
+      if (from === to) return // wholly inside one of them
+      rest.edge(from, to, { minLength: e.minLength, weight: e.weight })
+      outer.push(i)
     })
-    for (const name of inside) sub.node(name, this._vertices.get(name)!.resolvedOptions)
-    for (const e of this._edges) {
-      if (inside.has(e.origFrom!.name) && inside.has(e.origTo!.name)) {
-        sub.edge(e.origFrom!.name, e.origTo!.name, {
-          minLength: e.minLength,
-          weight: e.weight,
-        })
-      }
-    }
-    for (const self of this._selfEdges) {
-      if (inside.has(self.vertex.name)) {
-        sub.edge(self.vertex.name, self.vertex.name, { loop: self.loop })
-      }
-    }
-    // Clusters strictly inside this one come along, in declaration order
-    // so a nested one is still declared before its parent.
+    const isApart = (name: string) => apart.some((c) => c.name === name)
     for (const c of this._clusters) {
-      const path = this.clusterPath(c.name)
-      if (c.name !== spec.name && path.includes(spec.name)) {
-        sub.cluster(c.name, c.members, c.options)
-      }
-    }
-    return sub.build()
-  }
-
-  /**
-   * Stitch the sub-layouts into the parent's result: edges that cross a
-   * boundary were routed to the placeholder, so re-point them at the
-   * real node they name.
-   */
-  private assembleSubLayouts(
-    outerResult: LayeredResult,
-    nodes: Node[],
-    edges: Edge[],
-    clusters: LayeredCluster[],
-    swallowed: Map<string, string>,
-    placedByCluster: Map<string, Node[]>,
-  ): LayeredResult {
-    const byName = new Map<string, Node>()
-    for (const n of nodes) if (n.name) byName.set(n.name, n)
-
-    const crossing: Edge[] = []
-    for (const e of this._edges) {
-      if (!this.needsRebuild(e, swallowed)) continue
-      const a = byName.get(e.origFrom!.name)
-      const b = byName.get(e.origTo!.name)
-      if (a && b) crossing.push(edge(a, b, this._options.edgeOptions))
-    }
-
-    // Levels describe the OUTER graph: a cluster with its own growth
-    // direction has ranks of its own that do not map onto its parent's,
-    // so from here it is one rank, and its nodes are reported on the
-    // rank its placeholder occupied.
-    const levelNodes = new Map<number, Node[]>()
-    for (let i = 0; i < outerResult.levelCount; i++) {
-      levelNodes.set(
-        i,
-        outerResult
-          .level(i)
-          .flatMap((n) =>
-            isPlaceholder(n.name) ? (placedByCluster.get(n.name!) ?? []) : [n],
-          ),
+      // One inside a cluster that was taken out went with it.
+      if (this.clusterPath(c.name).some(isApart)) continue
+      rest.cluster(
+        c.name,
+        c.members.map((m) => (isApart(m) ? placeholderName(m) : m)),
+        c.options
       )
     }
-    const nodesByName = new Map<string, Node>()
-    for (const n of nodes) if (n.name) nodesByName.set(n.name, n)
-    const clustersByName = new Map(clusters.map((c) => [c.name, c]))
 
-    const all = [...edges, ...crossing]
-    let minX = Infinity
-    let minY = Infinity
-    let maxX = -Infinity
-    let maxY = -Infinity
-    for (const n of nodes) {
-      minX = Math.min(minX, n.bounds[0])
-      minY = Math.min(minY, n.bounds[1])
-      maxX = Math.max(maxX, n.bounds[2])
-      maxY = Math.max(maxY, n.bounds[3])
+    const plan = rest.plan()
+    const bends: PointLike[][] = this._edges.map(() => [])
+    outer.forEach((i, k) => (bends[i] = plan.bends[k]!))
+    const { seats, boxes } = plan
+    let { levels } = plan
+    for (const part of parts) {
+      const stood = placeholderName(part.name)
+      const box = seatBox(seats.get(stood)!)
+      seats.delete(stood)
+      const by = { x: box[0] + part.pad - part.box[0], y: box[1] + part.pad - part.box[1] }
+      const move = (p: PointLike) => ({ x: p.x + by.x, y: p.y + by.y })
+      boxes.set(part.name, box)
+      for (const [name, b] of part.plan.boxes) boxes.set(name, shifted(b, by))
+      for (const [name, { node, at }] of part.plan.seats) seats.set(name, { node, at: move(at) })
+      part.edges.forEach((i, k) => (bends[i] = part.plan.bends[k]!.map(move)))
+      levels = levels.map((names) => names.flatMap((n) => (n === stood ? [...part.plan.seats.keys()] : [n])))
     }
-    for (const c of clusters) {
-      minX = Math.min(minX, c.bounds[0])
-      minY = Math.min(minY, c.bounds[1])
-      maxX = Math.max(maxX, c.bounds[2])
-      maxY = Math.max(maxY, c.bounds[3])
-    }
-
-    return {
-      nodes,
-      clusters,
-      getCluster: (name) => clustersByName.get(name),
-      edges: all,
-      levelCount: outerResult.levelCount,
-      level: (i) => levelNodes.get(i) ?? [],
-      getNode: (name) => nodesByName.get(name),
-      incoming: (node: Node): Node[] => {
-        const out: Node[] = []
-        for (const e of this._edges) {
-          if (e.origTo!.name === node.name) {
-            const n = nodesByName.get(e.origFrom!.name)
-            if (n) out.push(n)
-          }
-        }
-        return out
-      },
-      outgoing: (node: Node): Node[] => {
-        const out: Node[] = []
-        for (const e of this._edges) {
-          if (e.origFrom!.name === node.name) {
-            const n = nodesByName.get(e.origTo!.name)
-            if (n) out.push(n)
-          }
-        }
-        return out
-      },
-      bounds: [minX, minY, maxX, maxY],
-      toRenderables: () => [...nodes, ...all],
-    }
+    return { seats, boxes, bends, levels }
   }
 
-  private buildFlat(): LayeredResult {
-    this._dummies = []
-    this._dummyCounter = 0
-    this._unitEdges = []
-    const selfEdges = this._selfEdges
-    const declaredEdges = this._edges
-
-    if (this._vertices.size === 0) {
-      return this.emptyResult()
+  /** A cluster's contents as a graph of their own, and which of the edges went with it. */
+  private part(spec: ClusterSpec): { builder: LayeredBuilderImpl; edges: number[] } {
+    const builder = new LayeredBuilderImpl({ ...this.options, grow: spec.options.grow })
+    for (const name of this.clusterNodes(spec.name)) {
+      const node = this._vertices.get(name)!.node!
+      builder._vertices.set(name, {
+        ...blankVertex(name, 'node'),
+        node,
+        primaryHalf: primaryExtent(node, builder.grow) / 2,
+        secondaryHalf: perpendicularExtent(node, builder.grow) / 2,
+      })
     }
+    const edges: number[] = []
+    this._edges.forEach((e, i) => {
+      if (!builder._vertices.has(e.origFrom.name) || !builder._vertices.has(e.origTo.name)) return
+      builder.edge(e.origFrom.name, e.origTo.name, { minLength: e.minLength, weight: e.weight })
+      edges.push(i)
+    })
+    // Clusters strictly inside come along, in declaration order so a
+    // nested one is still declared before its parent.
+    for (const c of this._clusters) {
+      if (c !== spec && this.clusterPath(c.name).includes(spec.name)) builder.cluster(c.name, c.members, c.options)
+    }
+    return { builder, edges }
+  }
 
-    this.measure()
+  /** The layout of a graph whose clusters all grow its way. */
+  private planFlat(): Plan {
+    this._dummies = []
+    this._unitEdges = []
+    this._ranks = []
+    for (const v of this._vertices.values()) Object.assign(v, { rank: 0, group: undefined })
+    for (const e of this._edges) Object.assign(e, { reversed: false, dummies: [] })
+    this.rebuildDirection()
+
     this.removeCycles()
     this.rebuildDirection()
-    networkSimplexRanks(Array.from(this._vertices.values()), this._edges)
+    networkSimplexRanks([...this._vertices.values()], this._edges)
     this.insertDummies()
     this.tagClusterMembers()
-    this.buildRankArrays()
+    for (const v of [...this._vertices.values(), ...this._dummies]) (this._ranks[v.rank] ??= []).push(v)
+    for (let r = 0; r < this._ranks.length; r++) this._ranks[r] ??= []
     this.insertClusterBorders()
-    minimizeCrossings(this.rankList())
-    this.assignSecondary()
+    minimizeCrossings(this._ranks)
+    if (this.options.coordinates === 'brandes-koepf') assignCoordinatesBK(this._ranks, this.siblingSep)
+    else this.assignSecondaryGansner()
+    centre(this._ranks, this.siblingSep)
+
     const columns = this.assignPrimary()
-
-    // Build real nodes in insertion order.
-    const nodes: Node[] = []
-    const vertexToNode = new Map<InternalVertex, Node>()
-    const nodeToVertex = new Map<Node, InternalVertex>()
-    const nodesByName = new Map<string, Node>()
-
-    for (const v of this._vertices.values()) {
-      const node = new Node({
-        ...v.resolvedOptions!,
-        at: axesToPoint(columns.get(v.rank)!, v.secondary, this._options.grow!),
-      })
-      v.node = node
-      nodes.push(node)
-      vertexToNode.set(v, node)
-      nodeToVertex.set(node, v)
-      if (node.name) nodesByName.set(node.name, node)
-    }
-
-    // Clusters come first: an edge naming one stops at its box, so the
-    // boxes have to exist before the edges are built.
-    const clusters = this.buildClusters(nodesByName, columns)
-    const clustersByName = new Map(clusters.map((c) => [c.name, c]))
-
-    // Build edges; collapse dummies into bend points.
-    const edges: Edge[] = []
-    if (this._options.drawEdges) {
-      for (const e of this._edges) {
-        let bendPoints: PointLike[] | undefined
-        if (e.dummies && e.dummies.length > 0) {
-          const pts = e.dummies.map((d) =>
-            axesToPoint(columns.get(d.rank)!, d.secondary, this._options.grow!),
-          )
-          // Dummies were laid out in effective direction; for reversed
-          // edges the effective direction is origTo → origFrom, so flip
-          // them back for the original from → to rendering.
-          bendPoints = e.reversed ? pts.reverse() : pts
-        }
-        // A cluster endpoint draws to the box, not to the member the
-        // layout ranked against. Rectangle is Anchorable, so the edge's
-        // usual boundary resolution does the clipping for free.
-        const fromEnd =
-          (e.fromCluster ? clustersByName.get(e.fromCluster)?.rect : undefined) ??
-          vertexToNode.get(e.origFrom!)!
-        const toEnd =
-          (e.toCluster ? clustersByName.get(e.toCluster)?.rect : undefined) ??
-          vertexToNode.get(e.origTo!)!
-        const edgeObj = edge(fromEnd, toEnd, {
-          ...this._options.edgeOptions,
-          ...(bendPoints ? { bendPoints } : {}),
-        })
-        e.edge = edgeObj
-        edges.push(edgeObj)
-      }
-
-      // Self-edges rejoin here, as loops on the side that does not run
-      // into the neighbouring ranks.
-      const defaultLoop: LoopDirection =
-        this._options.grow === 'down' || this._options.grow === 'up'
-          ? 'right'
-          : 'above'
-      for (const self of selfEdges) {
-        const n = vertexToNode.get(self.vertex)!
-        edges.push(
-          edge(n, n, { ...this._options.edgeOptions, loop: self.loop ?? defaultLoop }),
-        )
-      }
-    }
-
-    const levelNodes = new Map<number, Node[]>()
-    for (const [rank, vertices] of this._ranks) {
-      levelNodes.set(
-        rank,
-        vertices.filter((v) => v.kind === 'node').map((v) => v.node!),
-      )
-    }
-
-    const bounds = this.computeBounds(nodes, clusters)
-
+    const at = (v: InternalVertex) => axesToPoint(columns[v.rank]!, v.secondary, this.grow)
     return {
-      nodes,
-      clusters,
-      getCluster(name: string): LayeredCluster | undefined {
-        return clustersByName.get(name)
-      },
-      edges,
-      levelCount: this._maxRank + 1,
-      level(index: number): Node[] {
-        return levelNodes.get(index) ?? []
-      },
-      getNode(name: string): Node | undefined {
-        return nodesByName.get(name)
-      },
-      incoming(node: Node): Node[] {
-        const v = nodeToVertex.get(node)
-        if (!v) return []
-        const result: Node[] = []
-        for (const e of declaredEdges) {
-          if (e.origTo === v) result.push(e.origFrom!.node!)
-        }
-        // A self-edge makes the node its own predecessor. Callers that
-        // walk these lists must guard against the cycle.
-        for (const self of selfEdges) if (self.vertex === v) result.push(node)
-        return result
-      },
-      outgoing(node: Node): Node[] {
-        const v = nodeToVertex.get(node)
-        if (!v) return []
-        const result: Node[] = []
-        for (const e of declaredEdges) {
-          if (e.origFrom === v) result.push(e.origTo!.node!)
-        }
-        for (const self of selfEdges) if (self.vertex === v) result.push(node)
-        return result
-      },
-      bounds,
-      toRenderables(): (Node | Edge)[] {
-        return [...nodes, ...edges]
-      },
-    }
-  }
-
-  private emptyResult(): LayeredResult {
-    return {
-      nodes: [],
-      clusters: [],
-      getCluster: () => undefined,
-      edges: [],
-      levelCount: 0,
-      level: () => [],
-      getNode: () => undefined,
-      incoming: () => [],
-      outgoing: () => [],
-      bounds: [0, 0, 0, 0],
-      toRenderables: () => [],
-    }
-  }
-
-  private measure(): void {
-    for (const v of this._vertices.values()) {
-      const temp = new Node({ ...v.resolvedOptions!, at: { x: 0, y: 0 } })
-      v.primaryHalf = primaryExtent(temp, this._options.grow!) / 2
-      v.secondaryHalf = perpendicularExtent(temp, this._options.grow!) / 2
+      seats: new Map([...this._vertices].map(([name, v]) => [name, { node: v.node!, at: at(v) }])),
+      boxes: this.clusterBoxes(columns),
+      // Dummies run in the effective direction; a reversed edge goes the
+      // other way.
+      bends: this._edges.map((e) => (e.reversed ? [...e.dummies].reverse() : e.dummies).map(at)),
+      levels: this._ranks.map((rank) => rank.filter((v) => v.node).map((v) => v.name)),
     }
   }
 
@@ -1093,22 +674,23 @@ class LayeredBuilderImpl implements LayeredBuilder {
     const color = new Map<InternalVertex, number>()
     for (const v of this._vertices.values()) color.set(v, WHITE)
 
-    const visit = (v: InternalVertex): void => {
-      color.set(v, GRAY)
-      for (const e of v.outEdges) {
-        const w = e.to
-        if (color.get(w) === WHITE) {
-          visit(w)
-        } else if (color.get(w) === GRAY) {
-          // Back edge to an ancestor: reverse it.
-          e.reversed = true
+    for (const start of this._vertices.values()) {
+      if (color.get(start) !== WHITE) continue
+      color.set(start, GRAY)
+      const path = [{ v: start, next: 0 }]
+      while (path.length > 0) {
+        const top = path[path.length - 1]!
+        const e = top.v.outEdges[top.next++] as DeclaredEdge | undefined
+        if (!e) {
+          color.set(top.v, BLACK)
+          path.pop()
+        } else if (color.get(e.to) === WHITE) {
+          color.set(e.to, GRAY)
+          path.push({ v: e.to, next: 0 })
+        } else if (color.get(e.to) === GRAY) {
+          e.reversed = true // back to an ancestor
         }
       }
-      color.set(v, BLACK)
-    }
-
-    for (const v of this._vertices.values()) {
-      if (color.get(v) === WHITE) visit(v)
     }
   }
 
@@ -1123,12 +705,9 @@ class LayeredBuilderImpl implements LayeredBuilder {
       v.outEdges = []
     }
     for (const e of this._edges) {
-      const effFrom = e.reversed ? e.origTo! : e.origFrom!
-      const effTo = e.reversed ? e.origFrom! : e.origTo!
-      e.from = effFrom
-      e.to = effTo
-      effFrom.outEdges.push(e)
-      effTo.inEdges.push(e)
+      ;[e.from, e.to] = e.reversed ? [e.origTo, e.origFrom] : [e.origFrom, e.origTo]
+      e.from.outEdges.push(e)
+      e.to.inEdges.push(e)
     }
   }
 
@@ -1151,16 +730,7 @@ class LayeredBuilderImpl implements LayeredBuilder {
       const dummies: InternalVertex[] = []
       let prev = e.from
       for (let i = 1; i < dist; i++) {
-        const dummy: InternalVertex = {
-          name: `__dummy__${this._dummyCounter++}`,
-          kind: 'dummy',
-          rank: e.from.rank + i,
-          secondary: 0,
-          primaryHalf: 0,
-          secondaryHalf: 0,
-          inEdges: [],
-          outEdges: [],
-        }
+        const dummy = blankVertex(`__dummy__${this._dummies.length}`, 'dummy', e.from.rank + i)
         dummies.push(dummy)
         this._dummies.push(dummy)
 
@@ -1205,8 +775,7 @@ class LayeredBuilderImpl implements LayeredBuilder {
     // different clusters the dummies take the deepest common ancestor —
     // the innermost box both endpoints are inside.
     for (const e of this._edges) {
-      if (!e.dummies || e.dummies.length === 0) continue
-      const shared = commonPrefix(e.origFrom!.group, e.origTo!.group)
+      const shared = commonPrefix(e.origFrom.group, e.origTo.group)
       if (shared.length > 0) for (const d of e.dummies) d.group = shared
     }
   }
@@ -1227,15 +796,13 @@ class LayeredBuilderImpl implements LayeredBuilder {
     this._borders = new Map()
     if (this._clusters.length === 0) return
 
-    const padding = this._options.clusterPadding!
-
     for (const spec of this._clusters) {
       const memberNodes = this.clusterNodes(spec.name)
       if (memberNodes.length === 0) continue
       const ranksUsed = memberNodes.map((m) => this._vertices.get(m)!.rank)
       const minRank = Math.min(...ranksUsed)
       const maxRank = Math.max(...ranksUsed)
-      const gap = spec.options?.padding ?? padding
+      const gap = spec.options.padding ?? this.clusterPadding
       const borderPath = this.clusterPath(spec.name)
 
       const left: InternalVertex[] = []
@@ -1244,21 +811,14 @@ class LayeredBuilderImpl implements LayeredBuilder {
       for (let r = minRank; r <= maxRank; r++) {
         for (const side of ['left', 'right'] as const) {
           const v: InternalVertex = {
-            name: `__border__${spec.name}__${side}__${r}`,
-            kind: 'dummy',
-            rank: r,
-            secondary: 0,
-            primaryHalf: 0,
-            secondaryHalf: 0,
-            inEdges: [],
-            outEdges: [],
+            ...blankVertex(`__border__${spec.name}__${side}__${r}`, 'dummy', r),
             group: borderPath,
             groupPin: side === 'left' ? -1 : 1,
             gap,
             border: { cluster: spec.name, side },
           }
           ;(side === 'left' ? left : right).push(v)
-          this._ranks.get(r)!.push(v)
+          this._ranks[r]!.push(v)
           this._dummies.push(v)
         }
       }
@@ -1287,128 +847,44 @@ class LayeredBuilderImpl implements LayeredBuilder {
    * The primary axis comes from the member nodes themselves — the
    * borders are zero-height, so they say nothing about it.
    */
-  private buildClusters(
-    nodesByName: Map<string, Node>,
-    columns: Map<number, number>,
-  ): LayeredCluster[] {
-    const grow = this._options.grow!
-    const byName = new Map<string, LayeredCluster>()
+  private clusterBoxes(columns: readonly number[]): Map<string, Bounds> {
+    const boxes = new Map<string, Bounds>()
 
     // Innermost first, so a parent can absorb boxes its children already
     // produced and be guaranteed to enclose them.
-    const ordered = [...this._clusters].sort(
-      (a, b) => this.clusterPath(b.name).length - this.clusterPath(a.name).length,
-    )
-
-    for (const spec of ordered) {
+    const depth = (c: ClusterSpec) => this.clusterPath(c.name).length
+    for (const spec of [...this._clusters].sort((a, b) => depth(b) - depth(a))) {
       const border = this._borders.get(spec.name)
-      const memberNames = this.clusterNodes(spec.name)
-      const members = memberNames.map((m) => nodesByName.get(m)!).filter(Boolean)
-      if (!border || members.length === 0) continue
-
-      const gap = spec.options?.padding ?? this._options.clusterPadding!
+      if (!border) continue
+      const gap = spec.options.padding ?? this.clusterPadding
 
       // Cross axis: the two border lines, which already sit `gap` clear
-      // of the outermost contents.
-      let lo = Infinity
-      let hi = -Infinity
-      for (const v of border.left) lo = Math.min(lo, v.secondary)
-      for (const v of border.right) hi = Math.max(hi, v.secondary)
-
-      // Growth axis: the contents' own extent, padded — the borders are
-      // zero-height, so they say nothing about it.
-      let near = Infinity
-      let far = -Infinity
-      for (const m of memberNames) {
-        const v = this._vertices.get(m)!
-        const centre = columns.get(v.rank)!
-        near = Math.min(near, centre - v.primaryHalf - gap)
-        far = Math.max(far, centre + v.primaryHalf + gap)
-      }
-
-      const a = axesToPoint(near, lo, grow)
-      const b = axesToPoint(far, hi, grow)
-      const bounds: [number, number, number, number] = [
-        Math.min(a.x, b.x),
-        Math.min(a.y, b.y),
-        Math.max(a.x, b.x),
-        Math.max(a.y, b.y),
-      ]
+      // of the outermost contents. Growth axis: the contents' own
+      // extent, padded.
+      const lo = Math.min(...border.left.map((v) => v.secondary))
+      const hi = Math.max(...border.right.map((v) => v.secondary))
+      const contents = this.clusterNodes(spec.name).map((m) => this._vertices.get(m)!)
+      const near = Math.min(...contents.map((v) => columns[v.rank]! - v.primaryHalf))
+      const far = Math.max(...contents.map((v) => columns[v.rank]! + v.primaryHalf))
+      const a = axesToPoint(near - gap, lo, this.grow)
+      const b = axesToPoint(far + gap, hi, this.grow)
 
       // Ordering and separation already keep a child's borders inside
       // this one's, but a child with a larger `padding` could still poke
       // out on the growth axis. Absorbing the child boxes makes nesting
       // hold whatever the paddings are.
-      for (const child of this.childClusters(spec.name)) {
-        const box = byName.get(child.name)
-        if (!box) continue
-        bounds[0] = Math.min(bounds[0], box.bounds[0] - gap)
-        bounds[1] = Math.min(bounds[1], box.bounds[1] - gap)
-        bounds[2] = Math.max(bounds[2], box.bounds[2] + gap)
-        bounds[3] = Math.max(bounds[3], box.bounds[3] + gap)
-      }
-
-      const path = this.clusterPath(spec.name)
-      byName.set(spec.name, {
-        name: spec.name,
-        label: spec.options?.label,
-        bounds,
-        rect: new Rectangle(bounds[0], bounds[1], bounds[2] - bounds[0], bounds[3] - bounds[1]),
-        nodes: members,
-        parent: path.length > 1 ? path[path.length - 2] : undefined,
-        children: this.childClusters(spec.name).map((c) => c.name),
-        depth: path.length - 1,
-      })
+      boxes.set(
+        spec.name,
+        around([
+          [a.x, a.y, b.x, b.y],
+          ...spec.members.flatMap((m): Bounds[] => {
+            const box = boxes.get(m)
+            return box ? [[box[0] - gap, box[1] - gap, box[2] + gap, box[3] + gap]] : []
+          }),
+        ])
+      )
     }
-
-    // Back to declaration order for a stable, predictable result.
-    return this._clusters
-      .map((c) => byName.get(c.name))
-      .filter((c): c is LayeredCluster => c !== undefined)
-  }
-
-  private buildRankArrays(): void {
-    this._ranks = new Map()
-    this._maxRank = 0
-    for (const v of [...this._vertices.values(), ...this._dummies]) {
-      if (!this._ranks.has(v.rank)) this._ranks.set(v.rank, [])
-      this._ranks.get(v.rank)!.push(v)
-      this._maxRank = Math.max(this._maxRank, v.rank)
-    }
-  }
-
-  /** Ranks 0..maxRank as an ordered array of vertex arrays. */
-  private rankList(): InternalVertex[][] {
-    const list: InternalVertex[][] = []
-    for (let r = 0; r <= this._maxRank; r++) {
-      list.push(this._ranks.get(r) ?? [])
-    }
-    return list
-  }
-
-  /**
-   * Secondary-axis coordinate assignment. Dispatches to the configured
-   * algorithm, then applies the normalization both share: the minimum
-   * near-edge box coordinate lands on the secondary component of `at`.
-   */
-  private assignSecondary(): void {
-    const vertices = [...this._vertices.values(), ...this._dummies]
-    const grow = this._options.grow!
-
-    if (this._options.coordinates === 'brandes-koepf') {
-      assignCoordinatesBK(this.rankList(), this._options.nodeSep!)
-    } else {
-      this.assignSecondaryGansner(vertices)
-    }
-
-    let min = Infinity
-    for (const v of vertices) {
-      min = Math.min(min, v.secondary - v.secondaryHalf)
-    }
-    const shift = secondaryOf(this._options.at!, grow) - min
-    for (const v of vertices) {
-      v.secondary += shift
-    }
+    return boxes
   }
 
   /**
@@ -1419,7 +895,8 @@ class LayeredBuilderImpl implements LayeredBuilder {
    * symmetric coordinates. Multi-rank dummy chains get pulled straight
    * by the omega weights (8/2/1).
    */
-  private assignSecondaryGansner(vertices: InternalVertex[]): void {
+  private assignSecondaryGansner(): void {
+    const vertices = this._ranks.flat()
     const auxOf = new Map<InternalVertex, SimplexVertex>()
     const auxVertices: SimplexVertex[] = []
     for (const v of vertices) {
@@ -1442,15 +919,14 @@ class LayeredBuilderImpl implements LayeredBuilder {
 
     // Separator edges between rank neighbors: edge-to-edge gap (Phase A
     // semantics), weight 0.
-    const nodeSep = this._options.nodeSep!
-    for (const rank of this.rankList()) {
+    for (const rank of this._ranks) {
       for (let i = 0; i + 1 < rank.length; i++) {
         const v = rank[i]!
         const w = rank[i + 1]!
         auxEdges.push({
           from: auxOf.get(v)!,
           to: auxOf.get(w)!,
-          minLength: v.secondaryHalf + gapBetween(v, w, nodeSep) + w.secondaryHalf,
+          minLength: v.secondaryHalf + gapBetween(v, w, this.siblingSep) + w.secondaryHalf,
           weight: 0,
         })
       }
@@ -1475,52 +951,15 @@ class LayeredBuilderImpl implements LayeredBuilder {
     }
   }
 
-  private assignPrimary(): Map<number, number> {
-    const maxHalf = new Map<number, number>()
-    for (const [rank, vertices] of this._ranks) {
-      let m = 0
-      for (const v of vertices) m = Math.max(m, v.primaryHalf)
-      maxHalf.set(rank, m)
+  /** The line of each level along the growth axis, past the largest node of the one before. */
+  private assignPrimary(): number[] {
+    const halves = this._ranks.map((rank) => Math.max(0, ...rank.map((v) => v.primaryHalf)))
+    const sign = primarySign(this.grow)
+    const columns = [0]
+    for (let r = 1; r < halves.length; r++) {
+      columns[r] = columns[r - 1]! + sign * (halves[r - 1]! + this.levelSep + halves[r]!)
     }
-
-    const columns = new Map<number, number>()
-    const sign = primarySign(this._options.grow!)
-    const gap = this._options.rankSep!
-    const start = primaryOf(point(this._options.at!.x, this._options.at!.y), this._options.grow!)
-    columns.set(0, start)
-
-    for (let r = 0; r < this._maxRank; r++) {
-      const prev = columns.get(r)!
-      const advance = (maxHalf.get(r) ?? 0) + gap + (maxHalf.get(r + 1) ?? 0)
-      columns.set(r + 1, prev + sign * advance)
-    }
-
     return columns
-  }
-
-  private computeBounds(
-    nodes: Node[],
-    clusters: LayeredCluster[],
-  ): [number, number, number, number] {
-    if (nodes.length === 0) return [0, 0, 0, 0]
-
-    let minX = Infinity
-    let minY = Infinity
-    let maxX = -Infinity
-    let maxY = -Infinity
-
-    const grow = (b: readonly [number, number, number, number]) => {
-      minX = Math.min(minX, b[0])
-      minY = Math.min(minY, b[1])
-      maxX = Math.max(maxX, b[2])
-      maxY = Math.max(maxY, b[3])
-    }
-
-    for (const node of nodes) grow(node.bounds)
-    // Boxes stand outside their members, so they set the bounds.
-    for (const c of clusters) grow(c.bounds)
-
-    return [minX, minY, maxX, maxY]
   }
 }
 

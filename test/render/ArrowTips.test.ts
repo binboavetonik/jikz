@@ -108,6 +108,16 @@ describe('where a tip and its line end', () => {
     expect(bent.marker.refX).toBe(-3) // still points down, and still ends at 80 4
   })
 
+  it('a loop on a small node, whose ends are closer than a tip is long, stays a loop', () => {
+    for (const loop of ['above', 'right'] as const) {
+      const svg = picture()
+        .node('A', { at: point(0, 0), width: 20, height: 25 })
+        .edge('A', 'A', { loop, arrowEnd: 'stealth' })
+        .toSVG({ fit: true })
+      expect(svg).toMatch(/ d="M [^"]* C /)
+    }
+  })
+
   it('a line shorter than its tip still points the right way', () => {
     const { d, marker } = readTip(arrow('stealth', {}, 2))
     expect(lineEnd(d).x).toBeGreaterThan(0)

@@ -8,7 +8,7 @@ const SHAPES = allShapes
 describe('Chain', () => {
   describe('basic chain creation', () => {
     it('creates a single node at start position', () => {
-      const result = chain(point(50, 100))
+      const result = chain({ at: point(50, 100), anchor: 'center' })
         .node({ text: 'A' })
         .build()
 
@@ -19,7 +19,7 @@ describe('Chain', () => {
     })
 
     it('creates a horizontal chain of nodes (default direction)', () => {
-      const result = chain(point(50, 100))
+      const result = chain({ at: point(50, 100) })
         .node({ text: 'A' })
         .node({ text: 'B' })
         .node({ text: 'C' })
@@ -33,13 +33,15 @@ describe('Chain', () => {
       expect(result.nodes[1]!.center.x).toBeLessThan(result.nodes[2]!.center.x)
 
       // All nodes should be at the same Y
-      expect(result.nodes[0]!.center.y).toBe(100)
-      expect(result.nodes[1]!.center.y).toBe(100)
-      expect(result.nodes[2]!.center.y).toBe(100)
+      expect(result.nodes[1]!.center.y).toBe(result.nodes[0]!.center.y)
+      expect(result.nodes[2]!.center.y).toBe(result.nodes[0]!.center.y)
+
+      // `at` is the top left corner of it all.
+      expect(result.bounds.slice(0, 2)).toEqual([50, 100])
     })
 
     it('creates a vertical chain with direction below', () => {
-      const result = chain(point(50, 100), { direction: 'below' })
+      const result = chain({ at: point(50, 100), grow: 'below' })
         .node({ text: 'A' })
         .node({ text: 'B' })
         .node({ text: 'C' })
@@ -52,13 +54,12 @@ describe('Chain', () => {
       expect(result.nodes[1]!.center.y).toBeLessThan(result.nodes[2]!.center.y)
 
       // All nodes should be at the same X
-      expect(result.nodes[0]!.center.x).toBe(50)
-      expect(result.nodes[1]!.center.x).toBe(50)
-      expect(result.nodes[2]!.center.x).toBe(50)
+      expect(result.nodes[1]!.center.x).toBe(result.nodes[0]!.center.x)
+      expect(result.nodes[2]!.center.x).toBe(result.nodes[0]!.center.x)
     })
 
     it('creates a chain going left', () => {
-      const result = chain(point(200, 100), { direction: 'left' })
+      const result = chain({ at: point(200, 100), grow: 'left' })
         .node({ text: 'A' })
         .node({ text: 'B' })
         .build()
@@ -68,7 +69,7 @@ describe('Chain', () => {
     })
 
     it('creates a chain going above', () => {
-      const result = chain(point(100, 200), { direction: 'above' })
+      const result = chain({ at: point(100, 200), grow: 'above' })
         .node({ text: 'A' })
         .node({ text: 'B' })
         .build()
@@ -78,7 +79,7 @@ describe('Chain', () => {
     })
 
     it('connects nodes with edges', () => {
-      const result = chain(point(50, 100))
+      const result = chain({ at: point(50, 100) })
         .node({ text: 'A' })
         .node({ text: 'B' })
         .build()
@@ -88,12 +89,12 @@ describe('Chain', () => {
     })
 
     it('respects spacing option', () => {
-      const smallSpacing = chain(point(50, 100), { spacing: 10 })
+      const smallSpacing = chain({ at: point(50, 100), sep: 10 })
         .node({ text: 'A' })
         .node({ text: 'B' })
         .build()
 
-      const largeSpacing = chain(point(50, 100), { spacing: 50 })
+      const largeSpacing = chain({ at: point(50, 100), sep: 50 })
         .node({ text: 'A' })
         .node({ text: 'B' })
         .build()
@@ -107,7 +108,7 @@ describe('Chain', () => {
 
   describe('direction changes', () => {
     it('changes direction mid-chain with going()', () => {
-      const result = chain(point(50, 50))
+      const result = chain({ at: point(50, 50) })
         .node({ text: 'A' })
         .node({ text: 'B' })
         .going('below')
@@ -123,7 +124,7 @@ describe('Chain', () => {
     })
 
     it('handles multiple direction changes', () => {
-      const result = chain(point(50, 50))
+      const result = chain({ at: point(50, 50) })
         .node({ text: 'A' })
         .going('right')
         .node({ text: 'B' })
@@ -138,7 +139,7 @@ describe('Chain', () => {
     })
 
     it('handles diagonal directions', () => {
-      const result = chain(point(100, 100))
+      const result = chain({ at: point(100, 100) })
         .node({ text: 'A' })
         .going('below right')
         .node({ text: 'B' })
@@ -151,11 +152,11 @@ describe('Chain', () => {
   })
 
   describe('spacing changes', () => {
-    it('changes spacing with withSpacing()', () => {
-      const result = chain(point(50, 100))
+    it('changes spacing with sep()', () => {
+      const result = chain({ at: point(50, 100) })
         .node({ text: 'A' })
         .node({ text: 'B' })
-        .withSpacing(100)
+        .sep(100)
         .node({ text: 'C' })
         .build()
 
@@ -168,7 +169,7 @@ describe('Chain', () => {
 
   describe('branching', () => {
     it('creates branches from named nodes', () => {
-      const result = chain(point(100, 50))
+      const result = chain({ at: point(100, 50) })
         .node({ text: 'Root', name: 'root' })
         .node({ text: 'A' })
         .branch('root', 'below')
@@ -191,14 +192,14 @@ describe('Chain', () => {
     })
 
     it('throws error for non-existent branch node', () => {
-      const builder = chain(point(100, 50))
+      const builder = chain({ at: point(100, 50) })
         .node({ text: 'A' })
 
       expect(() => builder.branch('nonexistent')).toThrow()
     })
 
     it('handles multiple branches from same node', () => {
-      const result = chain(point(100, 50))
+      const result = chain({ at: point(100, 50) })
         .node({ text: 'Root', name: 'root' })
         .going('right')
         .node({ text: 'A' })
@@ -215,7 +216,7 @@ describe('Chain', () => {
 
   describe('edge customization', () => {
     it('applies global edge options', () => {
-      const result = chain(point(50, 100), {
+      const result = chain({ at: point(50, 100),
         edgeOptions: { arrowEnd: 'stealth' }
       })
         .node({ text: 'A' })
@@ -227,7 +228,7 @@ describe('Chain', () => {
     })
 
     it('applies per-edge options with withEdge()', () => {
-      const result = chain(point(50, 100))
+      const result = chain({ at: point(50, 100) })
         .node({ text: 'A' })
         .withEdge({ arrowEnd: 'latex' })
         .node({ text: 'B' })
@@ -239,7 +240,7 @@ describe('Chain', () => {
     })
 
     it('skips edges with skipEdge()', () => {
-      const result = chain(point(50, 100))
+      const result = chain({ at: point(50, 100) })
         .node({ text: 'A' })
         .skipEdge()
         .node({ text: 'B' })
@@ -250,8 +251,8 @@ describe('Chain', () => {
       expect(result.edges).toHaveLength(1) // Only one edge (B to C)
     })
 
-    it('disables all edges with connectNodes: false', () => {
-      const result = chain(point(50, 100), { connectNodes: false })
+    it('disables all edges with drawEdges: false', () => {
+      const result = chain({ at: point(50, 100), drawEdges: false })
         .node({ text: 'A' })
         .node({ text: 'B' })
         .node({ text: 'C' })
@@ -264,7 +265,7 @@ describe('Chain', () => {
 
   describe('node options', () => {
     it('applies global node options', () => {
-      const result = chain(point(50, 100), {
+      const result = chain({ at: point(50, 100),
         nodeOptions: { shape: SHAPES['circle'] }
       })
         .node({ text: 'A' })
@@ -276,7 +277,7 @@ describe('Chain', () => {
     })
 
     it('per-node options override global options', () => {
-      const result = chain(point(50, 100), {
+      const result = chain({ at: point(50, 100),
         nodeOptions: { shape: SHAPES['circle'] }
       })
         .node({ text: 'A' })
@@ -290,7 +291,7 @@ describe('Chain', () => {
 
   describe('ChainResult', () => {
     it('provides node lookup by name', () => {
-      const result = chain(point(50, 100))
+      const result = chain({ at: point(50, 100) })
         .node({ text: 'First', name: 'first' })
         .node({ text: 'Second', name: 'second' })
         .build()
@@ -301,7 +302,7 @@ describe('Chain', () => {
     })
 
     it('returns all nodes in creation order', () => {
-      const result = chain(point(50, 100))
+      const result = chain({ at: point(50, 100) })
         .node({ text: 'A' })
         .node({ text: 'B' })
         .node({ text: 'C' })
@@ -311,7 +312,7 @@ describe('Chain', () => {
     })
 
     it('toRenderables returns nodes and edges', () => {
-      const result = chain(point(50, 100))
+      const result = chain({ at: point(50, 100) })
         .node({ text: 'A' })
         .node({ text: 'B' })
         .build()

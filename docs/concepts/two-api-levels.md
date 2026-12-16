@@ -85,5 +85,5 @@ separate engine. Consequences:
 | Copy-pastable TikZ-style code | `picture()` |
 | Node/SSR string output | `picture().toSVG()` |
 | Named layers / paint order | `SVGRenderer` |
-| Layout builders (`chain`, `matrix`, `tree`) | either — they return geometry you render yourself |
+| Layout builders (`chain`, `matrix`, `tree`) | either — `pic.add(layout)`, or render the nodes and edges yourself |
 | Custom shapes via `defineShape` | either — a kind works in `pic.node` by value, or by name once the set is passed to `picture({ shapes })` |

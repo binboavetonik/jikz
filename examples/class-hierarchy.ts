@@ -9,8 +9,8 @@ export default function render(container: HTMLElement) {
     edgeOptions: { arrowEnd: 'stealth' },
     at: point(24, 16),
     grow: 'down',
-    rankSep: 36,
-    nodeSep: 14,
+    levelSep: 36,
+    siblingSep: 14,
   })
     .node('Renderable', { text: '«Renderable»' })
     .node('Measurable', { text: '«Measurable»' })

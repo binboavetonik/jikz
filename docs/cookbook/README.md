@@ -604,7 +604,7 @@ Hierarchical auto-layout: declare the tree, jikz positions every level.
 
 ![Horizontal tree — size-aware spacing](img/layout-tree-horizontal.svg)
 
-grow: 'right' with variable-width labels: each parent pushes its children past its own measured text, so long labels can't overlap the next level. levelDistance is an edge-to-edge gap; per-node sep overrides it.
+grow: 'right' with variable-width labels: each parent pushes its children past its own measured text, so long labels can't overlap the next level. levelSep is an edge-to-edge gap; per-node sep overrides it.
 
 **Source:** [`examples/layout-tree-horizontal.ts`](../../examples/layout-tree-horizontal.ts)
 

@@ -15,7 +15,7 @@ import {
 import { Edge, type EdgeOptions } from '../node/Edge'
 import { Pen, type PenOptions } from './Pen'
 import { pointMarkerRadius } from '../render/Renderer'
-import type { Renderable, RenderOptions } from '../render/Renderer'
+import type { Bounds, Renderable, RenderOptions } from '../render/Renderer'
 import { mergeStyles, styleList } from '../render/StyleMapper'
 import type { ClipSpec, RenderStyle, StyleSpec } from '../render/StyleMapper'
 import type { FadingSpec } from '../render/Fading'
@@ -227,13 +227,30 @@ export function mergePathMode(
 }
 
 /**
- * What {@link ItemContainer.add} accepts: a layout result (anything
- * with `nodes` and/or `edges` arrays — every layout builder's `build()`
- * returns one) or a flat list of nodes and edges (`toRenderables()`).
+ * What {@link ItemContainer.add} accepts: a layout — what every layout
+ * builder's `build()` returns, or any object with some of its parts — or
+ * a flat list of nodes and edges (`toRenderables()`).
  */
 export type AddableItems =
-  | { readonly nodes?: readonly Node[]; readonly edges?: readonly Edge[] }
+  | {
+      readonly nodes?: readonly Node[]
+      readonly edges?: readonly Edge[]
+      /** Boxes round some of the nodes. */
+      readonly clusters?: readonly AddableCluster[]
+      /** Where it was built for, in the picture's coordinates. */
+      readonly at?: PointLike
+    }
   | readonly (Node | Edge)[]
+
+/** A box with a name, such as a `layered()` cluster. */
+export interface AddableCluster {
+  readonly name: string
+  readonly bounds: Bounds
+  /** Text for its top left corner. */
+  readonly label?: string
+  /** How many of the others it is inside. */
+  readonly depth?: number
+}
 
 /** `Array.isArray` narrows a readonly-array union poorly; this does not. */
 function isItemList(items: AddableItems): items is readonly (Node | Edge)[] {
@@ -246,6 +263,11 @@ export interface AddOptions {
   nodes?: RenderOptions
   /** Applied to every edge added. */
   edges?: RenderOptions
+  /**
+   * Applied to every cluster's box, and `textStyle` to its label (10px
+   * unless that or the picture's `every.text` says otherwise).
+   */
+  clusters?: RenderOptions
 }
 
 /**
@@ -595,11 +617,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     name: string,
     options: NodeOptionsFor<S, K> = {} as NodeOptionsFor<S, K>
   ): this {
-    if (this.registry.hasName(name)) {
-      throw new JikzError('duplicate-name', 
-        `Picture: node name "${name}" already exists in this picture.`
-      )
-    }
+    this.free(name)
     const { rest, render } = splitRender(options)
     const {
       rightOf, leftOf, above, below, aboveLeft, aboveRight, belowLeft, belowRight,
@@ -663,13 +681,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
       n = make({ at, anchor: undefined, ...pointAt(tip.rotateAround(at, -n.rotate)) })
     }
 
-    this.registry.registerNode(name, n, this.ownTransform)
-    for (const extra of alias === undefined ? [] : typeof alias === 'string' ? [alias] : alias) {
-      if (this.registry.hasName(extra)) {
-        throw new JikzError('duplicate-name', `Picture: alias "${extra}" already exists in this picture.`)
-      }
-      this.registry.registerNode(extra, n, this.ownTransform)
-    }
+    for (const known of [name].concat(alias ?? [])) this.register(n, known)
     this.itemList.push({ kind: 'node', node: n, name, options: render })
     this.pushLabels(n)
     return this
@@ -711,45 +723,68 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
   }
 
   /**
-   * Add already-built nodes and edges — the result of a layout builder
-   * (`tree()`, `layered()`, `graph()`, `chain()`, `matrix()`), or any
-   * array of `Node`/`Edge` values. Nodes that carry a name register
-   * under it, so `edge('CEO', 'CTO')`, `'CEO.south'` and `resolve()`
-   * work on them exactly as on nodes declared with {@link node};
-   * unnamed nodes just paint. Duplicate names throw, as everywhere.
+   * Add a layout (`tree()`, `layered()`, `graph()`, `chain()`,
+   * `matrix()`), or any list of `Node`s and `Edge`s. Nodes that carry a
+   * name register under it, so `edge('org', 'org-2')`, `'org.south'` and
+   * `resolve()` work on them exactly as on nodes declared with
+   * {@link node}; unnamed nodes just paint. Duplicate names throw, as
+   * everywhere.
    *
-   * They are built in px, so a `frame: 'math'` picture takes them as
-   * they are. A scope's `transform` moves the nodes, which keep their
-   * size, and the edges follow.
+   * The clusters of a layout are drawn first, the outermost at the
+   * bottom, and go by their names too. Then come the edges, and the
+   * nodes on top.
+   *
+   * Its `at` is a coordinate of this container, so a layout goes where a
+   * node would, also in a `frame: 'math'` picture; its sizes and gaps
+   * stay px. A scope's `transform` moves the nodes, which keep their
+   * size, and the edges follow. One that hangs from a node already here
+   * (`chainFrom`) goes where that is.
    *
    * ```ts
-   * const org = tree({ at: point(220, 35) }).root('CEO').child('CTO').build()
+   * const org = tree({ name: 'org', at: point(20, 20) }).root('CEO').children(['CTO', 'CFO']).build()
    * picture({ shapes: allShapes })
    *   .add(org, { nodes: { style: green }, edges: { style: { stroke: '#64748b' } } })
-   *   .edge('CTO', 'CEO', { bendAngle: 40 })
+   *   .edge('org-1', 'org-2', { bendAngle: 40 })
    * ```
    */
   add(
     items: AddableItems,
     options: AddOptions = {}
   ): this {
-    // A result paints its edges first so nodes sit on top of them; a
-    // flat list paints in the order given.
-    const list: readonly (Node | Edge)[] = isItemList(items)
-      ? items
-      : [...(items.edges ?? []), ...(items.nodes ?? [])]
-    const place = this.placer()
+    // A flat list paints in the order given.
+    const { nodes = [], edges = [], clusters = [], at } = isItemList(items) ? {} : items
+    const list = isItemList(items) ? items : [...edges, ...nodes]
+    const ours = (n: Node) => this.registry.lookupNode(n.name)?.node === n
+    const frame = list.some((i) => i.kind === 'node' && ours(i)) ? Frame.SCREEN : this.frame.layout(at)
+    const place = this.placer(frame)
+    for (const { name, bounds: [x, y, right, bottom], label } of [...clusters].sort(
+      (a, b) => (a.depth ?? 0) - (b.depth ?? 0)
+    )) {
+      const across = frame.vector(right - x, 0)
+      const box = new Node({
+        name,
+        at: frame.point({ x: (x + right) / 2, y: (y + bottom) / 2 }),
+        width: Math.hypot(across.x, across.y),
+        height: frame.vector(0, bottom - y).distanceTo({ x: 0, y: 0 }),
+        rotate: point(0, 0).angleTo(across),
+      })
+      this.register(box)
+      this.itemList.push({ kind: 'bare', obj: box.shape, mode: 'draw', options: options.clusters })
+      if (label) {
+        const style = { fontSize: 10, ...everyText(this.cascade), ...options.clusters?.textStyle }
+        this.itemList.push({
+          kind: 'text',
+          at: frame.point({ x: x + 6, y: y + 4 + style.fontSize / 2 }),
+          text: label,
+          options: { textAnchor: 'start', style },
+        })
+      }
+    }
     for (const built of list) {
+      if (built.kind === 'node' && ours(built)) continue
       const item = place(built)
       if (item.kind === 'node') {
-        if (item.name) {
-          if (this.registry.hasName(item.name)) {
-            throw new JikzError('duplicate-name', 
-              `Picture: node name "${item.name}" already exists in this picture.`
-            )
-          }
-          this.registry.registerNode(item.name, item, this.ownTransform)
-        }
+        if (item.name) this.register(item)
         this.itemList.push({
           kind: 'node',
           node: item,
@@ -762,6 +797,19 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
       }
     }
     return this
+  }
+
+  /** Throws if something is called this already. */
+  private free(name: string): void {
+    if (this.registry.hasName(name)) {
+      throw new JikzError('duplicate-name', `Picture: "${name}" already exists in this picture.`)
+    }
+  }
+
+  /** Make a node known by its name, or by `name`. */
+  private register(n: Node, name = n.name): void {
+    this.free(name)
+    this.registry.registerNode(name, n, this.ownTransform)
   }
 
   /**
@@ -785,12 +833,11 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
   }
 
   /**
-   * Puts nodes and edges built in px where the transforms of the
-   * scopes around send them. One placer moves a node once, so edges
-   * stay attached to the copy that is drawn.
+   * Puts nodes and edges built in px where a frame sends them. One
+   * placer moves a node once, so edges stay attached to the copy that is
+   * drawn.
    */
-  private placer(): (item: Node | Edge) => Node | Edge {
-    const { px } = this.frame
+  private placer(px: Frame): (item: Node | Edge) => Node | Edge {
     if (px.identity) return (item) => item
     const moved = new Map<unknown, Node>()
     const move = (n: Node): Node => {
@@ -815,7 +862,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
   private bare(raw: Renderable, mode: PathMode, options?: DrawOptions): this {
     const { label, labels, pathPicture, useAsBoundingBox, ...renderOptions } = options ?? {}
     const frame = this.frame
-    const obj = raw instanceof Node || raw instanceof Edge ? this.placer()(raw) : frame.renderable(raw)
+    const obj = raw instanceof Node || raw instanceof Edge ? this.placer(this.frame.layout())(raw) : frame.renderable(raw)
     let inside: Scope<S> | undefined
     if (pathPicture) {
       if (typeof (obj as { toSVGPath?: unknown }).toSVGPath !== 'function') {
@@ -868,9 +915,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
    * name does. Throws on duplicate name.
    */
   coordinate(name: string, at: PointLike): this {
-    if (this.registry.hasName(name)) {
-      throw new JikzError('duplicate-name', `Picture: name "${name}" already exists in this picture.`)
-    }
+    this.free(name)
     this.registry.registerCoordinate(name, this.frame.point(at), this.ownTransform)
     return this
   }

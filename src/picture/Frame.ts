@@ -144,11 +144,14 @@ export class Frame {
   }
 
   /**
-   * The frame of geometry built in px — a layout's nodes — in the same
-   * scope: only the scopes' transforms apply to it.
+   * The frame of a layout: built in px, with px for what is this frame's
+   * `at`. It goes there without being scaled or turned over; the
+   * transforms of the scopes around then apply to it.
    */
-  get px(): Frame {
-    return this.moved.isIdentity() ? Frame.SCREEN : new Frame('screen', 1, this.moved)
+  layout(at: PointLike = { x: 0, y: 0 }): Frame {
+    const by = [at.x * (this.unit - 1), at.y * ((this.flip ? -this.unit : this.unit) - 1)] as const
+    const moved = this.moved.compose(Transform.translation(...by))
+    return moved.isIdentity() ? Frame.SCREEN : new Frame('screen', 1, moved)
   }
 
   private get flip(): boolean {

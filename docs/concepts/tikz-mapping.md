@@ -208,9 +208,9 @@ Results are plain `Point`s — draw them, label them, compute with them.
 
 | TikZ | jikz |
 |---|---|
-| chains library (`on chain, going below`) | `chain(at, { spacing }).node(...).going('below').build()` |
-| `\matrix of nodes` | `matrix({ at, columnSep, rowSep }).rows([...]).build()` |
-| trees (`child { node {...} }`) | `pic.add(tree({ at, grow: 'down' }).root('A').child('B').build())` — the result's names register in the picture |
+| chains library (`on chain, going below`) | `chain({ at, sep }).node(...).going('below').build()` |
+| `\matrix of nodes` | `matrix({ name: 'm', at, columnSep, rowSep }).rows([...]).build()`, with `m-1-1`, …; `nodes={anchor=base}` is `nodeOptions: { anchor: 'base' }` |
+| trees (`child { node {...} }`) | `pic.add(tree({ name: 't', at, grow: 'down' }).root('A').child('B').build())` — `t`, `t-1`, …; `levelSep` and `siblingSep` are gaps, where `level distance` is from centre to centre |
 | `\node[fit=(a)(b)]` | `rectFit(corners)` — tight bbox + padding |
 | nodes on a circle | `nodeCircle(center, radius, names)` |
 

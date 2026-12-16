@@ -79,7 +79,7 @@ describe('Layered', () => {
   })
 
   it('centers a shared child between its two parents', () => {
-    const result = layered({ at: point(0, 0), grow: 'down', nodeSep: 20 })
+    const result = layered({ at: point(0, 0), grow: 'down', siblingSep: 20 })
       .node('A', { width: 20, height: 20 })
       .node('B', { width: 20, height: 20 })
       .node('C', { width: 20, height: 20 })
@@ -156,7 +156,7 @@ describe('Layered', () => {
 
   describe('network-simplex coordinate assignment', () => {
     it('balances a full binary tree symmetrically about the root', () => {
-      const result = layered({ at: point(0, 0), grow: 'down', nodeSep: 20 })
+      const result = layered({ at: point(0, 0), grow: 'down', siblingSep: 20 })
         .node('R', { width: 20, height: 20 })
         .node('A', { width: 20, height: 20 })
         .node('B', { width: 20, height: 20 })
@@ -183,7 +183,7 @@ describe('Layered', () => {
     })
 
     it('keeps multi-rank dummy chains straight (omega straightening)', () => {
-      const result = layered({ at: point(0, 0), grow: 'down', nodeSep: 20 })
+      const result = layered({ at: point(0, 0), grow: 'down', siblingSep: 20 })
         .node('A', { width: 20, height: 20 })
         .node('X', { width: 20, height: 20 })
         .node('B', { width: 20, height: 20 })
@@ -203,7 +203,7 @@ describe('Layered', () => {
     })
 
     it('places the first box edge at the secondary component of `at`', () => {
-      const result = layered({ at: point(100, 50), grow: 'down', nodeSep: 20 })
+      const result = layered({ at: point(100, 50), grow: 'down', siblingSep: 20 })
         .node('A', { width: 20, height: 20 })
         .node('B', { width: 40, height: 20 })
         .edge('A', 'B')
@@ -216,7 +216,7 @@ describe('Layered', () => {
 
   describe('crossing minimization', () => {
     it('uncrosses a reversed 4×4 bipartite graph', () => {
-      let b = layered({ at: point(0, 0), grow: 'down', nodeSep: 10 })
+      let b = layered({ at: point(0, 0), grow: 'down', siblingSep: 10 })
       for (const n of ['N1', 'N2', 'N3', 'N4']) b = b.node(n, { width: 10, height: 10 })
       for (const s of ['S1', 'S2', 'S3', 'S4']) b = b.node(s, { width: 10, height: 10 })
       // Adversarial insertion: fully reversed crossings.
@@ -247,7 +247,7 @@ describe('Layered', () => {
     })
 
     it('reorders both ranks to remove crossings a single sweep misses', () => {
-      const result = layered({ at: point(0, 0), grow: 'down', nodeSep: 10 })
+      const result = layered({ at: point(0, 0), grow: 'down', siblingSep: 10 })
         .node('A', { width: 10, height: 10 })
         .node('B', { width: 10, height: 10 })
         .node('C', { width: 10, height: 10 })
@@ -268,7 +268,7 @@ describe('Layered', () => {
 
     it('lets a heavy edge decide between tied crossing counts', () => {
       const mk = (heavy: boolean) => {
-        let b = layered({ at: point(0, 0), grow: 'down', nodeSep: 10 })
+        let b = layered({ at: point(0, 0), grow: 'down', siblingSep: 10 })
         b = b.node('N0', { width: 10, height: 10 }).node('N1', { width: 10, height: 10 })
         for (const s of ['S0', 'S1', 'S2', 'S3']) b = b.node(s, { width: 10, height: 10 })
         return b

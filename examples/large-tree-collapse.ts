@@ -48,14 +48,17 @@ export default function render(container: HTMLElement) {
   const draw = () => {
     const toSpec = (n: DataNode, level: number): TreeNodeSpec => {
       if (level >= MAX_LEVELS && n.children.length > 0) {
-        return { content: `${n.label}  +${n.children.length}›`, collapsed: countHidden(n) }
+        return {
+          content: { name: n.label, text: `${n.label}  +${n.children.length}›` },
+          collapsed: countHidden(n),
+        }
       }
-      return { content: n.label, children: n.children.map((c) => toSpec(c, level + 1)) }
+      return { content: { name: n.label }, children: n.children.map((c) => toSpec(c, level + 1)) }
     }
 
     const { nodes, edges, collapsed } = treeFromSpec(
-      { content: rootData.label, children: rootData.children.map((c) => toSpec(c, 1)) },
-      { grow: 'right', levelDistance: 14, siblingDistance: 6, edgeOptions: { arrowEnd: 'stealth' } }
+      { content: { name: rootData.label }, children: rootData.children.map((c) => toSpec(c, 1)) },
+      { grow: 'right', levelSep: 14, siblingSep: 6, edgeOptions: { arrowEnd: 'stealth' } }
     )
 
     const pic = picture({ shapes: allShapes })

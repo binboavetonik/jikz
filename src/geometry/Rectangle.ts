@@ -492,7 +492,7 @@ export function rectFit(points: PointLike[]): Rectangle | null {
 /**
  * Create rectangle from bounds array
  */
-export function rectFromBounds(bounds: [number, number, number, number]): Rectangle {
+export function rectFromBounds(bounds: readonly [number, number, number, number]): Rectangle {
   const [minX, minY, maxX, maxY] = bounds
   return new Rectangle(minX, minY, maxX - minX, maxY - minY)
 }

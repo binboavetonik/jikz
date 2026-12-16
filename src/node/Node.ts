@@ -316,17 +316,12 @@ export class Node implements Anchorable {
       shape = new Rotated(shape, this.rotate)
     }
 
+    this.shape = shape
     // TikZ `at` + `anchor=`: shift so the (possibly rotated) anchor
     // lands on `at` rather than the center.
     if (options.anchor !== undefined) {
-      const a = shape.anchor(options.anchor)
-      const c = shape.center
-      shape = shape.moveTo(
-        point(opts.at.x - (a.x - c.x), opts.at.y - (a.y - c.y))
-      )
+      this.shape = shape.moveTo(shape.center.sub(this.anchor(options.anchor)).add(opts.at))
     }
-
-    this.shape = shape
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -588,44 +583,18 @@ export class Node implements Anchorable {
    * Create a copy at a new position.
    */
   moveTo(newCenter: PointLike): Node {
-    return new Node({
-      name: this.name,
-      text: this.text,
-      at: newCenter,
-      shape: this.shape.moveTo(newCenter),
-      innerSep: this.innerSep,
-      outerSep: this.outerSep,
-      rotate: this.rotate,
-      rotateText: this.rotateText,
-      textWidth: this.textWidth,
-      align: this.align,
-      textStyle: this.textStyle,
-      pins: [...this.pins],
-      labels: [...this.labels],
-      labelDistance: this.labelDistance,
-    })
+    return this.reshaped(this.shape.moveTo(newCenter))
   }
 
   /**
    * Create a copy with new dimensions.
    */
   resize(width: number, height: number): Node {
-    return new Node({
-      name: this.name,
-      text: this.text,
-      at: this.center,
-      shape: this.shape.resize(width, height),
-      innerSep: this.innerSep,
-      outerSep: this.outerSep,
-      rotate: this.rotate,
-      rotateText: this.rotateText,
-      textWidth: this.textWidth,
-      align: this.align,
-      textStyle: this.textStyle,
-      pins: [...this.pins],
-      labels: [...this.labels],
-      labelDistance: this.labelDistance,
-    })
+    return this.reshaped(this.shape.resize(width, height))
+  }
+
+  private reshaped(shape: Shape): Node {
+    return new Node({ ...this, anchor: undefined, shape })
   }
 
   // ─────────────────────────────────────────────────────────────────────────────

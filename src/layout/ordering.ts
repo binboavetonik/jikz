@@ -346,9 +346,11 @@ function transpose(ranks: OrderingVertex[][], dir: Direction): void {
   let improved = true
   while (improved) {
     improved = false
+    // Every rank but the one the sweep starts from. TikZ leaves out the
+    // last one instead on the way down, and keeps crossings there.
     const order: number[] = []
     if (dir === 'down') {
-      for (let r = 0; r < ranks.length - 1; r++) order.push(r)
+      for (let r = 1; r < ranks.length; r++) order.push(r)
     } else {
       for (let r = ranks.length - 2; r >= 0; r--) order.push(r)
     }
@@ -371,7 +373,7 @@ function transpose(ranks: OrderingVertex[][], dir: Direction): void {
 }
 
 /**
- * Crossings between the adjacent-rank edges of same-rank neighbors
+ * Weighted crossings between the adjacent-rank edges of same-rank neighbors
  * (`left` before `right`) given the other rank's positions. For 'down'
  * the incoming edges toward the previous rank are compared; for 'up'
  * the outgoing edges toward the next rank.
@@ -393,7 +395,7 @@ function pairCrossings(
     for (const re of edgesOf(right)) {
       const rp = otherPos.get(neighbor(re))
       if (rp === undefined) continue
-      if (rp - lp < 0) crossings++
+      if (rp < lp) crossings += le.weight * re.weight
     }
   }
   return crossings

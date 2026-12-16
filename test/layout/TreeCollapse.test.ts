@@ -6,12 +6,12 @@ describe('Tree truncation (collapsed / maxDepth)', () => {
   describe('collapsed', () => {
     it('lays out a collapsed node as a leaf: children withheld, no edges', () => {
       const result = tree({ at: point(0, 0) })
-        .root('Root')
-          .child('A')
-            .child('A1')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
+            .child({ name: 'A1' })
             .parent()
           .parent()
-          .child('B')
+          .child({ name: 'B' })
             .collapsed(5)
         .build()
 
@@ -23,11 +23,11 @@ describe('Tree truncation (collapsed / maxDepth)', () => {
 
     it('records collapsed nodes with their hidden counts on the result', () => {
       const result = tree({ at: point(0, 0) })
-        .root('Root')
-          .child('A')
+        .root({ name: 'Root' })
+          .child({ name: 'A' })
             .collapsed(3)
           .parent()
-          .child('B')
+          .child({ name: 'B' })
         .build()
 
       expect(result.collapsed).toHaveLength(1)
@@ -40,8 +40,8 @@ describe('Tree truncation (collapsed / maxDepth)', () => {
         {
           content: 'Root',
           children: [
-            { content: 'A', collapsed: 2, children: [{ content: 'A1' }, { content: 'A2' }] },
-            { content: 'B' },
+            { content: { name: 'A' }, collapsed: 2, children: [{ content: { name: 'A1' } }, { content: { name: 'A2' } }] },
+            { content: { name: 'B' } },
           ],
         },
         { at: point(0, 0) }
@@ -56,7 +56,7 @@ describe('Tree truncation (collapsed / maxDepth)', () => {
     it('a marker-sized collapsed node keeps its reserved width', () => {
       // B reserves width for its "+2›" marker; collapse must not shrink
       // the node to a bare label.
-      const result = tree({ at: point(0, 0), grow: 'right', levelDistance: 10 })
+      const result = tree({ at: point(0, 0), grow: 'right', levelSep: 10 })
         .root({ name: 'Root', text: '', width: 20, height: 10, minWidth: 0, minHeight: 0 })
           .child({ name: 'B', text: '', width: 60, height: 10, minWidth: 0, minHeight: 0 })
             .collapsed(2)
@@ -73,11 +73,11 @@ describe('Tree truncation (collapsed / maxDepth)', () => {
 
   describe('maxDepth', () => {
     const deepSpec = {
-      content: 'L0',
+      content: { name: 'L0' },
       children: [
         {
-          content: 'L1',
-          children: [{ content: 'L2', children: [{ content: 'L3' }] }],
+          content: { name: 'L1' },
+          children: [{ content: { name: 'L2' }, children: [{ content: { name: 'L3' } }] }],
         },
       ],
     }

@@ -615,7 +615,7 @@ describe('layered clusters', () => {
             .cluster('inner', ['a'])
             .cluster('outer', ['inner', 'b'])
             .edge('outer', 'inner')
-        ).toThrow(/nested clusters/)
+        ).toThrow(/edge between cluster "outer" and "inner", which is inside it/)
       })
 
       it('still rejects an unknown node', () => {

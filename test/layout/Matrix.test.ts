@@ -275,11 +275,11 @@ describe('Matrix', () => {
     it('provides node lookup by name', () => {
       const result = matrix({ at: point(50, 50) })
         .cell(0, 0, { text: 'First', name: 'first' })
-        .cell(0, 1, 'Second') // Uses text as name
+        .cell(0, 1, 'Second') // text is no name
         .build()
 
       expect(result.getNode('first')?.text).toBe('First')
-      expect(result.getNode('Second')?.text).toBe('Second')
+      expect(result.getNode('Second')).toBeUndefined()
       expect(result.getNode('unknown')).toBeUndefined()
     })
 

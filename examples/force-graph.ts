@@ -1,4 +1,4 @@
-import { SVGRenderer, allShapes, graph } from 'jikz'
+import { allShapes, graph, picture } from 'jikz'
 
 export default function render(container: HTMLElement) {
   const g = graph()
@@ -16,12 +16,12 @@ export default function render(container: HTMLElement) {
   ]
   for (const [from, to] of links) g.edge(from, to, { arrowEnd: 'none' })
 
-  const { nodes, edges } = g
-    .force({ seed: 5, width: 280, height: 200, iterations: 200 })
-    .build()
+  const ring = g.force({ seed: 5, width: 280, height: 200, iterations: 200 }).build()
 
-  const r = new SVGRenderer()
-  for (const e of edges) r.renderEdge(e, { style: { stroke: '#94a3b8', strokeWidth: 1.2 } })
-  for (const n of nodes) r.renderNode(n, { style: { stroke: '#2563eb', fill: '#dbeafe', strokeWidth: 1.5 } })
-  r.builder.mount(container, { width: 280, height: 200 })
+  picture()
+    .add(ring, {
+      edges: { style: { stroke: '#94a3b8', strokeWidth: 1.2 } },
+      nodes: { style: { stroke: '#2563eb', fill: '#dbeafe', strokeWidth: 1.5 } },
+    })
+    .mount(container, { fit: true, padding: 8 })
 }

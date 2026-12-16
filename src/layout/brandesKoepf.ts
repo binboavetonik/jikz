@@ -3,27 +3,25 @@
  * *Fast and Simple Horizontal Coordinate Assignment*).
  *
  * The alternative to the Gansner et al. auxiliary-graph network simplex in
- * `assignSecondary`. Both place ranked, ordered vertices on the cross axis;
+ * `Layered.ts`. Both place ranked, ordered vertices on the cross axis;
  * they trade differently:
  *
  *   - **Gansner** (`coordinates: 'gansner'`, the default) is what TikZ's
- *     `NodePositioningGansnerKNV1993` does. It optimizes a global objective,
- *     so it produces the most balanced drawings — but it runs a second
+ *     `NodePositioningGansnerKNV1993` does. It keeps edges as short across
+ *     the axis as they can be, so it is the narrower — but it runs a second
  *     network simplex on an auxiliary graph with |V|+|E| vertices, and the
  *     simplex recomputes low/lim and cut values in full on every pivot.
  *     That is the quadratic term that dominates `layered()` on large graphs.
  *   - **Brandes–Köpf** (`coordinates: 'brandes-koepf'`) is a heuristic: four
  *     extreme alignments (upper/lower × left/right), each linear, averaged
- *     at the end. O(V+E). Long edges still come out straight — that is the
- *     property the four-way median is designed to preserve — but the result
- *     is not the optimum of any single objective, so drawings can be
- *     slightly less symmetric than Gansner's.
+ *     at the end. O(V+E). Long edges still come out straight, but drawings
+ *     are wider (by a third or so at 60 nodes).
  *
- * Structure follows the paper. The type-1 conflict scan and the
- * smallest-width balance step follow dagre's `position/bk.js`, which is the
- * clearest open expression of those two details; the compaction here is the
- * paper's own `placeBlock` (sink/shift), made iterative so deep block graphs
- * cannot overflow the stack.
+ * Structure follows the paper, except for the compaction: the paper's own
+ * (`placeBlock`, with its sinks and shifts) can put blocks on top of each
+ * other, as Brandes, Walter & Zink's erratum of 2020 shows. This one sweeps
+ * over the graph of blocks twice, as dagre's `position/bk.js` does. The
+ * type-1 conflict scan and the smallest-width balance step follow it too.
  *
  * Preconditions (guaranteed by the layered pipeline, same as `ordering`):
  * every edge connects adjacent ranks, and `ranks[i]` is rank i in final
@@ -46,6 +44,8 @@ export interface BKVertex {
    * contents instead of standing a full node gap away.
    */
   gap?: number
+  /** Set on the two sides of a cluster's box. */
+  border?: { side: Bias }
   /** Output: the assigned coordinate (vertex center on the cross axis). */
   secondary: number
   /** Edges from the previous rank into this vertex. */
@@ -86,8 +86,8 @@ export function assignCoordinatesBK(ranks: BKVertex[][], nodeSep: number): void 
       if (align === 'lower') layers.reverse()
       if (bias === 'right') layers = layers.map((r) => r.slice().reverse())
 
-      const { root, align: blocks } = verticalAlignment(layers, conflicts, align)
-      const xs = horizontalCompaction(layers, root, blocks, nodeSep)
+      const root = verticalAlignment(layers, conflicts, align)
+      const xs = horizontalCompaction(layers, root, nodeSep, bias)
       if (bias === 'right') {
         for (const [v, value] of xs) xs.set(v, -value)
       }
@@ -187,32 +187,18 @@ function innerSegmentPartner(
 
 // ── Vertical alignment ────────────────────────────────────────────────────
 
-interface Alignment {
-  /** Block representative for each vertex. */
-  root: Map<BKVertex, BKVertex>
-  /** Next vertex in the block's cyclic chain. */
-  align: Map<BKVertex, BKVertex>
-}
-
 /**
  * Group vertices into vertical blocks by aligning each with its median
  * neighbor on the previous layer, skipping conflicted pairs and any
- * alignment that would cross one already made on this layer.
+ * alignment that would cross one already made on this layer. Gives the
+ * topmost vertex of each one's block.
  */
 function verticalAlignment(
   layers: BKVertex[][],
   conflicts: ConflictSet,
   align: Align
-): Alignment {
-  const root = new Map<BKVertex, BKVertex>()
-  const blocks = new Map<BKVertex, BKVertex>()
-
-  for (const layer of layers) {
-    for (const v of layer) {
-      root.set(v, v)
-      blocks.set(v, v)
-    }
-  }
+): Map<BKVertex, BKVertex> {
+  const root = new Map<BKVertex, BKVertex>(layers.flat().map((v) => [v, v]))
 
   for (let i = 1; i < layers.length; i++) {
     const prevPos = positionsOf(layers[i - 1]!)
@@ -229,134 +215,85 @@ function verticalAlignment(
       // One or two medians, depending on parity.
       const mid = (ws.length - 1) / 2
       for (let m = Math.floor(mid); m <= Math.ceil(mid); m++) {
-        if (blocks.get(v) !== v) break // already aligned this vertex
         const w = ws[m]!
         const wPos = prevPos.get(w)!
         if (claimed < wPos && !conflicts.has(v, w)) {
-          blocks.set(w, v)
           root.set(v, root.get(w)!)
-          blocks.set(v, root.get(v)!)
           claimed = wPos
+          break
         }
       }
     }
   }
 
-  return { root, align: blocks }
+  return root
 }
 
 // ── Horizontal compaction ─────────────────────────────────────────────────
 
 /**
- * Place each block as far left as its left neighbors allow, then pull
- * whole classes of blocks together (the paper's `sink`/`shift`).
+ * Place each block as far left as its left neighbours allow, then close
+ * the gaps that leaves by moving blocks right, up to their neighbours
+ * there.
  *
- * The paper's `placeBlock` is recursive; this is the same traversal with an
- * explicit stack, so a block graph deeper than the JS stack (long dummy
- * chains do get deep) cannot overflow it.
+ * The paper instead gathers blocks in classes and slides those together.
+ * As printed, that puts nodes on top of each other when classes touch on
+ * more than one rank (Brandes, Walter & Zink 2020 is the erratum). Two
+ * sweeps over the graph of blocks, dagre's way, cannot: each sweep keeps
+ * every separation.
+ *
+ * A cluster's border stays by its contents rather than close the gap to
+ * what is outside.
  */
 function horizontalCompaction(
   layers: BKVertex[][],
   root: Map<BKVertex, BKVertex>,
-  blocks: Map<BKVertex, BKVertex>,
-  nodeSep: number
+  nodeSep: number,
+  bias: Bias
 ): Map<BKVertex, number> {
-  const vertices = layers.flat()
-  const x = new Map<BKVertex, number>()
-  const sink = new Map<BKVertex, BKVertex>()
-  const shift = new Map<BKVertex, number>()
-  const leftOf = new Map<BKVertex, BKVertex>()
-
-  for (const v of vertices) {
-    sink.set(v, v)
-    shift.set(v, Infinity)
+  // Between neighbours on a rank, an arc from the left one's block to
+  // the right one's, as long as they have to be apart.
+  interface Block {
+    x: number
+    right: { to: Block; sep: number }[]
+    waiting: number
+    pinned: boolean
+  }
+  const blocks = new Map<BKVertex, Block>()
+  const blockOf = (v: BKVertex): Block => {
+    const r = root.get(v)!
+    let b = blocks.get(r)
+    if (!b) blocks.set(r, (b = { x: 0, right: [], waiting: 0, pinned: false }))
+    return b
   }
   for (const layer of layers) {
-    for (let i = 1; i < layer.length; i++) leftOf.set(layer[i]!, layer[i - 1]!)
+    layer.forEach((v, i) => {
+      const to = blockOf(v)
+      if (v.border && v.border.side !== bias) to.pinned = true
+      if (i === 0) return
+      const left = layer[i - 1]!
+      blockOf(left).right.push({
+        to,
+        sep: left.secondaryHalf + gapBetween(left, v, nodeSep) + v.secondaryHalf,
+      })
+      to.waiting++
+    })
   }
 
-  /** Required gap between two rank neighbors, edge to edge. */
-  const sep = (left: BKVertex, right: BKVertex): number =>
-    left.secondaryHalf + gapBetween(left, right, nodeSep) + right.secondaryHalf
-
-  /** Members of `v`'s block, walking the cyclic align chain from `v`. */
-  const members = (v: BKVertex): BKVertex[] => {
-    const out: BKVertex[] = []
-    let w = v
-    do {
-      out.push(w)
-      w = blocks.get(w)!
-    } while (w !== v)
-    return out
-  }
-
-  const started = new Set<BKVertex>()
-  const placed = new Set<BKVertex>()
-
-  const place = (start: BKVertex): void => {
-    const stack: BKVertex[] = [start]
-
-    while (stack.length > 0) {
-      const v = stack[stack.length - 1]!
-      if (placed.has(v)) {
-        stack.pop()
-        continue
-      }
-
-      if (!started.has(v)) {
-        started.add(v)
-        x.set(v, 0)
-        // First visit: queue the blocks this one is compacted against.
-        // A dependency that is started but not placed is an ancestor on
-        // the stack; leaving it at its provisional 0 is what the
-        // recursive form does too (its `x` check returns early).
-        let queued = false
-        for (const w of members(v)) {
-          const p = leftOf.get(w)
-          if (!p) continue
-          const u = root.get(p)!
-          if (!started.has(u)) {
-            stack.push(u)
-            queued = true
-          }
-        }
-        if (queued) continue
-      }
-
-      // Second visit: every dependency is placed, so compact against them.
-      stack.pop()
-      placed.add(v)
-      for (const w of members(v)) {
-        const p = leftOf.get(w)
-        if (!p) continue
-        const u = root.get(p)!
-        if (sink.get(v) === v) sink.set(v, sink.get(u)!)
-        const sinkU = sink.get(u)!
-        if (sink.get(v) !== sinkU) {
-          // Different classes: remember how far this one may later slide.
-          shift.set(sinkU, Math.min(shift.get(sinkU)!, x.get(v)! - x.get(u)! - sep(p, w)))
-        } else {
-          x.set(v, Math.max(x.get(v)!, x.get(u)! + sep(p, w)))
-        }
-      }
+  // Left to right, a block once all those to its left are placed.
+  const order = [...blocks.values()].filter((b) => b.waiting === 0)
+  for (const b of order) {
+    for (const { to, sep } of b.right) {
+      to.x = Math.max(to.x, b.x + sep)
+      if (--to.waiting === 0) order.push(to)
     }
   }
-
-  for (const v of vertices) {
-    const r = root.get(v)!
-    if (!started.has(r)) place(r)
+  for (const b of order.reverse()) {
+    if (b.pinned || b.right.length === 0) continue
+    b.x = Math.max(b.x, Math.min(...b.right.map(({ to, sep }) => to.x - sep)))
   }
 
-  // Absolute coordinates: block position plus its class's shift.
-  const result = new Map<BKVertex, number>()
-  for (const v of vertices) {
-    const r = root.get(v)!
-    let value = x.get(r) ?? 0
-    const classShift = shift.get(sink.get(r)!)
-    if (classShift !== undefined && classShift < Infinity) value += classShift
-    result.set(v, value)
-  }
-  return result
+  return new Map(layers.flat().map((v) => [v, blockOf(v).x]))
 }
 
 // ── Balance ───────────────────────────────────────────────────────────────

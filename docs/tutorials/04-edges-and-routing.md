@@ -65,9 +65,11 @@ you do not have to hand-tune `looseness` per node size.
 
 `loopEdge(node, 'above')` is the standalone-object form of the same thing.
 
-In a `layered()` graph a self-edge is held out of the layout — a loop
-carries no ranking or ordering information — and re-attached as a loop at
-render time, on the side that does not run into the neighbouring ranks.
+In a `layered()` graph a loop goes out on the side that does not run
+into the neighbouring levels. Edges that would cover each other — two
+between the same nodes, or there and back, or two loops — are drawn
+apart there and in `graph()`. In a picture you bend them yourself:
+`pic.edge('A', 'B', { bendAngle: 20 }).edge('B', 'A', { bendAngle: 20 })`.
 
 ## Arrow tips
 
