@@ -81,7 +81,8 @@ pic.pen({ style: { stroke: '#0f172a', strokeWidth: 1.6 } })
 | `node[circle, draw] (n) {x}` on a path | `.node('n', { shape: 'circle', text: 'x' })` — a real node at the pen (or `pos`) |
 
 Named endpoints work too: `pen.moveTo('P').vhTo('Q')` is
-`\draw (P) |- (Q)`.
+`\draw (P) |- (Q)`. If `P` and `Q` are nodes the line runs from border
+to border, as in TikZ; `'P.center'` draws through.
 
 ## Nodes
 
@@ -175,10 +176,12 @@ the near corner of the text.
 
 | TikZ | jikz |
 |---|---|
-| `decorate, decoration={snake}` | `snakePath(base, { amplitude, wavelength })` |
-| `decoration={zigzag}` | `zigzagPath(base, { amplitude, wavelength })` |
-| `decoration={coil}` | `coilPath(base, { amplitude })` |
-| braces / brackets annotation | `bracePath(p1, p2, amplitude)`, `bracketPath(p1, p2, amplitude)` |
+| `decorate, decoration={snake, amplitude=2pt, segment length=8pt}` | `snakePath(guide, { amplitude: pt(2), segmentLength: pt(8) })` |
+| `decoration=zigzag`, `saw`, `bumps`, `coil` | `zigzagPath(guide)`, `sawPath`, `bumpsPath`, `coilPath` |
+| `decoration=random steps, rounded corners=2pt` | `randomStepsPath(guide, { seed })`, drawn with `roundedCorners: 2` |
+| `decoration={brace, raise=5pt, mirror}` | `bracePath(line(a, b), { raise: pt(5), mirror: true })`; `bracketPath` is the square one |
+| `pre length=5mm, post=moveto` | `preLength: mm(5), post: 'moveto'` |
+| `\draw[smooth, tension=0.7] plot coordinates {…}` | `smoothPath(plotFromPoints([…]), 0.7)` |
 
 ## Plotting
 

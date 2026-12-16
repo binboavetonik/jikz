@@ -78,6 +78,21 @@
 | `rayEdgeIntersection`, `pointInPolygon`, `polygonBounds` | gone; extend `OutlineShape` or `AnchoredPolygon` |
 | a subclass of `AnchoredPolygon` had a constructor, `moveTo` and `resize` | it needs none: `class House extends AnchoredPolygon<HouseOptions> { get vertices() … }`, with its options in `this.options` |
 | `diamond.anchor('north east')` was on the ray at 45° | the middle of the side, as in TikZ |
+| `wavelength` and `samplesPerWave` on decorations | `segmentLength`, TikZ's name; waves are exact curves |
+| decorations were 5px high and 10 long | `amplitude` 2.5pt and `segmentLength` 10pt, as TikZ's: 3.3 and 13.3px |
+| `bracePath(a, b, 20)`, `bracePath(a, b, 20, 'right')` | `bracePath(line(a, b), { amplitude: 20, mirror: true })`, `bracePath(line(a, b), { amplitude: 20 })`: it stands on the left as seen, and the old `'left'` was the right. The same for `bracketPath` |
+| `braceDecorationPath(p)`, `braceDecorationPath(p, { side: 'right' })` | `bracePath(p, { mirror: true })`, `bracePath(p)` |
+| `bumpsPath(p)`, `bumpsPath(p, { side: 'right' })` | `bumpsPath(p, { mirror: true })`, `bumpsPath(p)`, with two bumps to a `segmentLength`; `side: 'both'` is gone, `snakePath` draws that |
+| `randomPath()`, the decoration `'random'`: a wiggle that changed on every run | `randomStepsPath()`, `'random steps'`: straight steps, the same on every run. Draw them with `roundedCorners` for a soft line |
+| `footprints()` and `shapesAlongPath()` drew the path too | they stand in for it, as in TikZ; draw the path as well to see it. `shapesAlongPath`'s `sep` is 2.5mm by default, where it was about 10px |
+| a pen drew to the centre of a node: `pen.moveTo('A').lineTo('B')` | from border to border; `'A.center'` is the centre. To fill a figure through nodes, use their centres |
+| `rel()` as the second control point of `pen.curveTo` or the one of `smoothCurveTo` was a step from the pen | from the end of the curve, as in TikZ |
+| `circle(c, r).toSVGPath()` ran from the west, counter-clockwise | from the east, clockwise, like an ellipse's: text along a circle runs outside it, and left of the way is outside |
+| `smoothPath()` had a kink at every point and a straight last piece | a smooth curve; `tension` is TikZ's, 0 for straight lines, 1 for round |
+| `plot.toSVGPathSmooth()` | `smoothPath(plot)`, a path |
+| `subdividePath()`, `offsetPath()` gave a polyline of samples | `offsetPath()` gives a line for a line and an arc for an arc; `subdividePath()` as before |
+| `path.currentPoint` after `close()` was the last corner | where the piece began, as in SVG; a verb after it starts a new piece there |
+| the types `BumpsOptions`, `RandomOptions`, `PathOptions` | `PathDecorationOptions`, `RandomStepsOptions`; nothing used the last |
 
 ### Changed
 
@@ -161,6 +176,20 @@
   shape, which moved the sides of a triangle or a star by less, and
   corners by more.
 - Clouds have puffs of one size.
+- **Decorations are TikZ's** in shape, size and options. Each begins and
+  ends on the path and keeps to its length: a snake's ends used to hang
+  in the air or stop short, and a coil ran past the end. Waves are
+  stretched a little so that a whole number fits, where TikZ leaves a
+  straight bit at the end, and each side of a guide with corners is
+  fitted by itself. Round a closed guide they close. Their sizes are px
+  in a `frame: 'math'` picture and a scaled scope too.
+- **A pen stops at the border of a node**, as TikZ's `(A) -- (B)`: lines,
+  corners and curves, also round `close()`.
+- **Smooth curves are TikZ's `plot[smooth]`**, and those of a chart d3's
+  monotone curve: it does not rise above the highest value, and it is
+  level there.
+- **`footprints` and `shapesAlongPath` replace the path**, as in TikZ.
+- **A circle's outline runs like an ellipse's**, clockwise from the east.
 - **Math is what is marked as math.** `C:\temp` is text.
 - **All text is 14px** unless it says otherwise, in a font that is as
   wide as it is measured on Linux too.
@@ -199,6 +228,15 @@
   was ignored.
 - `node.extent`, the box a turned node takes up, and `node.textCenter`.
 - `minDistance` on edges and `pen.to()`, TikZ's `min distance`.
+- `raise`, `mirror`, `preLength`, `postLength`, `pre` and `post` on every
+  decoration, `aspect` on braces, and `seed` on random steps.
+- Decorations take anything with an outline: a circle, a box, a line, a
+  plot.
+- `pen.toPath()`: what a pen drew, to decorate, offset or clip to.
+- TikZ's path operations on `path()` as on the pen: `rectangle`,
+  `circle`, `ellipse`, `arc`, `grid`, `parabola`, `sin`, `cos`.
+- `path.subpaths`, the pieces drawn without lifting, and
+  `path.transform(t)`.
 - `edge.placeLabel(label)`: where a label goes and the box it takes up.
 - `path.tangentAt(t)` by distance, like `pointAt`, and
   `path.fractionAt(t)`, how far along the curve parameter `t` is.
@@ -253,6 +291,22 @@
   curve was a few percent out.
 - `path.length` and everything placed along a path took the closing line
   of a later piece to the start of the first.
+- **Operations on a path in several pieces** joined them:
+  `offsetPath`, `smoothPath`, `subdividePath`, `shortenPath`,
+  `joinPaths` and the decorations work on each, and a closed piece stays
+  closed. `joinPaths` dropped arcs.
+- `roundedCorners` skipped a path that has a curve in it. Corners between
+  a line and a curve are rounded too.
+- `offsetPath` left gaps and spikes at corners.
+- A path scaled unevenly kept the old tilt of its turned arcs.
+- `path.tangentAt()` was an estimate, off near corners.
+- `pen.cos()` was a lopsided wave.
+- `footprints()` with a fill and no stroke drew a blob instead of feet,
+  and both feet were right ones.
+- **`pathPicture`** painted a gradient, a pattern or a shadow again over
+  the picture, and gave two elements the same `id`.
+- `textAlongPath(…, { side: 'right' })` turned the guide into a hundred
+  short lines.
 - Labels left room for a formula's TeX source, not for the formula.
 - A label that is one formula ignored `textAnchor` and
   `dominantBaseline`.

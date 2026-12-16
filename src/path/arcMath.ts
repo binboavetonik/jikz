@@ -13,6 +13,7 @@
  * Analysis only: these helpers never alter what `toSVGPath` emits.
  */
 import { Point, point } from '../core/Point'
+import type { Transform } from '../core/Transform'
 import type { PathSegment } from './Path'
 import { degToRad, radToDeg, normalizeAngle, EPSILON, approxEqual } from '../utils/math'
 
@@ -155,4 +156,41 @@ function angleInSweep(theta: number, start: number, sweep: number): boolean {
   const rel = normalizeAngle(theta - start) // [0, 360)
   if (sweep >= 0) return rel <= sweep + 1e-9
   return rel >= 360 + sweep - 1e-9
+}
+
+/** Slack for telling a right angle or an even scale from rounding. */
+const SKEW = 1e-9
+
+/** Whether a transform scales alike in every direction, and keeps right angles. */
+export function isEven({ a, b, c, d }: Transform): boolean {
+  const size = Math.hypot(a, b)
+  return Math.abs(size - Math.hypot(c, d)) <= SKEW * size && Math.abs(a * c + b * d) <= SKEW * size * size
+}
+
+/** What an ellipse's radii and tilt (degrees) become under a transform. */
+export function mapRadii(
+  t: Transform,
+  rx: number,
+  ry: number,
+  rotation: number
+): { rx: number; ry: number; rotation: number } {
+  const { a, b, c, d } = t
+  if (isEven(t)) {
+    const k = Math.hypot(a, b)
+    const turn = radToDeg(Math.atan2(b, a)) + (t.determinant < 0 ? -rotation : rotation)
+    return { rx: rx * k, ry: ry * k, rotation: rx === ry ? 0 : normalizeAngle(turn) }
+  }
+  // The images of the two semi-axes span the new ellipse; its own axes
+  // are the singular values of the matrix they make.
+  const cos = Math.cos(degToRad(rotation))
+  const sin = Math.sin(degToRad(rotation))
+  const u = { x: rx * (a * cos + c * sin), y: rx * (b * cos + d * sin) }
+  const v = { x: ry * (c * cos - a * sin), y: ry * (d * cos - b * sin) }
+  const e = (u.x + v.y) / 2
+  const f = (u.x - v.y) / 2
+  const g = (u.y + v.x) / 2
+  const h = (u.y - v.x) / 2
+  const q = Math.hypot(e, h)
+  const r = Math.hypot(f, g)
+  return { rx: q + r, ry: Math.abs(q - r), rotation: radToDeg(Math.atan2(h, e) + Math.atan2(g, f)) / 2 }
 }

@@ -46,8 +46,10 @@ pic.pen({ style: { stroke: '#0f172a', strokeWidth: 1.6 } })
 | `.circularArcTo(r, largeArc, sweep, p)` | `arc(...)` — SVG endpoint parameterization |
 | `.close()` | `-- cycle` |
 
-Endpoints accept points, `[x, y]` tuples, or **names**:
-`.moveTo('P').vhTo('Q')` is `\draw (P) |- (Q)`.
+Endpoints accept points, `rel(dx, dy)` steps, or **names**:
+`.moveTo('P').vhTo('Q')` is `\draw (P) |- (Q)`. Between nodes a line
+runs from border to border; name an anchor, `'P.center'`, to draw
+through one.
 
 ## TikZ's path operations
 
@@ -122,6 +124,7 @@ its wedge this way. Modes: `'draw'` (default), `'fill'`, `'filldraw'`.
   happens at `toSVG()`/`mount()` in registration order.
 - Pen vs builder: reach for `path()` when the path is *data* (passed
   to `offsetPath`, `snakePath`, …); reach for `pic.pen()` when the
-  path is a *statement* with labels and names attached.
+  path is a *statement* with labels and names attached. When it is
+  both, `pen.toPath()` gives what a pen drew as data.
 
 Next: [Styling](./06-styling.md) — the full vocabulary of `style`.

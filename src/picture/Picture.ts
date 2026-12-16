@@ -600,10 +600,22 @@ function renderItem(
     const style = mergeStyles(paint.result)
     preactions(renderer, item.obj, item.options, paint, cascade)
     if (item.inside) {
-      // TikZ order: fill → path picture → stroke.
-      renderer.render(item.obj, { ...item.options, style: { ...style, stroke: 'none' } })
+      // TikZ order: fill → path picture → stroke, each only where asked for.
+      const filled = style.fill !== 'none' || style.gradient !== undefined || style.fillPattern !== undefined
+      const stroked = style.stroke !== 'none'
+      if (filled || !stroked) {
+        const area = { ...style, stroke: 'none', doubleLine: undefined, arrowStart: undefined, arrowEnd: undefined }
+        renderer.render(item.obj, { ...item.options, style: area })
+      }
       renderScope(renderer, item.inside, cascade)
-      renderer.render(item.obj, { ...item.options, style: { ...style, fill: 'none' } })
+      if (stroked) {
+        const line = { ...style, fill: 'none', gradient: undefined, fillPattern: undefined }
+        renderer.render(item.obj, {
+          ...item.options,
+          ...(filled ? { id: undefined } : {}),
+          style: filled ? { ...line, dropShadow: undefined } : line,
+        })
+      }
     } else {
       renderer.render(item.obj, { ...item.options, style })
     }

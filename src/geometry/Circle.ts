@@ -178,7 +178,8 @@ export class Circle implements Shape {
     const r = this.radius
     const cx = this.center.x
     const cy = this.center.y
-    return `M ${cx - r} ${cy} A ${r} ${r} 0 1 0 ${cx + r} ${cy} A ${r} ${r} 0 1 0 ${cx - r} ${cy}`
+    // From the east and clockwise, as angles run and an ellipse is drawn.
+    return `M ${cx + r} ${cy} A ${r} ${r} 0 0 1 ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy} Z`
   }
 
   /**

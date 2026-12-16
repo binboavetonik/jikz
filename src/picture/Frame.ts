@@ -35,7 +35,8 @@ import { Arc } from '../geometry/Arc'
 import { Ellipse } from '../geometry/Ellipse'
 import { Plot } from '../geometry/Plot'
 import { Transform } from '../core/Transform'
-import { Path, type PathSegment } from '../path/Path'
+import { Path } from '../path/Path'
+import { isEven, mapRadii } from '../path/arcMath'
 import { toPath } from '../path/PathLike'
 import { isPaintable, type Renderable } from '../render/Renderer'
 import type { ClipSpec } from '../render/StyleMapper'
@@ -53,13 +54,14 @@ export interface FrameMappable {
 
 /**
  * Geometry that is already in screen px, handed to a verb of a
- * `frame: 'math'` picture: the frame leaves it alone. For results of
- * screen-space operations — a decorated path, a mark set — built from
- * `pic.frame.renderable(shape)`:
+ * `frame: 'math'` picture: the frame leaves it alone. For the results
+ * of an operation whose sizes are to be px:
  *
  * ```ts
- * pic.draw(screen(decoratePath(pic.frame.renderable(p), 'snake', { amplitude: 4 })))
+ * pic.draw(screen(offsetPath(pic.frame.path(p), 4)))
  * ```
+ *
+ * Decorations have px sizes without it.
  */
 export function screen<T extends object>(obj: T): T {
   return Object.assign(Object.create(obj) as T, { mapFrame: () => obj })
@@ -99,7 +101,7 @@ export function isRelative(p: unknown): p is RelativePoint {
   return typeof p === 'object' && p !== null && (p as RelativePoint).rel === true
 }
 
-/** Slack for telling a right angle or an even scale from rounding. */
+/** Slack for telling an upright axis from rounding. */
 const SKEW = 1e-9
 
 export class Frame {
@@ -125,11 +127,8 @@ export class Frame {
     this.name = name
     this.unit = unit
     this.toPx = moved.compose(Transform.scaling(unit, this.flip ? -unit : unit))
-    const { a, b, c, d } = this.toPx
-    const size = Math.hypot(a, b)
-    this.even =
-      Math.abs(size - Math.hypot(c, d)) <= SKEW * size && Math.abs(a * c + b * d) <= SKEW * size * size
-    this.turn = radToDeg(Math.atan2(b, a))
+    this.even = isEven(this.toPx)
+    this.turn = radToDeg(Math.atan2(this.toPx.b, this.toPx.a))
   }
 
   static of(options: FrameOptions | undefined): Frame {
@@ -161,6 +160,10 @@ export class Frame {
     return this.flip
   }
 
+  private get inverse(): Transform {
+    return (this.fromPx ??= this.toPx.inverse())
+  }
+
   /** True when a coordinate is its px: every map is the identity. */
   get identity(): boolean {
     return this.toPx.isIdentity()
@@ -181,8 +184,7 @@ export class Frame {
   /** Screen px back to a frame coordinate — the inverse of {@link point}. */
   unmap(p: PointLike): Point {
     if (this.identity) return p instanceof Point ? p : point(p.x, p.y)
-    this.fromPx ??= this.toPx.inverse()
-    const { x, y } = point(p.x, p.y).transform(this.fromPx.matrix)
+    const { x, y } = point(p.x, p.y).transform(this.inverse.matrix)
     return point(x || 0, y || 0) // no −0
   }
 
@@ -303,48 +305,17 @@ export class Frame {
 
   /** A path written in this frame, in screen space. */
   path(p: Path): Path {
-    if (this.identity) return p
-    const mirrored = this.toPx.determinant < 0
-    const segments: PathSegment[] = p.segments.map((seg) => ({
-      ...seg,
-      points: seg.points.map((q) => this.point(q)),
-      ...(seg.type === 'A'
-        ? {
-            ...this.radii(seg.rx ?? 0, seg.ry ?? 0, seg.rotation ?? 0),
-            sweep: mirrored ? !seg.sweep : seg.sweep,
-          }
-        : {}),
-    }))
-    return new Path(segments)
+    return this.identity ? p : p.transform(this.toPx)
+  }
+
+  /** A path in screen px as it would be written in this frame — the inverse of {@link path}. */
+  unmapPath(p: Path): Path {
+    return this.identity ? p : p.transform(this.inverse)
   }
 
   private ellipse(center: PointLike, rx: number, ry: number, rotation: number): Circle | Ellipse {
-    const r = this.radii(rx, ry, rotation)
+    const r = mapRadii(this.toPx, rx, ry, rotation)
     const c = this.point(center)
     return rx === ry && this.even ? new Circle(c, r.rx) : new Ellipse(c, r.rx, r.ry, r.rotation)
-  }
-
-  /** What an ellipse's radii and tilt become on screen. */
-  private radii(rx: number, ry: number, rotation: number): { rx: number; ry: number; rotation: number } {
-    if (this.even) {
-      return { rx: this.length(rx), ry: this.length(ry), rotation: rx === ry ? 0 : this.angle(rotation) }
-    }
-    // The images of the two semi-axes span the new ellipse; its own axes
-    // are the singular values of the matrix they make.
-    const cos = Math.cos(degToRad(rotation))
-    const sin = Math.sin(degToRad(rotation))
-    const u = this.vector(rx * cos, rx * sin)
-    const v = this.vector(-ry * sin, ry * cos)
-    const e = (u.x + v.y) / 2
-    const f = (u.x - v.y) / 2
-    const g = (u.y + v.x) / 2
-    const h = (u.y - v.x) / 2
-    const q = Math.hypot(e, h)
-    const r = Math.hypot(f, g)
-    return {
-      rx: q + r,
-      ry: Math.abs(q - r),
-      rotation: radToDeg(Math.atan2(h, e) + Math.atan2(g, f)) / 2,
-    }
   }
 }

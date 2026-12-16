@@ -614,7 +614,8 @@ container's width, and nothing else.
 Ticks come from Heckbert's "nice numbers" (`niceTicks`/`niceNumber` in
 `scale.ts` — 1/2/5×10ⁿ steps, float-noise-free); `linearScale()` wraps
 them in a `Scale` object. Marks reuse
-`PlotMark`; smoothing reuses `Plot`'s Catmull-Rom; legend sizing
+`PlotMark`; `'smooth'` is d3's monotone curve, which never rises above
+a peak in the data, or where x turns back a spline; legend sizing
 reuses `estimateLabelSize`; series colors resolve through
 `resolveStyle`, so named styles and presets work in series `style`.
 Nothing here registers shapes — dataviz is the proof that a

@@ -1,8 +1,10 @@
 import { Point, point } from '../core/Point'
-import type { PointLike } from '../core/types'
 import { degToRad, EPSILON } from '../utils/math'
-import { Path, path, type PathSegment } from './Path'
-import { Piece, Track } from './Track'
+import { Path, path, polylinePath, type PathSegment } from './Path'
+import { toPath, type PathLike } from './PathLike'
+import { parallel } from './along'
+import { spline } from './spline'
+import { Piece, Track, turnBetween } from './Track'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Path Decorations
@@ -249,43 +251,14 @@ export function decoration(
 
 
 /**
- * Create an offset path (parallel to the original)
+ * A parallel to a path, `distance` px away: to the right of the way it
+ * runs, or with a negative distance the left. Lines and circular arcs
+ * stay what they are and corners are mitred; a closed path gives a
+ * closed one. `distance` is in the path's own coordinates: where those
+ * have y up, right and left change places.
  */
 export function offsetPath(p: Path, distance: number): Path {
-  if (p.isEmpty) return path()
-
-  // Simple offset: sample points along path and offset perpendicular
-  const samples = 20
-  const offsetPoints: Point[] = []
-
-  for (let i = 0; i <= samples; i++) {
-    const t = i / samples
-    const pt = p.pointAt(t)
-
-    // Calculate tangent and normal
-    const delta = 0.01
-    const p1 = p.pointAt(Math.max(0, t - delta))
-    const p2 = p.pointAt(Math.min(1, t + delta))
-    const tangentAngle = p1.angleTo(p2)
-    const normalAngle = tangentAngle + 90
-
-    const rad = degToRad(normalAngle)
-    const offsetPt = point(
-      pt.x + distance * Math.cos(rad),
-      pt.y + distance * Math.sin(rad)
-    )
-    offsetPoints.push(offsetPt)
-  }
-
-  // Build path from offset points
-  if (offsetPoints.length === 0) return path()
-
-  let result = path().moveTo(offsetPoints[0]!)
-  for (let i = 1; i < offsetPoints.length; i++) {
-    result = result.lineTo(offsetPoints[i]!)
-  }
-
-  return result
+  return parallel(p, -distance)
 }
 
 /**
@@ -296,198 +269,118 @@ export function doublePath(p: Path, separation: number): [Path, Path] {
 }
 
 /**
- * Subdivide a path into smaller segments
+ * A path as `segments` straight lines of equal length; one of several
+ * pieces shares them out by length.
  */
 export function subdividePath(p: Path, segments: number): Path {
-  if (p.isEmpty || segments < 2) return p
-
-  const points: Point[] = []
-  for (let i = 0; i <= segments; i++) {
-    points.push(p.pointAt(i / segments))
-  }
-
-  let result = path().moveTo(points[0]!)
-  for (let i = 1; i < points.length; i++) {
-    result = result.lineTo(points[i]!)
-  }
-
-  if (p.isClosed) {
-    result = result.close()
-  }
-
-  return result
+  const { length } = p
+  if (length === 0 || segments < 2) return p
+  return new Path(
+    p.subpaths.flatMap((sub) => {
+      const n = Math.max(1, Math.round((segments * sub.length) / length))
+      const points = Array.from({ length: n + 1 }, (_, i) => sub.pointAt(i / n))
+      const lines = polylinePath(points)
+      return (sub.isClosed ? lines.close() : lines).segments
+    })
+  )
 }
 
 /**
- * Smooth a path by converting line segments to curves
+ * A smooth curve through the points a path runs through — TikZ's
+ * `plot[smooth]`, and for a closed piece `smooth cycle`:
+ * `smoothPath(plot(f, …))`. `tension` is TikZ's: 0 for straight lines,
+ * 1 for a circle through the corners of a square.
  */
-export function smoothPath(p: Path, tension: number = 0.5): Path {
-  const points = p.allPoints
-  if (points.length < 3) return p
-
-  let result = path().moveTo(points[0]!)
-
-  for (let i = 1; i < points.length - 1; i++) {
-    const prev = points[i - 1]!
-    const curr = points[i]!
-    const next = points[i + 1]!
-
-    // Calculate control point using Catmull-Rom to Bezier conversion
-    const cp1 = point(
-      curr.x - (next.x - prev.x) * tension / 6,
-      curr.y - (next.y - prev.y) * tension / 6
-    )
-
-    result = result.curveTo(
-      prev.toward(curr, 0.5 + tension * 0.5),
-      cp1,
-      curr
-    )
-  }
-
-  // Final segment
-  const last = points[points.length - 1]!
-  result = result.lineTo(last)
-
-  if (p.isClosed) {
-    result = result.close()
-  }
-
-  return result
+export function smoothPath(guide: PathLike, tension = 0.5): Path {
+  return new Path(
+    toPath(guide).subpaths.flatMap((sub) => {
+      const points = sub.segments.flatMap((seg) => seg.points.slice(-1))
+      return spline(points, tension, sub.isClosed).segments
+    })
+  )
 }
+
+/** How far the handles of a rounded corner reach, as a share of the inset: a quarter circle on a right angle. */
+const ROUND = 0.5523
 
 /**
  * Round the corners of a path — TikZ `rounded corners=<inset>`.
  *
- * Every corner where two straight segments meet (including the closing
- * corner of a closed subpath) is replaced by a circular arc tangent to
- * both: `inset` is cut from each segment at the vertex and the arc
- * spans the gap, so on a right angle the inset is the radius, as in
- * TikZ. The inset is capped at half of either adjacent segment, which
- * keeps short segments from turning inside out. Corners next to a
- * curve or an arc, and collinear "corners", are left alone.
+ * `inset` px are cut from both sides of every corner, the closing one of
+ * a closed piece too, and the gap is bridged by a curve: between two
+ * straight lines a circular arc, so on a right angle the inset is the
+ * radius. No more than half of either side is cut, which keeps short
+ * ones from turning inside out. Smooth joins are left alone.
  */
 export function roundCorners(p: Path, inset: number): Path {
-  if (inset <= 0 || p.isEmpty) return p
-  // Split into subpaths on M, keeping each subpath's closing flag.
-  const subpaths: { start: Point; points: Point[]; closed: boolean; straight: boolean }[] = []
-  let current: (typeof subpaths)[number] | null = null
-  for (const seg of p.segments) {
-    if (seg.type === 'M') {
-      current = { start: seg.points[0]!, points: [], closed: false, straight: true }
-      subpaths.push(current)
-    } else if (!current) {
-      continue
-    } else if (seg.type === 'L') {
-      current.points.push(seg.points[0]!)
-    } else if (seg.type === 'Z') {
-      current.closed = true
-    } else {
-      current.straight = false
-      current.points.push(...seg.points)
-    }
-  }
-  if (!subpaths.some((s) => s.straight)) return p
-
-  const out: PathSegment[] = []
-  for (const sp of subpaths) {
-    if (!sp.straight) {
-      // Reproduce untouched (we cannot re-derive curve segments from
-      // points alone, so copy the originals).
-      out.push(...segmentsOfSubpath(p, sp.start))
-      continue
-    }
-    const pts = [sp.start, ...sp.points]
-    // A closed polygon whose last point repeats the first: drop it.
-    if (sp.closed && pts.length > 1 && pts[pts.length - 1]!.equals(pts[0]!)) pts.pop()
-    const n = pts.length
-    if (n < 3 || (!sp.closed && n < 3)) {
-      out.push({ type: 'M', points: [pts[0]!] })
-      for (const q of pts.slice(1)) out.push({ type: 'L', points: [q] })
-      if (sp.closed) out.push({ type: 'Z', points: [] })
-      continue
-    }
-    const corner = (i: number) => {
-      const prev = pts[(i - 1 + n) % n]!
-      const v = pts[i]!
-      const next = pts[(i + 1) % n]!
-      const inLen = prev.distanceTo(v)
-      const outLen = v.distanceTo(next)
-      if (inLen < 1e-9 || outLen < 1e-9) return null
-      const dIn = v.sub(prev).scale(1 / inLen)
-      const dOut = next.sub(v).scale(1 / outLen)
-      const cross = dIn.x * dOut.y - dIn.y * dOut.x
-      const dot = dIn.x * dOut.x + dIn.y * dOut.y
-      if (Math.abs(cross) < 1e-9) return null // collinear or a spike
-      const t = Math.min(inset, inLen / 2, outLen / 2)
-      // Interior angle φ between the two edges; fillet radius for a
-      // tangent length t is t·tan(φ/2), with φ = π − turning angle.
-      const turn = Math.atan2(Math.abs(cross), dot)
-      const radius = Math.round(t * Math.tan((Math.PI - turn) / 2) * 1e9) / 1e9
-      return {
-        a: v.sub(dIn.scale(t)),
-        b: v.add(dOut.scale(t)),
-        radius,
-        sweep: cross > 0,
-      }
-    }
-    const first = sp.closed ? 0 : 1
-    const last = sp.closed ? n - 1 : n - 2
-    const corners = pts.map((_, i) => (i >= first && i <= last ? corner(i) : null))
-    // Start point: on an open path the first vertex; on a closed one,
-    // the end of the first corner's arc (so the path starts on an edge).
-    const c0 = corners[0]
-    out.push({ type: 'M', points: [sp.closed && c0 ? c0.b : pts[0]!] })
-    const emitCorner = (c: NonNullable<ReturnType<typeof corner>>) => {
-      out.push({ type: 'L', points: [c.a] })
-      out.push({
-        type: 'A',
-        points: [c.b],
-        rx: c.radius,
-        ry: c.radius,
-        rotation: 0,
-        largeArc: false,
-        sweep: c.sweep,
+  if (inset <= 0) return p
+  return new Path(
+    p.subpaths.flatMap((sub): PathSegment[] => {
+      const pieces = Track.of(sub).pieces.filter((piece) => piece.length > 1e-9)
+      const n = pieces.length
+      if (n === 0) return [...sub.segments]
+      const ends = sub.isClosed ? n : n - 1
+      // The corner at the end of each piece.
+      const corners = pieces.map((piece, i) => (i < ends ? cornerOf(piece, pieces[(i + 1) % n]!, inset) : undefined))
+      if (!corners.some(Boolean)) return [...sub.segments]
+      const cut = (i: number) => corners[(i + n) % n]?.cut ?? 0
+      const out: PathSegment[] = []
+      pieces.forEach((piece, i) => {
+        const [t0, t1] = [piece.timeAt(cut(i - 1)), piece.timeAt(piece.length - cut(i))]
+        if (i === 0) out.push({ type: 'M', points: [piece.at(t0)] })
+        if (t1 > t0) out.push(piece.slice(t0, t1))
+        const corner = corners[i]
+        if (corner) out.push(corner.bridge)
       })
-    }
-    for (let i = 1; i < n; i++) {
-      const c = corners[i]
-      if (c) emitCorner(c)
-      else out.push({ type: 'L', points: [pts[i]!] })
-    }
-    if (sp.closed) {
-      if (c0) emitCorner(c0)
-      else out.push({ type: 'L', points: [pts[0]!] })
-      out.push({ type: 'Z', points: [] })
-    }
-  }
-  return new Path(out)
+      if (sub.isClosed) out.push({ type: 'Z', points: [] })
+      return out
+    })
+  )
 }
 
-/** The original segments of the subpath that starts at `start` (M through the next M). */
-function segmentsOfSubpath(p: Path, start: Point): PathSegment[] {
-  const segs = p.segments
-  let i = segs.findIndex((s) => s.type === 'M' && s.points[0] === start)
-  if (i < 0) return []
-  const out: PathSegment[] = [segs[i]!]
-  for (i = i + 1; i < segs.length && segs[i]!.type !== 'M'; i++) out.push(segs[i]!)
-  return out
+/** The rounded corner between two pieces: px cut off each, and what bridges the gap. */
+function cornerOf(a: Piece, b: Piece, inset: number): { cut: number; bridge: PathSegment } | undefined {
+  const lines = a.straight && b.straight
+  const [u, v] = [a.direction(1), b.direction(0)]
+  const cross = u.x * v.y - u.y * v.x
+  // Straight on, or there and back; a curve's direction is less exact.
+  if (Math.abs(cross) < (lines ? 1e-9 : 0.01)) return undefined
+  const cut = Math.min(inset, a.length / 2, b.length / 2)
+  const [from, to] = [a.timeAt(a.length - cut), b.timeAt(cut)]
+  const [start, end] = [a.at(from), b.at(to)]
+  if (!lines) {
+    const points = [start.add(a.direction(from).scale(ROUND * cut)), end.sub(b.direction(to).scale(ROUND * cut)), end]
+    return { cut, bridge: { type: 'C', points } }
+  }
+  const radius = Math.round(cut * Math.tan((Math.PI - degToRad(turnBetween(u, v))) / 2) * 1e9) / 1e9
+  return {
+    cut,
+    bridge: { type: 'A', points: [end], rx: radius, ry: radius, rotation: 0, largeArc: false, sweep: cross > 0 },
+  }
 }
 
 /**
- * Cut `start` and `end` px off the ends of an open path, along it —
- * TikZ `shorten <`/`shorten >`. What is left is the same line: a curve
+ * Cut `start` and `end` px off the ends of a path, along it — TikZ
+ * `shorten <`/`shorten >`. What is left is the same line: a curve
  * stays on its curve, and a cut longer than the last piece goes on into
- * the one before. A hundredth of the path always stays. Closed paths are
- * returned as they are.
+ * the one before. A hundredth of the path always stays. Of a path drawn
+ * in several pieces the first and the last are cut; one that is closed
+ * has no end and is left as it is.
  */
 export function shortenPath(p: Path, start: number, end: number): Path {
-  const s = Math.max(0, start)
-  const e = Math.max(0, end)
-  const { length } = p
-  if (p.isClosed || s + e === 0 || length === 0) return p
-  const k = Math.min(1, (length * 0.99) / (s + e))
-  return new Path(Track.of(p).between(s * k, length - e * k))
+  const pieces = p.subpaths
+  const last = pieces.length - 1
+  if (Math.max(start, end) <= 0 || last < 0) return p
+  return new Path(
+    pieces.flatMap((piece, i) => {
+      const { length } = piece
+      const s = i === 0 ? Math.max(0, start) : 0
+      const e = i === last ? Math.max(0, end) : 0
+      if (piece.isClosed || s + e === 0 || length === 0) return piece.segments
+      const k = Math.min(1, (length * 0.99) / (s + e))
+      return Track.of(piece).between(s * k, length - e * k)
+    })
+  )
 }
 
 function lastPoint(segs: readonly PathSegment[]): Point {
@@ -497,13 +390,8 @@ function lastPoint(segs: readonly PathSegment[]): Point {
 
 /** Whether a path turns by more than 45° where segment `i` begins. */
 function isCorner(segs: readonly PathSegment[], i: number): boolean {
-  const heading = (k: number, t: number) => {
-    const from = lastPoint(segs.slice(0, k))
-    const piece = new Piece(from, segs[k]!)
-    return piece.at(t).angleTo(piece.at(t + 0.01))
-  }
-  const turn = Math.abs(heading(i, 0) - heading(i - 1, 0.99)) % 360
-  return Math.min(turn, 360 - turn) > 45
+  const piece = (k: number) => new Piece(lastPoint(segs.slice(0, k)), segs[k]!)
+  return turnBetween(piece(i - 1).direction(1), piece(i).direction(0)) > 45
 }
 
 /**
@@ -556,115 +444,21 @@ export function subPath(p: Path, startT: number, endT: number): Path {
 }
 
 /**
- * Join multiple paths into one
+ * Paths drawn one after the other as one line: each begins where the
+ * last one ended, with a straight line across where there is a gap.
+ * Closed pieces stay apart, as they have no ends to join. `close` runs
+ * the whole back to where it began.
  */
 export function joinPaths(paths: Path[], close: boolean = false): Path {
-  if (paths.length === 0) return path()
-
-  let result = paths[0]!
-  for (let i = 1; i < paths.length; i++) {
-    const p = paths[i]!
-    if (p.startPoint) {
-      result = result.lineTo(p.startPoint)
-    }
-    // Add all segments except the first M
-    for (const seg of p.segments) {
-      if (seg.type === 'M') continue
-      if (seg.type === 'L' && seg.points[0]) {
-        result = result.lineTo(seg.points[0])
-      } else if (seg.type === 'C' && seg.points.length >= 3) {
-        result = result.curveTo(seg.points[0]!, seg.points[1]!, seg.points[2]!)
-      } else if (seg.type === 'Q' && seg.points.length >= 2) {
-        result = result.quadraticTo(seg.points[0]!, seg.points[1]!)
-      }
-    }
+  const out: PathSegment[] = []
+  let at: Point | null = null
+  for (const sub of paths.flatMap((p) => p.subpaths)) {
+    const start = sub.startPoint!
+    const joins = at !== null && !sub.isClosed
+    if (joins && !at!.equals(start)) out.push({ type: 'L', points: [start] })
+    out.push(...sub.segments.slice(joins ? 1 : 0))
+    at = sub.isClosed ? null : sub.endPoint
   }
-
-  if (close) {
-    result = result.close()
-  }
-
-  return result
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Brace/Bracket Decorations
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Create a curly brace path between two points — TikZ's
- * `decoration={brace}` shape: a foot that curls off the span at each
- * end, a straight body, and a pointed tip in the middle standing
- * `amplitude` off the span, on `position`'s side of start→end.
- *
- * Built from four quarter-circle cubics (k = 4(√2−1)/3), which is what
- * gives the tip its cusp. The previous implementation drew one smooth
- * S through the midpoint, so it rendered as a shallow valley rather
- * than a brace at any amplitude.
- *
- * The curl radius is `amplitude / 2`, clamped so the two halves cannot
- * overlap on a short span.
- */
-export function bracePath(
-  from: PointLike,
-  to: PointLike,
-  amplitude: number = 10,
-  position: 'left' | 'right' = 'left'
-): Path {
-  const start = point(from.x, from.y)
-  const end = point(to.x, to.y)
-  const span = start.distanceTo(end)
-  if (span === 0) return path().moveTo(start)
-
-  const angle = start.angleTo(end)
-  const alongRad = degToRad(angle)
-  const normalRad = degToRad(angle + (position === 'left' ? 90 : -90))
-  const ux = Math.cos(alongRad), uy = Math.sin(alongRad)
-  const nx = Math.cos(normalRad), ny = Math.sin(normalRad)
-  /** Local (along, out) → world. */
-  const at = (u: number, v: number): Point =>
-    point(start.x + ux * u + nx * v, start.y + uy * u + ny * v)
-
-  // Curl radius: half the stand-off, but never so large that the two
-  // halves would meet before the shoulders.
-  const r = Math.min(amplitude / 2, span / 4)
-  const k = 0.5522847498307936 // circle → cubic control-point factor
-  const mid = span / 2
-
-  return path()
-    .moveTo(at(0, 0))
-    // foot: off the span, turning to run along it
-    .curveTo(at(0, r * k), at(r - r * k, r), at(r, r))
-    .lineTo(at(mid - r, r))
-    // shoulder: up to the tip, arriving perpendicular (the cusp)
-    .curveTo(at(mid - r + r * k, r), at(mid, 2 * r - r * k), at(mid, 2 * r))
-    // mirror image back down to the far foot
-    .curveTo(at(mid, 2 * r - r * k), at(mid + r - r * k, r), at(mid + r, r))
-    .lineTo(at(span - r, r))
-    .curveTo(at(span - r + r * k, r), at(span, r * k), at(span, 0))
-}
-
-/**
- * Create a square bracket path
- */
-export function bracketPath(
-  from: PointLike,
-  to: PointLike,
-  size: number = 10,
-  position: 'left' | 'right' = 'left'
-): Path {
-  const start = point(from.x, from.y)
-  const end = point(to.x, to.y)
-
-  const angle = start.angleTo(end)
-  const normalAngle = angle + (position === 'left' ? 90 : -90)
-  const rad = degToRad(normalAngle)
-
-  const offset = point(size * Math.cos(rad), size * Math.sin(rad))
-
-  return path()
-    .moveTo(start.add(offset.x, offset.y))
-    .lineTo(start)
-    .lineTo(end)
-    .lineTo(end.add(offset.x, offset.y))
+  const joined = new Path(out)
+  return close && !joined.isEmpty ? joined.close() : joined
 }

@@ -145,6 +145,7 @@ pic.pen({ style: { stroke: '#0f172a', strokeWidth: 1.6 } })
   `to()` doubles as TikZ's `to` operation: `to('B', { out: 30, in: 150 })`
   or `to('B', { bend: 'left' })` draw a single Bézier whose control
   points derive from the angles — `to('B')` with no keys stays `--`.
+- **What it drew**: `.toPath()`, to decorate, offset or clip to.
 - **Labels**: `.label(text, { at, distance })` hangs on the current
   pen position; `{ pos }` rides the operation just drawn, that far
   along it (TikZ `node[midway, auto]`) — including curves and both legs
@@ -152,7 +153,8 @@ pic.pen({ style: { stroke: '#0f172a', strokeWidth: 1.6 } })
   `swap`. The pen never moves for a label.
 - **Named coordinates**: `.coordinate('A')` names the pen position
   (TikZ `coordinate (A)`); every endpoint argument also takes a name
-  string — `pen.moveTo('A').lineTo('B')`. `pic.coordinate('O', p)`
+  string — `pen.moveTo('A').lineTo('B')`, from border to border if
+  they are nodes. `pic.coordinate('O', p)`
   does the same outside a pen, and names resolve in `edge('A', 'B')`
   and `pic.resolve('A')` too.
 - **Mid-statement restyling**: `.push(options)` starts a new styled
@@ -201,7 +203,7 @@ describe the default screen frame, and what every geometry object holds.
 | `geometry` | Line, Circle, Arc, Rectangle, Polygon, Triangle, Ellipse, Parabola, Hyperbola, function plotting (Cartesian/parametric/polar) with scatter plot marks (`circle`, `square`, `triangle`, `diamond`, `pentagon`, `plus`, `cross`, `asterisk`, `oplus`, `otimes` — open or `*Filled`), pairwise intersections |
 | `node` | `Node` (any shape + text + inner/outer sep + TikZ-style `labels` = `label=<angle>:<text>`), `Edge` (auto boundary anchors, bend/out/in/looseness, loops, orthogonal and custom routes, labels, arrow tips), **33 shape kinds** via `allShapes`, TikZ-style positioning (`nodeAbove`, …) |
 | `picture` | Named-node registry, named coordinates (`pic.coordinate('A', p)`), string anchor resolution (`'A.north'`), fluent path statements (`pic.pen()` — TikZ `\draw (a) -- (b) node[right]{x} -- cycle` as a chain, with `pos` labels, named endpoints, mid-statement restyling via `push`), `path`/`draw`/`fill`/`filldraw`/`shade` verbs with TikZ-style shape labels (`draw(l, { label: { text, at: 'east' } })` = `node[right]` inside a `\draw`), bare `text` with directional placement (`pic.text(p, 'h', { at: 'south east' })` = `\node[below right] at (p) {h}`), `toSVG`/`mount` with fixed or auto-fit viewBox (`{ fit: true }` sizes from content, TikZ-style) |
-| `path` | Chainable path builder, decorations (snake, zigzag, coil, bumps, saw, brace…), operations (offset, double, smooth, join), SVG path import (`pathFromSVG` parses any `d` string — absolute/relative, `H`/`V`/`S`/`T`, arcs — into a drawable/decoratable/measurable `Path`) |
+| `path` | Chainable path builder, TikZ's decorations (snake, zigzag, saw, coil, bumps, random steps, brace) round any path or shape, operations (offset, double, smooth, join), SVG path import (`pathFromSVG` parses any `d` string — absolute/relative, `H`/`V`/`S`/`T`, arcs — into a drawable/decoratable/measurable `Path`) |
 | `render` | `SVGRenderer` + `SVGBuilder` (string/DOM), 12 TikZ fill patterns, linear/radial gradients, named shadings (`axis`/`radial`/`ball` + TikZ `left color`/`ball color`/… keys), drop shadows, clip paths, double lines, layers, 10 arrow tip kinds — `stealth`, `latex`, `to`, `bar`, `||`, `circle`, `o`, `square`, `diamond`, `roundCap` — plus TikZ spellings `->`/`<-`/`<->`/`*` (color follows the edge stroke). Every geometry type is renderable — uncommon shapes fall back to their path outline |
 | `layout` | `chain`, `matrix`, `tree`, `layered` (Sugiyama DAG) and `graph` (force-directed Fruchterman–Reingold + circular) auto-layout builders; `pic.add(result)` puts a result in a picture with its node names registered |
 | `text` | `measureText` — deterministic per-character font metrics, identical in Node, workers and the browser (so SSR output doesn't reflow on hydration); powers auto-sized nodes (`node({ text })` with no width/height). Opt into the browser's own canvas measurement with `setTextMeasurementBackend('canvas')`. `placeText` — directional label placement for bare text (same ray math as node labels) |

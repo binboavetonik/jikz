@@ -17,8 +17,7 @@
  * Plain text only — KaTeX formulas cannot flow along a curve
  * (foreignObject is rectangular); use a straight `pic.text` for math.
  */
-import type { Point } from '../core/Point'
-import { Path, polylinePath } from './Path'
+import type { Path } from './Path'
 import { toPath, type PathLike } from './PathLike'
 
 /**
@@ -55,23 +54,6 @@ export interface TextPathOptions {
   letterSpacing?: number
 }
 
-/** Samples for the reversed guide path used by `side: 'right'`. */
-const REVERSE_SAMPLES = 100
-
-/**
- * Reverse a path for `side: 'right'` by dense resampling. Path.reverse
- * only handles M/L/C segments (arcs and quadratics are dropped), and
- * a guide path never needs curve exactness — it is invisible — so a
- * 100-sample polyline is both simpler and total.
- */
-function reversedGuide(p: Path): Path {
-  const pts: Point[] = []
-  for (let i = REVERSE_SAMPLES; i >= 0; i--) {
-    pts.push(p.pointAt(i / REVERSE_SAMPLES))
-  }
-  return polylinePath(pts)
-}
-
 /**
  * A path plus text riding it — what {@link textAlongPath} returns. The base
  * path itself is never painted (it is a guide, like TikZ's decorated
@@ -85,7 +67,7 @@ export class TextPath {
   readonly path: Path
 
   constructor(path: Path, readonly text: string, readonly options: TextPathOptions = {}) {
-    this.path = options.side === 'right' ? reversedGuide(path) : path
+    this.path = options.side === 'right' ? path.reverse() : path
   }
 
   /** The same text along the guide written in `frame` — see `Frame`. */

@@ -737,15 +737,16 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
    * then each mark as its own element — placed at its position, rotated
    * to the tangent, painted in the path's stroke color (the arrowhead
    * convention). An arrow tip has the size it would have at the end of
-   * this line.
+   * this line. The marks of a `bare` one are a group by themselves.
    */
   renderMarkedPath(mp: MarkedPath, options?: RenderOptions): SVGElement {
-    const el = this.renderPathData(mp.path.toSVGPath(), options)
-    if (mp.marks.length === 0) return el
-
     const style = this.getStyle(options)
-    const color = style.stroke ?? '#000'
-    const target = this.getTarget()
+    const { stroke = '#000', fill = 'none' } = style
+    const target = mp.bare ? this.getTarget().group() : this.getTarget()
+    const el = mp.bare
+      ? this.applyOptions(target.attr(style.opacity === undefined ? {} : { opacity: style.opacity }), options)
+      : this.renderPathData(mp.path.toSVGPath(), options)
+    const color = mp.bare && stroke === 'none' ? fill : stroke
 
     for (const m of mp.marks) {
       const place = `translate(${m.point.x} ${m.point.y}) rotate(${m.angle})`
@@ -754,9 +755,11 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
         target.path(d).attr({ ...paint, transform: `${place} translate(${-refX} 0)` })
         continue
       }
-      const paint = m.filled
-        ? { fill: color, stroke: 'none' }
-        : { fill: 'none', stroke: color, 'stroke-width': m.strokeWidth ?? 1.5 }
+      const paint = !m.filled
+        ? { fill: 'none', stroke: color, 'stroke-width': m.strokeWidth ?? 1.5 }
+        : mp.bare && fill !== 'none'
+          ? { fill, stroke, 'stroke-width': (style.strokeWidth ?? 1) / m.scale }
+          : { fill: color, stroke: 'none' }
       const transform =
         place +
         (m.scale !== 1 ? ` scale(${m.scale})` : '') +

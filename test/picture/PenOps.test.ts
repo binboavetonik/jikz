@@ -19,8 +19,8 @@ describe('pen path operations', () => {
     pic.pen().moveTo(50, 50).circle(10).lineTo(80, 50)
     pic.pen().moveTo(10, 10).ellipse(8, 4)
     const svg = pic.toSVG({ width: 100, height: 100 })
-    expect(d(svg)[0]).toBe('M 50 50 M 60 50 A 10 10 0 0 1 40 50 A 10 10 0 0 1 60 50 Z M 50 50 L 80 50')
-    expect(d(svg)[1]).toBe('M 10 10 M 18 10 A 8 4 0 0 1 2 10 A 8 4 0 0 1 18 10 Z')
+    expect(d(svg)[0]).toBe('M 60 50 A 10 10 0 0 1 40 50 A 10 10 0 0 1 60 50 Z M 50 50 L 80 50')
+    expect(d(svg)[1]).toBe('M 18 10 A 8 4 0 0 1 2 10 A 8 4 0 0 1 18 10 Z')
   })
 
   it('arc uses TikZ center-form angles and moves the pen to the end', () => {
@@ -78,7 +78,7 @@ describe('pen path operations', () => {
     const pic = picture()
     pic.pen().moveTo(-5, -5).grid(15, 5, { step: 10 })
     const path = d(pic.toSVG({ width: 40, height: 20 }))[0]!
-    expect(path).toBe('M -5 -5 M 0 -5 L 0 5 M 10 -5 L 10 5 M -5 0 L 15 0')
+    expect(path).toBe('M 0 -5 L 0 5 M 10 -5 L 10 5 M -5 0 L 15 0')
     const none = picture()
     none.pen().moveTo(0, 0).grid(10, 10, { step: 0 })
     expect(d(none.toSVG({ width: 10, height: 10 }))).toEqual([])
@@ -97,7 +97,7 @@ describe('pen path operations', () => {
     const pic = picture()
     pic.pen().moveTo(0, 10).sin(point(10, 0)).cos(point(20, 10))
     const path = d(pic.toSVG({ width: 30, height: 20 }))[0]!
-    expect(path).toBe('M 0 10 C 3.6 4.345, 6.4 0, 10 0 C 13.6 0, 16.4 5.655, 20 10')
+    expect(path).toBe('M 0 10 C 3.6 4.345, 6.4 0, 10 0 C 13.6 0, 16.4 4.345, 20 10')
   })
 
   it('node registers a real named node at the pen or at pos, painted after the path', () => {

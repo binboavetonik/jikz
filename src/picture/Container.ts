@@ -1046,7 +1046,11 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
     return source ? inverse.compose(source) : inverse
   }
 
-  protected resolveEndpoint(spec: PictureEndpoint): PointLike | Anchorable {
+  /**
+   * What an endpoint stands for, screen px: a node, for a bare node
+   * name, so that a line can stop at its border, or else a point.
+   */
+  resolveEndpoint(spec: PictureEndpoint): PointLike | Anchorable {
     if (typeof spec !== 'string') {
       // A raw point is written in the frame; an Anchorable is geometry
       // already (its anchors are screen space).

@@ -1,5 +1,8 @@
 import { Point, point } from '../core/Point'
 import type { PointLike } from '../core/types'
+import { Transform } from '../core/Transform'
+import { degToRad } from '../utils/math'
+import { mapRadii } from './arcMath'
 import { Track } from './Track'
 import { bezierControlPoints, type BezierRouteOptions } from './bezier'
 
@@ -22,33 +25,71 @@ export interface PathSegment {
   sweep?: boolean
 }
 
-/**
- * Options for creating a path
- */
-export interface PathOptions {
-  /**
-   * Whether the path is closed
-   */
-  closed?: boolean
+/** Keys of `arc` — TikZ `arc[start angle, end angle, radius]`. */
+export interface PenArcOptions {
+  /** Start angle, degrees, in the picture's frame. Default 0. */
+  start?: number
+  /** End angle; give `end` or `delta`. */
+  end?: number
+  /** Angle swept from `start`; give `end` or `delta`. */
+  delta?: number
+  /** Radius, in coordinate units. */
+  radius?: number
+  /** Elliptical radii, in coordinate units (override `radius`). */
+  xRadius?: number
+  yRadius?: number
+}
+
+/** Keys of `grid` — TikZ `grid[step, xstep, ystep]`. */
+export interface PenGridOptions {
+  /** Grid step in coordinate units (default 1). */
+  step?: number
+  xstep?: number
+  ystep?: number
+}
+
+/** Keys of `circle`/`ellipse`, in coordinate units. */
+export interface PenCircleOptions {
+  radius?: number
+  xRadius?: number
+  yRadius?: number
 }
 
 /**
- * A chainable path builder inspired by TikZ paths
+ * A chainable path builder, TikZ's path operations as methods. Every
+ * method returns a new path. One that is drawn on before any `moveTo`
+ * begins at the origin, as in TikZ.
  */
 export class Path {
   readonly kind = 'path' as const
-  private _segments: PathSegment[] = []
-  private _currentPoint: Point = point(0, 0)
+  private readonly _segments: readonly PathSegment[]
+  /** Where the pen is, and whether it was lifted to get there. */
+  private _currentPoint: Point
+  private lifted: boolean
 
-  constructor(segments: PathSegment[] = []) {
+  constructor(segments: readonly PathSegment[] = []) {
     this._segments = segments
-    // Set current point to the last point in the path
-    if (segments.length > 0) {
-      const lastSeg = segments[segments.length - 1]!
-      if (lastSeg.points.length > 0) {
-        this._currentPoint = lastSeg.points[lastSeg.points.length - 1]!
-      }
-    }
+    const last = segments[segments.length - 1]
+    // A closed piece ends where it began.
+    this.lifted = !last || last.type === 'Z'
+    let i = segments.length - 1
+    if (last?.type === 'Z') while (i > 0 && segments[i]!.type !== 'M') i--
+    const points = segments[i]?.points ?? []
+    this._currentPoint = points[points.length - 1] ?? point(0, 0)
+  }
+
+  /** This path with more drawn on it. */
+  private draw(...segments: PathSegment[]): Path {
+    const start: PathSegment[] = this.lifted ? [{ type: 'M', points: [this._currentPoint] }] : []
+    return new Path([...this._segments, ...start, ...segments])
+  }
+
+  /** This path with the pen lifted and put down elsewhere; a piece begins there when something is drawn. */
+  private park(at: PointLike): Path {
+    const parked = new Path(this._segments)
+    parked._currentPoint = point(at.x, at.y)
+    parked.lifted = true
+    return parked
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -62,11 +103,19 @@ export class Path {
     return this._segments
   }
 
-  /**
-   * Get the current point (end of path)
-   */
+  /** The current point: where the next segment starts. After `close()` that is where the piece began. */
   get currentPoint(): Point {
     return this._currentPoint
+  }
+
+  /** The pieces drawn without lifting the pen, each as a path of its own. */
+  get subpaths(): Path[] {
+    const pieces: PathSegment[][] = []
+    for (const seg of this._segments) {
+      if (seg.type === 'M' || pieces.length === 0) pieces.push([])
+      pieces[pieces.length - 1]!.push(seg)
+    }
+    return pieces.filter((p) => p.some((seg) => seg.type !== 'M')).map((p) => new Path(p))
   }
 
   /**
@@ -76,36 +125,20 @@ export class Path {
     return this._segments.length === 0
   }
 
-  /**
-   * Check if path is closed
-   */
+  /** Whether the path ends in a `close()`. */
   get isClosed(): boolean {
     const last = this._segments[this._segments.length - 1]
     return last?.type === 'Z'
   }
 
-  /**
-   * Get the starting point of the path
-   */
+  /** Where the path begins. */
   get startPoint(): Point | null {
-    if (this._segments.length === 0) return null
-    const first = this._segments[0]!
-    return first.points[0] ?? null
+    return this._segments[0]?.points[0] ?? null
   }
 
-  /**
-   * Get the ending point of the path
-   */
+  /** Where the path ends; a closed one ends where its last piece began. */
   get endPoint(): Point | null {
-    if (this._segments.length === 0) return null
-    for (let i = this._segments.length - 1; i >= 0; i--) {
-      const seg = this._segments[i]!
-      if (seg.type === 'Z') continue
-      if (seg.points.length > 0) {
-        return seg.points[seg.points.length - 1]!
-      }
-    }
-    return this.startPoint
+    return this.isEmpty ? null : new Path(this._segments)._currentPoint
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -116,22 +149,14 @@ export class Path {
    * Move to a point (starts a new subpath)
    */
   moveTo(p: PointLike): Path {
-    const pt = point(p.x, p.y)
-    const newSegments = [...this._segments, { type: 'M' as const, points: [pt] }]
-    const path = new Path(newSegments)
-    path._currentPoint = pt
-    return path
+    return new Path([...this._segments, { type: 'M', points: [point(p.x, p.y)] }])
   }
 
   /**
    * Draw a line to a point
    */
   lineTo(p: PointLike): Path {
-    const pt = point(p.x, p.y)
-    const newSegments = [...this._segments, { type: 'L' as const, points: [pt] }]
-    const path = new Path(newSegments)
-    path._currentPoint = pt
-    return path
+    return this.draw({ type: 'L', points: [point(p.x, p.y)] })
   }
 
   /**
@@ -159,31 +184,17 @@ export class Path {
    * Draw a cubic bezier curve
    */
   curveTo(cp1: PointLike, cp2: PointLike, end: PointLike): Path {
-    const pt1 = point(cp1.x, cp1.y)
-    const pt2 = point(cp2.x, cp2.y)
-    const ptEnd = point(end.x, end.y)
-    const newSegments = [...this._segments, { type: 'C' as const, points: [pt1, pt2, ptEnd] }]
-    const path = new Path(newSegments)
-    path._currentPoint = ptEnd
-    return path
+    return this.draw({ type: 'C', points: [cp1, cp2, end].map((p) => point(p.x, p.y)) })
   }
 
   /**
    * Draw a smooth cubic bezier (auto-calculate first control point)
    */
   smoothCurveTo(cp2: PointLike, end: PointLike): Path {
-    // Calculate cp1 as reflection of previous control point
-    let cp1: Point
-    const lastSeg = this._segments[this._segments.length - 1]
-    if (lastSeg?.type === 'C' && lastSeg.points.length >= 2) {
-      const prevCp2 = lastSeg.points[1]!
-      cp1 = this._currentPoint.add(
-        this._currentPoint.x - prevCp2.x,
-        this._currentPoint.y - prevCp2.y
-      )
-    } else {
-      cp1 = this._currentPoint
-    }
+    // The first control point mirrors the previous curve's second.
+    const last = this._segments[this._segments.length - 1]
+    const at = this._currentPoint
+    const cp1 = last?.type === 'C' && !this.lifted ? last.points[1]!.toward(at, 2) : at
     return this.curveTo(cp1, cp2, end)
   }
 
@@ -191,12 +202,7 @@ export class Path {
    * Draw a quadratic bezier curve
    */
   quadraticTo(cp: PointLike, end: PointLike): Path {
-    const ptCp = point(cp.x, cp.y)
-    const ptEnd = point(end.x, end.y)
-    const newSegments = [...this._segments, { type: 'Q' as const, points: [ptCp, ptEnd] }]
-    const path = new Path(newSegments)
-    path._currentPoint = ptEnd
-    return path
+    return this.draw({ type: 'Q', points: [point(cp.x, cp.y), point(end.x, end.y)] })
   }
 
   /**
@@ -210,22 +216,7 @@ export class Path {
     sweep: boolean,
     end: PointLike
   ): Path {
-    const ptEnd = point(end.x, end.y)
-    const newSegments = [
-      ...this._segments,
-      {
-        type: 'A' as const,
-        points: [ptEnd],
-        rx,
-        ry,
-        rotation,
-        largeArc,
-        sweep,
-      },
-    ]
-    const path = new Path(newSegments)
-    path._currentPoint = ptEnd
-    return path
+    return this.draw({ type: 'A', points: [point(end.x, end.y)], rx, ry, rotation, largeArc, sweep })
   }
 
   /**
@@ -235,17 +226,9 @@ export class Path {
     return this.arcTo(radius, radius, 0, largeArc, sweep, end)
   }
 
-  /**
-   * Close the path
-   */
+  /** Close the piece being drawn: a line back to where it began, which is the current point again. */
   close(): Path {
-    const newSegments = [...this._segments, { type: 'Z' as const, points: [] }]
-    const path = new Path(newSegments)
-    // After close, current point returns to start
-    if (this.startPoint) {
-      path._currentPoint = this.startPoint
-    }
-    return path
+    return new Path([...this._segments, { type: 'Z', points: [] }])
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -288,9 +271,9 @@ export class Path {
 
   /**
    * Smooth curve from the current point THROUGH `p` to `end`: two cubic
-   * segments joined at `p` with a shared tangent (Catmull-Rom, the same
-   * spline {@link smoothPath} uses), so the curve actually passes
-   * through the point rather than bulging toward it.
+   * segments joined at `p` with a shared tangent (Catmull-Rom), so the
+   * curve actually passes through the point rather than bulging toward
+   * it. For more points see {@link smoothPath}.
    */
   through(p: PointLike, end: PointLike): Path {
     const p0 = this._currentPoint
@@ -314,6 +297,140 @@ export class Path {
    */
   bendTo(end: PointLike, angle: number): Path {
     return this.to(end, { bend: angle })
+  }
+
+  /**
+   * TikZ `rectangle (corner)`: the upright rectangle between the current
+   * point and `corner`, a closed piece of its own. The current point
+   * moves to `corner`, as in TikZ.
+   */
+  rectangle(corner: PointLike): Path {
+    const { x, y } = this._currentPoint
+    return (this.moved ? this : this.moveTo(this._currentPoint))
+      .lineTo(point(corner.x, y))
+      .lineTo(corner)
+      .lineTo(point(x, corner.y))
+      .close()
+      .park(corner)
+  }
+
+  /** Whether the path ends in a move: a piece is about to begin. */
+  private get moved(): boolean {
+    return this._segments[this._segments.length - 1]?.type === 'M'
+  }
+
+  /**
+   * TikZ `circle[radius=…]`: a circle round the current point, a closed
+   * piece of its own. The current point stays.
+   */
+  circle(radius: number | PenCircleOptions): Path {
+    const o = typeof radius === 'number' ? { radius } : radius
+    const rx = o.xRadius ?? o.radius ?? 1
+    const ry = o.yRadius ?? o.radius ?? 1
+    const { x, y } = this._currentPoint
+    const [left, right] = [point(x - rx, y), point(x + rx, y)]
+    const bare = this.moved ? new Path(this._segments.slice(0, -1)) : this
+    return bare
+      .moveTo(right)
+      .arcTo(rx, ry, 0, false, true, left)
+      .arcTo(rx, ry, 0, false, true, right)
+      .close()
+      .park(this._currentPoint)
+  }
+
+  /** TikZ `ellipse[x radius=…, y radius=…]` — see {@link circle}. */
+  ellipse(xRadius: number, yRadius: number): Path {
+    return this.circle({ xRadius, yRadius })
+  }
+
+  /**
+   * TikZ `arc[start angle=…, end angle=…, radius=…]`: along the circle
+   * or ellipse on which the current point lies at `start`, to `end` or
+   * by `delta`.
+   */
+  arc(options: PenArcOptions): Path
+  arc(start: number, end: number, radius: number): Path
+  arc(a: PenArcOptions | number, end?: number, radius?: number): Path {
+    const o: PenArcOptions = typeof a === 'number' ? { start: a, end, radius } : a
+    const from = this._currentPoint
+    const rx = o.xRadius ?? o.radius ?? 1
+    const ry = o.yRadius ?? o.radius ?? 1
+    const s = o.start ?? 0
+    const turn = (o.end ?? s + (o.delta ?? 90)) - s
+    const snap = (v: number) => Math.round(v * 1e9) / 1e9 // cos(90°) is 6e-17, not 0
+    const on = (angle: number) => point(rx * Math.cos(degToRad(angle)), ry * Math.sin(degToRad(angle)))
+    const at = (angle: number) => {
+      const { x, y } = from.sub(on(s)).add(on(angle))
+      return point(snap(x), snap(y))
+    }
+    // SVG draws nothing for an arc that ends where it starts: one that
+    // comes (nearly) all the way round is drawn as half-turns.
+    const pieces = Math.abs(turn) < 359 ? 1 : Math.ceil(Math.abs(turn) / 180 - 1e-9)
+    const largeArc = pieces === 1 && Math.abs(turn) > 180
+    return this.draw(
+      ...Array.from({ length: pieces }, (_, i): PathSegment => {
+        const points = [at(s + (turn * (i + 1)) / pieces)]
+        return { type: 'A', points, rx, ry, rotation: 0, largeArc, sweep: turn > 0 }
+      })
+    )
+  }
+
+  /**
+   * TikZ `grid[step=…] (corner)`: lines at the multiples of `step` in
+   * the box between the current point and `corner`, so they run through
+   * the origin wherever the box starts. The current point moves to
+   * `corner`.
+   */
+  grid(corner: PointLike, options: PenGridOptions = {}): Path {
+    const from = this._currentPoint
+    const { step = 1, xstep = step, ystep = step } = options
+    const [x0, x1] = from.x < corner.x ? [from.x, corner.x] : [corner.x, from.x]
+    const [y0, y1] = from.y < corner.y ? [from.y, corner.y] : [corner.y, from.y]
+    const lines = [
+      ...multiples(xstep, x0, x1).map((x) => [point(x, y0), point(x, y1)]),
+      ...multiples(ystep, y0, y1).map((y) => [point(x0, y), point(x1, y)]),
+    ]
+    const kept = this.moved ? this._segments.slice(0, -1) : this._segments
+    return new Path([
+      ...kept,
+      ...lines.flatMap(([a, b]): PathSegment[] => [
+        { type: 'M', points: [a!] },
+        { type: 'L', points: [b!] },
+      ]),
+    ]).park(corner)
+  }
+
+  /**
+   * TikZ `parabola[bend=(b)] (end)`: a parabola to `end`, its vertex
+   * the current point or, when given, `bend`. Exact: each half is one
+   * quadratic Bézier.
+   */
+  parabola(end: PointLike, options: { bend?: PointLike } = {}): Path {
+    const { x, y } = this._currentPoint
+    const { bend } = options
+    if (!bend) return this.quadraticTo(point((x + end.x) / 2, y), end)
+    return this.quadraticTo(point((x + bend.x) / 2, bend.y), bend).quadraticTo(
+      point((end.x + bend.x) / 2, bend.y),
+      end
+    )
+  }
+
+  /**
+   * TikZ `sin (end)`: a quarter of a sine wave fitted between the
+   * current point, where it is steepest, and `end`, where it is level.
+   * One cubic Bézier, within 0.2% of the true curve.
+   */
+  sin(end: PointLike): Path {
+    const { x, y } = this._currentPoint
+    const [dx, dy] = [end.x - x, end.y - y]
+    return this.curveTo(point(x + 0.36 * dx, y + 0.5655 * dy), point(x + 0.64 * dx, end.y), end)
+  }
+
+  /** TikZ `cos (end)`: the same wave from its crest, level at the current point and steepest at `end`. */
+  cos(end: PointLike): Path {
+    const { x, y } = this._currentPoint
+    const [dx, dy] = [end.x - x, end.y - y]
+    return this.curveTo(point(x + 0.36 * dx, y), point(x + 0.64 * dx, y + 0.4345 * dy), end)
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -346,7 +463,9 @@ export class Path {
 
   /** The direction of travel a fraction of the way along, degrees; on a corner, half way round it. */
   tangentAt(t: number): number {
-    return this.pointAt(t - 1e-3).angleTo(this.pointAt(t + 1e-3))
+    const track = Track.of(this)
+    if (track.pieces.length === 0) return 0
+    return point(0, 0).angleTo(track.place(Math.min(1, Math.max(0, t)) * track.length).heading)
   }
 
   /**
@@ -381,49 +500,39 @@ export class Path {
   // Transformations
   // ─────────────────────────────────────────────────────────────────────────────
 
+  /** The path moved, turned, scaled or sheared by a transform. */
+  transform(t: Transform): Path {
+    const mirrored = t.determinant < 0
+    return new Path(
+      this._segments.map((seg) => ({
+        ...seg,
+        points: seg.points.map((p) => p.transform(t.matrix)),
+        ...(seg.type === 'A'
+          ? { ...mapRadii(t, seg.rx ?? 0, seg.ry ?? 0, seg.rotation ?? 0), sweep: seg.sweep !== mirrored }
+          : {}),
+      }))
+    )
+  }
+
   /**
    * Translate the path
    */
   translate(dx: number, dy: number): Path {
-    const newSegments = this._segments.map((seg) => ({
-      ...seg,
-      points: seg.points.map((p) => p.add(dx, dy)),
-    }))
-    return new Path(newSegments)
+    return this.transform(Transform.translation(dx, dy))
   }
 
   /**
    * Scale the path around a center point
    */
   scale(sx: number, sy: number = sx, center: PointLike = { x: 0, y: 0 }): Path {
-    const newSegments = this._segments.map((seg) => ({
-      ...seg,
-      points: seg.points.map((p) =>
-        point(center.x + (p.x - center.x) * sx, center.y + (p.y - center.y) * sy)
-      ),
-      rx: seg.rx !== undefined ? Math.abs(seg.rx * sx) : undefined,
-      ry: seg.ry !== undefined ? Math.abs(seg.ry * sy) : undefined,
-      // A mirror image turns the other way.
-      sweep: sx * sy < 0 && seg.sweep !== undefined ? !seg.sweep : seg.sweep,
-      rotation: sx * sy < 0 && seg.rotation ? 360 - seg.rotation : seg.rotation,
-    }))
-    return new Path(newSegments)
+    return this.transform(new Transform([sx, 0, 0, sy, center.x * (1 - sx), center.y * (1 - sy)]))
   }
 
   /**
    * Rotate the path around a center point
    */
   rotate(angle: number, center: PointLike = { x: 0, y: 0 }): Path {
-    const centerPt = point(center.x, center.y)
-    const newSegments = this._segments.map((seg) => ({
-      ...seg,
-      points: seg.points.map((p) => p.rotateAround(centerPt, angle)),
-      rotation:
-        seg.rotation !== undefined
-          ? (((seg.rotation + angle) % 360) + 360) % 360
-          : undefined,
-    }))
-    return new Path(newSegments)
+    return this.transform(Transform.rotationAround(center.x, center.y, angle))
   }
 
   /**
@@ -523,8 +632,15 @@ export class Path {
   }
 }
 
+/** The multiples of `step` from `lo` to `hi`, both included; none for a step of 0. */
+function multiples(step: number, lo: number, hi: number): number[] {
+  const out: number[] = []
+  if (step > 0) for (let i = Math.ceil(lo / step - 1e-9); i * step <= hi + step * 1e-9; i++) out.push(i * step)
+  return out
+}
+
 /** Whether `to()` options ask for a curve (out/in/bend set). */
-function hasRouting(o: BezierRouteOptions): boolean {
+export function hasRouting(o: BezierRouteOptions): boolean {
   return o.out !== undefined || o.in !== undefined || (o.bend ?? 0) !== 0
 }
 

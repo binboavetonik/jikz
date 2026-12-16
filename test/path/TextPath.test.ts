@@ -18,12 +18,11 @@ describe('textAlongPath', () => {
     expect(tp.bounds).toEqual(base.bounds)
   })
 
-  it('reverses the guide for side: right (arcs included, via resampling)', () => {
-    // A circle guide: Path.reverse would drop the arc segments, so
-    // side 'right' must resample instead.
+  it('reverses the guide for side: right, arcs as arcs', () => {
     const guide = circlePath(point(100, 100), 50)
     const tp = textAlongPath(guide, 'round', { side: 'right' })
-    expect(tp.path.segments.length).toBeGreaterThan(50)
+    expect(tp.path.segments.map((s) => s.type).join('')).toBe('MAAZ')
+    expect(tp.path.segments[1]!.sweep).toBe(false)
     const first = tp.path.startPoint!
     const orig = guide.startPoint!
     expect(first.x).toBeCloseTo(orig.x, 0)

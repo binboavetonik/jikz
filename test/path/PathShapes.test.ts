@@ -3,9 +3,17 @@ import { describe, it, expect } from 'vitest'
 import { shapesAlongPath, footprints, FOOT_ARTWORK } from '../../src/path/PathShapes'
 import { line } from '../../src/geometry/Line'
 import { point } from '../../src/core/Point'
+import { mm } from '../../src/core/units'
 import { picture } from '../../src/picture/Picture'
+import { markPath } from '../../src/path/MarkedPath'
+import { pathFromSVG } from '../../src/path/svgPath'
 
 describe('shapesAlongPath', () => {
+  it('puts them 2.5mm apart by default', () => {
+    const [a, b] = shapesAlongPath(line(point(0, 0), point(100, 0)), { shape: 'stealth' }).marks
+    expect(b!.point.x - a!.point.x).toBeCloseTo(mm(2.5))
+  })
+
   it('places one shape every sep px from start to end', () => {
     const mp = shapesAlongPath(line(point(0, 0), point(100, 0)), { shape: { plotMark: 'square', size: 4 }, sep: 25 })
     expect(mp.marks.map((m) => m.point.x)).toEqual([0, 25, 50, 75, 100])
@@ -28,9 +36,25 @@ describe('footprints', () => {
     expect(Object.keys(FOOT_ARTWORK)).toEqual(['human', 'bird', 'gnome'])
   })
 
-  it('renders through a draw verb as a path plus glyphs', () => {
-    const svg = picture().draw(footprints(line(point(0, 20), point(100, 20)), { foot: 'bird' })).toSVG({ width: 100, height: 40 })
+  const guide = line(point(0, 20), point(100, 20))
+
+  it('stand in for the path, in the style it would have had', () => {
+    const draw = (style: object) => picture().draw(footprints(guide), { style }).toSVG({ width: 100, height: 40 })
+    const filled = draw({ stroke: 'none', fill: '#334155' })
+    expect(filled).not.toContain('M 0 20 L 100 20')
+    expect(filled.match(/<path/g)!.length).toBe(6)
+    expect(filled.match(/fill="#334155"/g)!.length).toBe(6)
+    // Without a fill they take the line's colour.
+    expect(draw({ stroke: '#dc2626' }).match(/fill="#dc2626" stroke="none"/g)!.length).toBe(6)
+  })
+
+  it('markPath keeps the path under its marks', () => {
+    const svg = picture().draw(markPath(guide, { mark: 'to', at: 0.5 })).toSVG({ width: 100, height: 40 })
     expect(svg).toContain('d="M 0 20 L 100 20"')
-    expect(svg.match(/<path/g)!.length).toBeGreaterThan(3)
+  })
+
+  it('a left foot mirrors the right one', () => {
+    const [right, left] = [-1, 1].map((s) => footprints(guide, { angle: 0 }).marks.find((m) => Math.sign(m.refY) === s)!)
+    expect(left!.d).toBe(pathFromSVG(right!.d).scale(1, -1).toSVGPath())
   })
 })

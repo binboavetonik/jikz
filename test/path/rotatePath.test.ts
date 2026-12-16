@@ -16,15 +16,15 @@ describe('rotatePathData', () => {
     expect(d).toBe('M 90 50 L 110 50 Z')
   })
 
-  it('rotates arcs: endpoint moves, x-axis-rotation shifts, sweep kept', () => {
-    // Circle outline: two half-arcs. Rotated 90° about its center
+  it('rotates arcs: the end moves, an ellipse turns with it, sweep kept', () => {
+    // Two halves of an ellipse. Rotated 90° about its center
     // (60,60): (50,60) → (60,50).
     const d = rotatePathData(
-      'M 50 60 A 10 10 0 1 0 70 60 A 10 10 0 1 0 50 60',
+      'M 50 60 A 10 5 0 1 0 70 60 A 10 5 0 1 0 50 60',
       90,
       { x: 60, y: 60 }
     )
-    expect(d).toBe('M 60 50 A 10 10 90 1 0 60 70 A 10 10 90 1 0 60 50')
+    expect(d).toBe('M 60 50 A 10 5 90 1 0 60 70 A 10 5 90 1 0 60 50')
   })
 
   it('converts relative commands to absolute and H/V to L', () => {

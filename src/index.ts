@@ -385,7 +385,6 @@ export {
   circleDecoration,
   squareDecoration,
   decoration,
-  // Dash patterns
   // Path operations
   offsetPath,
   doublePath,
@@ -395,17 +394,15 @@ export {
   joinPaths,
   roundCorners,
   shortenPath,
-  // Brace/bracket
-  bracePath,
-  bracketPath,
   // Path decorations (snake, zigzag, coil, etc.)
   snakePath,
   zigzagPath,
   coilPath,
   bumpsPath,
   sawPath,
-  randomPath,
-  braceDecorationPath,
+  randomStepsPath,
+  bracePath,
+  bracketPath,
   decoratePath,
   registerDecoration,
   hasDecoration,
@@ -434,14 +431,15 @@ export {
 export type {
   PathSegment,
   PathSegmentType,
-  PathOptions,
+  PenArcOptions,
+  PenGridOptions,
+  PenCircleOptions,
   DecorationType,
   DecorationPosition,
   DecorationOptions,
   PathDecorationOptions,
   CoilOptions,
-  BumpsOptions,
-  RandomOptions,
+  RandomStepsOptions,
   BraceOptions,
   PathDecorationType,
   BezierRouteOptions,
@@ -547,7 +545,7 @@ export {
 } from './picture'
 export { Pen, Frame, rel, screen, isRelative, isFrameMappable } from './picture'
 export type { FrameOptions, FrameName, RelativePoint, FrameMappable } from './picture'
-export type { PenOptions, PenHost, PenPoint, ToOptions, PenArcOptions, PenGridOptions, PenCircleOptions } from './picture'
+export type { PenOptions, PenHost, PenPoint, ToOptions } from './picture'
 export type { NodeOptionsFor, AddableItems, AddOptions, EveryOptions, StyleChain, StyleLevel, PictureEdgeOptions, PlacementOptions, AliasOptions } from './picture'
 export type {
   PictureEndpoint,

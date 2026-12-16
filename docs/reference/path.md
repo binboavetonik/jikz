@@ -13,9 +13,15 @@ path()
   .lineTo(p)            // straight segment
   .curveTo(c1, c2, p)   // cubic Bézier
   .quadraticTo(c, p)    // quadratic Bézier
-  .arcTo(r, largeArc, sweep, p)  // SVG endpoint arc
+  .arcTo(rx, ry, rotation, largeArc, sweep, p)  // SVG endpoint arc
   .close()              // Z
 ```
+
+It has TikZ's operations too, the same ones as the pen: `to` (with
+`out`/`in`/`bend`), `hvTo`, `vhTo`, `rectangle`, `circle`, `ellipse`,
+`arc({ start, end | delta, radius })`, `grid`, `parabola`, `sin` and
+`cos`. `transform(t)`, `translate`, `scale`, `rotate` and `reverse` give
+a changed copy, and `subpaths` the pieces drawn without lifting.
 
 Inspection: `segments`, `bounds` (tight: what the curve covers, not its
 control points), `toSVGPath()`, and by distance along it: `length`,
@@ -26,33 +32,65 @@ turns TikZ's `pos=t`, the curves' own parameter, into such a fraction.
 
 | function | purpose |
 |---|---|
-| `offsetPath(p, d)` | parallel curve at signed distance |
+| `offsetPath(p, d)` | a parallel `d` to the right of the way it runs, `-d` to the left; arcs stay arcs, corners are mitred |
 | `doublePath(p, spacing)` | TikZ `double` as two real offset paths |
-| `smoothPath(p, tension)` | polyline → spline |
+| `smoothPath(guide, tension = 0.5)` | TikZ `plot[smooth, tension=…]` through the points of a path or a `plot()`; `smooth cycle` for a closed one |
+| `subdividePath(p, n)` | `n` straight steps of equal length |
 | `subPath(p, t0, t1)` | the `t0..t1` portion by distance; curves stay curves |
 | `shortenPath(p, start, end)` | cut px off either end, along the path |
-| `reversePath(p)` | reverse direction |
-| `concatPaths(...)` | join end-to-start |
+| `roundCorners(p, inset)` | TikZ `rounded corners`, also where a line meets a curve |
+| `joinPaths([a, b, …], close?)` | one line through all of them, across any gaps |
 
-All demoed in [`examples/path-operations.ts`](../../examples/path-operations.ts).
+They work on every piece of a path drawn in several. Demoed in [`examples/path-operations.ts`](../../examples/path-operations.ts).
 
 ## Decorations (`src/path/PathDecorations.ts`)
 
-TikZ `decorations.pathmorphing` — transform any base path:
+TikZ's `decorate`: a path, a shape or a line drawn as something else.
+
+```ts
+pic.draw(snakePath(line(a, b)))
+pic.draw(zigzagPath(circle(c, 40), { amplitude: 4 }))
+pic.draw(bracePath(line(a, b), { raise: 6 }))
+```
 
 | function | TikZ decoration |
 |---|---|
-| `snakePath(base, { amplitude, wavelength })` | `snake` |
-| `zigzagPath(base, { amplitude, wavelength })` | `zigzag` |
-| `coilPath(base, { amplitude })` | `coil` |
-| `bracePath(a, b, amplitude, side)` | `brace` (annotation) |
-| `bracketPath(a, b, amplitude, side)` | square-bracket annotation |
+| `snakePath(guide, options)` | `snake` |
+| `zigzagPath(guide, options)` | `zigzag` |
+| `sawPath(guide, options)` | `saw` |
+| `bumpsPath(guide, options)` | `bumps` |
+| `coilPath(guide, { aspect, … })` | `coil` |
+| `randomStepsPath(guide, { seed, … })` | `random steps`; with the style `roundedCorners` it looks drawn by hand |
+| `bracePath(guide, { aspect, … })` | `brace` |
+| `bracketPath(guide, options)` | a square bracket; TikZ has none |
 
-The two annotations span from `a` to `b` and stand `amplitude` off
-that span, on `side` (`'left'` of a→b by default). `amplitude` has to
-be a visible fraction of the span or the brace flattens: the curl
-radius is half of it, capped at a quarter of the span so the two
-halves cannot fold through each other. See
+They share TikZ's options, all px:
+
+| option | default | |
+|---|---|---|
+| `amplitude` | 2.5pt; 10 for brace and bracket | how far it goes to either side |
+| `segmentLength` | 10pt | about how long one wave, tooth or coil is |
+| `raise` | 0 | distance from the guide |
+| `mirror` | `false` | on the right of the way the guide runs, not the left |
+| `preLength`, `postLength` | 0 | how much of either end stays as it is |
+| `pre`, `post` | `'lineto'` | `'moveto'` leaves those ends out |
+
+A decorated path begins and ends where its guide does, and a closed one
+closes. Random steps are the same on every run: `seed` picks others.
+
+Two things differ from TikZ on purpose. TikZ draws waves of exactly
+`segment length` and a straight bit at the end; jikz stretches them a
+little so that a whole number fits. And jikz fits each side of a guide
+with corners by itself, so a zigzag round a box keeps the box's corners.
+
+Sizes are px, and left is left as seen, in a `frame: 'math'` picture and
+a scaled scope too: the decoration is drawn round the guide as it lies
+on the page. So decorate last — move or cut the guide, not the result.
+
+`registerDecoration(name, fn)` adds one of your own, from a path in px
+to the one drawn instead, and `decoratePath(guide, name, options)` draws
+any by name. See
+[`examples/path-decorations.ts`](../../examples/path-decorations.ts) and
 [`examples/braces.ts`](../../examples/braces.ts).
 
 ## SVG path import (`pathFromSVG`)
@@ -84,14 +122,22 @@ Verbs: `moveTo`, `lineTo`/`to` (with `out`/`in`/`bend`), `hvTo`,
 operations `rectangle`, `circle`, `ellipse`, `arc({ start, end |
 delta, radius | xRadius, yRadius })`, `grid`, `parabola`, `sin`,
 `cos`; `label`, `node` (a real named node), `coordinate`, `push`.
-Points are `PointLike`, a name (`'A.north'`) or `rel(dx, dy)`.
+Points are `PointLike`, a name (`'A.north'`) or `rel(dx, dy)`, a step
+from the pen — as the second control point of a curve, from the curve's
+end.
 Options: `mode`, `style`, `shortenStart`, `shortenEnd`.
 
 Covered in [tutorial 5](../tutorials/05-paths-and-pen.md). Summary:
 one statement compiles to one path per style run; `label({ at })` hangs
 on the pen position, `label({ pos })` rides the last segment;
 `coordinate(name)` names the position; `push(options)` restyles
-mid-statement.
+mid-statement; `toPath()` is what was drawn, to decorate or offset.
+
+At a node named without an anchor a line stops at the border and the
+next sets off from it again, as in TikZ: `moveTo('A').hvTo('B')` is
+`(A) -| (B)`. A statement through such a node is not one line there, so
+to fill it go through `'A.center'`. `close()` runs back to the border of
+the node it began at.
 
 ## Shapes and footprints along a path (`src/path/PathShapes.ts`)
 
@@ -99,7 +145,10 @@ mid-statement.
 every `sep` px (TikZ `decorations.shapes`); `footprints(guide, {
 foot, footLength, stride, sep, angle })` alternates prints left and
 right of the path (TikZ `decorations.footprints`, feet `human`,
-`bird`, `gnome` or your own path data). Both return a `MarkedPath`.
+`bird`, `gnome` or path data of your own for a right foot). They stand
+in for the path, as in TikZ, in its style: filled in its `fill`, or
+without one in its `stroke`. `markPath` (TikZ's `markings`) keeps the
+path under its marks. All return a `MarkedPath`.
 Guides are paths, anything with an outline, or a line.
 
 ## Routers (`src/node/routers.ts`)

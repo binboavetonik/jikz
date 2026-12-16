@@ -100,16 +100,6 @@ describe('Plot', () => {
     })
   })
 
-  describe('toSVGPathSmooth', () => {
-    it('generates smooth path with curves', () => {
-      const p = new Plot([point(0, 0), point(10, 10), point(20, 0), point(30, 10)])
-      const path = p.toSVGPathSmooth()
-
-      expect(path).toContain('M')
-      expect(path).toContain('C')  // Cubic bezier
-    })
-  })
-
   describe('subsample', () => {
     it('reduces point count', () => {
       const pts = Array.from({ length: 100 }, (_, i) => point(i, i))

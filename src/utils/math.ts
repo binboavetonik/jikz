@@ -100,3 +100,9 @@ export function circumcenterOf(
     y: ay + (bax * cSq - cax * bSq) / d,
   }
 }
+
+/** Numbers from 0 to 1 that look random and are the same for the same seed. */
+export function random(seed: number): () => number {
+  let state = seed
+  return () => (state = (state * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
+}

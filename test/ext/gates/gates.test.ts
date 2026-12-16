@@ -44,7 +44,7 @@ describe('gateShapes', () => {
   it('resolves by name once handed to a picture', () => {
     const pic = picture({ shapes: gateShapes })
     pic.node('A', { shape: 'nand', at: point(50, 50) })
-    expect(pic.toSVG({ width: 100, height: 100 })).toContain('A 5 5 0 1 0')
+    expect(pic.toSVG({ width: 100, height: 100 })).toContain('A 5 5 0 0 1')
   })
 })
 
@@ -192,7 +192,7 @@ describe('gate geometry', () => {
     const d = notGate().toSVGPath()
     // The bubble is a Circle's own outline — one spelling, shared with
     // the circuit symbols that draw small circles.
-    expect(d).toContain('M 25 0 A 5 5 0 1 0 35 0 A 5 5 0 1 0 25 0')
+    expect(d).toContain('M 35 0 A 5 5 0 0 1 25 0 A 5 5 0 0 1 35 0 Z')
   })
 })
 
@@ -321,7 +321,7 @@ describe('gates through the picture', () => {
 
     expect(svg).toContain('<path') // gate bodies + edge
     expect(svg).toContain('A 25 25 0 0 0') // AND D-shape arc
-    expect(svg).toContain('A 5 5 0 1 0') // bubble present
+    expect(svg).toContain('A 5 5 0 0 1') // bubble present
   })
 
   it('createShape builds gates by name', () => {

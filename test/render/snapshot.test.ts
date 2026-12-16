@@ -124,7 +124,7 @@ describe('snapshot: named-anchor edge', () => {
 describe('snapshot: decorated path', () => {
   it('renders a snake-decorated path', () => {
     const base = path().moveTo(point(10, 50)).lineTo(point(190, 50))
-    const snake = snakePath(base, { amplitude: 8, wavelength: 20 })
+    const snake = snakePath(base, { amplitude: 8, segmentLength: 20 })
     const svg = render({ width: 200, height: 100 }, (r) => {
       r.renderPath(snake)
     })

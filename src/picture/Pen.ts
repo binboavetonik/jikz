@@ -24,7 +24,10 @@
  *   - `coordinate(name)` names the current pen position (TikZ
  *     `coordinate (A)` mid-path); every endpoint argument also accepts
  *     a name string, so `\draw (A) -- (B)` is
- *     `pen.moveTo('A').lineTo('B')`.
+ *     `pen.moveTo('A').lineTo('B')`. A line to a bare node name stops
+ *     at the node's border and the next one sets off from it again, so
+ *     the statement is not one unbroken line there; `'A.center'` draws
+ *     through.
  *   - `push(options)` restyles mid-statement (TikZ `[...]` between
  *     coordinates): subsequent segments compile to a NEW path item
  *     whose options inherit and override the current run's — one pen
@@ -37,15 +40,24 @@
  * resolved when `.label()` is called (same philosophy as node labels:
  * they don't track later mutations).
  *
- * The path is built in the coordinates the statement is written in and
- * mapped to screen px as it expands (see {@link Frame}), so every verb
+ * Each operation is drawn in the coordinates the statement is written
+ * in and then mapped to screen px (see {@link Frame}), so every verb
  * works alike in a `frame: 'math'` picture and a transformed scope.
  */
 import { JikzError } from '../core/errors'
+import type { Anchorable } from '../core/Anchor'
 import { Point, point } from '../core/Point'
-import { degToRad } from '../utils/math'
 import type { PointLike } from '../core/types'
-import { Path, path } from '../path/Path'
+import { leaving } from '../node/border'
+import {
+  hasRouting,
+  path,
+  Path,
+  type PenArcOptions,
+  type PenCircleOptions,
+  type PenGridOptions,
+  type PathSegment,
+} from '../path/Path'
 import { shortenPath } from '../path/PathOperations'
 import { bezierControlPoints, type BezierRouteOptions } from '../path/bezier'
 import {
@@ -87,6 +99,8 @@ export type ToOptions = BezierRouteOptions
 export interface PenHost {
   coordinate(name: string, at: PointLike): unknown
   resolve(spec: string): Point
+  /** What a name stands for, screen px: a node, whose border lines stop at, or a point. */
+  resolveEndpoint?(spec: string): PointLike | Anchorable
   /** The frame the pen's coordinates are written in. */
   readonly frame?: Frame
   /** A label with the container's `every.text` and the label default folded in. */
@@ -97,52 +111,23 @@ export interface PenHost {
   node?(name: string, options: Record<string, unknown>): unknown
 }
 
-/** Keys of the pen's `arc` — TikZ `arc[start angle, end angle, radius]`. */
-export interface PenArcOptions {
-  /** Start angle, degrees, in the picture's frame. Default 0. */
-  start?: number
-  /** End angle; give `end` or `delta`. */
-  end?: number
-  /** Angle swept from `start`; give `end` or `delta`. */
-  delta?: number
-  /** Radius, in coordinate units. */
-  radius?: number
-  /** Elliptical radii, in coordinate units (override `radius`). */
-  xRadius?: number
-  yRadius?: number
-}
-
-/** Keys of the pen's `grid` — TikZ `grid[step, xstep, ystep]`. */
-export interface PenGridOptions {
-  /** Grid step in coordinate units (default 1). */
-  step?: number
-  xstep?: number
-  ystep?: number
-}
-
-/** Keys of the pen's `circle`/`ellipse`, in coordinate units. */
-export interface PenCircleOptions {
-  radius?: number
-  xRadius?: number
-  yRadius?: number
-}
-
 /**
  * A point, a named reference — `"A"`, `"A.north"`, `"A.45"` — or a
- * relative step `rel(dx, dy)` (TikZ `++(dx, dy)`) from the pen.
+ * relative step `rel(dx, dy)` (TikZ `++(dx, dy)`) from the pen; as the
+ * second control point of a curve, from the curve's end.
  */
 export type PenPoint = PointLike | string | RelativePoint
 
-/**
- * One styling run of a pen statement: segments appended between
- * `pic.pen()`/`push()` calls compile to one path item with these
- * options. The builder of a pushed run starts with an implicit move
- * to the pen position, so corner verbs (`hvTo`/`vhTo`) see the right
- * current point.
- */
+/** One styling run of a pen statement, what is drawn between two `push()` calls, in screen px. */
 interface PenRun {
   options: PenOptions
-  builder: Path
+  path: Path
+}
+
+/** A place in a statement: a point as written, and the node it is the middle of when named by that. */
+interface Place {
+  at: Point
+  node?: Anchorable
 }
 
 /**
@@ -155,34 +140,33 @@ export class Pen {
   private readonly host?: PenHost
   private runs: PenRun[]
   private texts: { at: Point; text: string; options?: PictureTextOptions }[] = []
-  private penPoint?: Point
-  private subpathStart?: Point
-  /**
-   * The operation just drawn, as a standalone single-subpath Path —
-   * `pos` labels ride this via pathLabelPoint (arc-length t, numeric
-   * tangent). One operation may append several segments (hvTo).
-   */
-  private lastOp?: Path
+  private pen?: Place
+  /** Where the piece being drawn began, which `close()` goes back to. */
+  private start?: Place
+  /** Whether the run's path ends at the pen, to be gone on from. */
+  private joined = false
+  /** Whether a node has interrupted the piece. */
+  private broken = false
+  /** The operation just drawn, screen px: what `pos` rides. */
+  private drawn?: Path
 
   constructor(options: PenOptions = {}, host?: PenHost) {
     this.host = host
-    this.runs = [{ options, builder: path() }]
+    this.runs = [{ options, path: path() }]
   }
 
   /** Current pen position as written, undefined before the first moveTo/lineTo. */
   get position(): Point | undefined {
-    return this.penPoint
+    return this.pen?.at
   }
 
   /** Lift the pen and move (TikZ pen position after `(a)`). */
   moveTo(p: PenPoint): this
   moveTo(x: number, y: number): this
   moveTo(a: PenPoint | number, b?: number): this {
-    const p = this.pt(a, b)
-    this.run.builder = this.run.builder.moveTo(p)
-    this.penPoint = p
-    this.subpathStart = p
-    this.lastOp = undefined
+    this.pen = this.start = this.place(a, b)
+    this.joined = this.broken = false
+    this.drawn = undefined
     return this
   }
 
@@ -190,11 +174,8 @@ export class Pen {
   lineTo(p: PenPoint): this
   lineTo(x: number, y: number): this
   lineTo(a: PenPoint | number, b?: number): this {
-    if (!this.penPoint) {
-      return typeof a === 'number' ? this.moveTo(a, b ?? 0) : this.moveTo(a as PenPoint)
-    }
-    const to = this.pt(a, b)
-    return this.apply('lineTo', (p) => p.lineTo(to))
+    if (!this.pen) return this.moveTo(a as number, b as number)
+    return this.line('lineTo', this.place(a, b), (p, to) => p.lineTo(to))
   }
 
   /**
@@ -218,27 +199,21 @@ export class Pen {
   to(p: PenPoint, options?: ToOptions): this
   to(x: number, y: number, options?: ToOptions): this
   to(a: PenPoint | number, b?: number | ToOptions, c?: ToOptions): this {
-    let end: Point
-    let options: ToOptions | undefined
-    if (typeof a === 'number') {
-      end = this.pt(a, typeof b === 'number' ? b : 0)
-      options = typeof b === 'object' ? b : c
-    } else {
-      end = this.pt(a as PenPoint)
-      options = typeof b === 'object' ? b : undefined
-    }
-
+    const options = typeof b === 'object' ? b : c
+    const end = typeof b === 'number' ? b : undefined
     // Plain `to` (no out/in/bend) is a straight segment — TikZ's `--`.
-    if (!options || !hasRouting(options)) {
-      if (!this.penPoint) return this.moveTo(end)
-      return this.apply('lineTo', (p) => p.lineTo(end))
-    }
-
-    const [c1, c2] = bezierControlPoints(this.requirePen('to'), end, {
-      ...options,
-      bend: this.bend(options.bend),
+    if (!options || !hasRouting(options)) return this.lineTo(a as number, end as number)
+    return this.curve('to', this.place(a, end), (from, to) => {
+      const { frame } = this
+      const [p, q] = [this.px(from), this.px(to)]
+      const out = options.out === undefined ? undefined : frame.angle(options.out)
+      const back = options.in === undefined ? undefined : frame.angle(options.in)
+      const asked = options.bend ?? 0
+      const bend = frame.bend(asked === 'left' ? 30 : asked === 'right' ? -30 : asked)
+      const start = from.node?.anchor(out ?? p.angleTo(q) - bend) ?? p
+      const end = to.node?.anchor(back ?? q.angleTo(p) + bend) ?? q
+      return [start, ...bezierControlPoints(start, end, { ...options, out, in: back, bend }), end]
     })
-    return this.apply('curveTo', (p) => p.curveTo(c1, c2, end))
   }
 
   /** Horizontal segment to x (TikZ `… -| (x,y)` horizontal leg). */
@@ -265,44 +240,42 @@ export class Pen {
   hvTo(p: PenPoint): this
   hvTo(x: number, y: number): this
   hvTo(a: PenPoint | number, b?: number): this {
-    const to = this.pt(a, b)
-    return this.apply('hvTo', (p) => p.hvTo(to))
+    return this.line('hvTo', this.place(a, b), (p, to) => p.hvTo(to))
   }
 
   /** Corner operation, vertical leg then horizontal leg (TikZ `|-`). */
   vhTo(p: PenPoint): this
   vhTo(x: number, y: number): this
   vhTo(a: PenPoint | number, b?: number): this {
-    const to = this.pt(a, b)
-    return this.apply('vhTo', (p) => p.vhTo(to))
+    return this.line('vhTo', this.place(a, b), (p, to) => p.vhTo(to))
   }
 
   /**
-   * Cubic Bézier segment (TikZ `.. controls (c1) and (c2) ..`).
-   * `pos` labels ride the curve by arc length.
+   * Cubic Bézier segment (TikZ `.. controls (c1) and (c2) ..`). A
+   * relative `cp1` is a step from the pen, a relative `cp2` one from
+   * `end`, as in TikZ. `pos` labels ride the curve by arc length.
    */
   curveTo(cp1: PenPoint, cp2: PenPoint, end: PenPoint): this {
-    const c1 = this.pt(cp1)
-    const c2 = this.pt(cp2)
-    const e = this.pt(end)
-    return this.apply('curveTo', (p) => p.curveTo(c1, c2, e))
+    const to = this.place(end)
+    return this.controlled('curveTo', to, [this.pt(cp1), this.pt(cp2, undefined, to.at)])
   }
 
   /**
    * Smooth cubic continuation — the first control point mirrors the
-   * previous curve's second control point across the pen position.
+   * previous curve's second control point across the pen position. A
+   * relative `cp2` is a step from `end`.
    */
   smoothCurveTo(cp2: PenPoint, end: PenPoint): this {
-    const c2 = this.pt(cp2)
-    const e = this.pt(end)
-    return this.apply('smoothCurveTo', (p) => p.smoothCurveTo(c2, e))
+    const at = this.requirePen('smoothCurveTo')
+    const to = this.place(end)
+    const before = this.drawn?.segments[this.drawn.segments.length - 1]
+    const mirrored = before?.type === 'C' ? this.frame.unmap(before.points[1]!).toward(at, 2) : at
+    return this.controlled('smoothCurveTo', to, [mirrored, this.pt(cp2, undefined, to.at)])
   }
 
   /** Quadratic Bézier segment. */
   quadraticTo(cp: PenPoint, end: PenPoint): this {
-    const c = this.pt(cp)
-    const e = this.pt(end)
-    return this.apply('quadraticTo', (p) => p.quadraticTo(c, e))
+    return this.controlled('quadraticTo', this.place(end), [this.pt(cp)])
   }
 
   /**
@@ -318,27 +291,23 @@ export class Pen {
     sweep: boolean,
     end: PenPoint
   ): this {
-    const e = this.pt(end)
-    return this.apply('arcTo', (p) => p.arcTo(rx, ry, rotation, largeArc, sweep, e))
+    return this.line('arcTo', this.place(end), (p, to) => p.arcTo(rx, ry, rotation, largeArc, sweep, to))
   }
 
   /** Circular endpoint arc — {@link arcTo} with `rx = ry = radius`. */
   circularArcTo(radius: number, largeArc: boolean, sweep: boolean, end: PenPoint): this {
-    const e = this.pt(end)
-    return this.apply('circularArcTo', (p) => p.circularArcTo(radius, largeArc, sweep, e))
+    return this.arcTo(radius, radius, 0, largeArc, sweep, end)
   }
 
   /** Smooth curve through an intermediate point (TikZ `..` looseness). */
   through(p: PenPoint, end: PenPoint): this {
     const mid = this.pt(p)
-    const e = this.pt(end)
-    return this.apply('through', (b) => b.through(mid, e))
+    return this.line('through', this.place(end), (b, to) => b.through(mid, to))
   }
 
   /** Bent curve — TikZ `bend left=<angle>` / `bend right=<angle>`. */
   bendTo(end: PenPoint, angle: number): this {
-    const e = this.pt(end)
-    return this.apply('bendTo', (p) => p.to(e, { bend: this.bend(angle) }))
+    return this.to(end, { bend: angle })
   }
 
   /**
@@ -349,21 +318,8 @@ export class Pen {
   rectangle(corner: PenPoint): this
   rectangle(x: number, y: number): this
   rectangle(a: PenPoint | number, b?: number): this {
-    const from = this.requirePen('rectangle')
-    const c = this.pt(a, b)
-    return this.subpath(
-      'rectangle',
-      // Its own subpath: after a drawn segment, start one, or `close`
-      // would run back to the start of the statement.
-      (p) =>
-        (p.segments[p.segments.length - 1]?.type === 'M' ? p : p.moveTo(from))
-          .lineTo({ x: c.x, y: from.y })
-          .lineTo(c)
-          .lineTo({ x: from.x, y: c.y })
-          .close()
-          .moveTo(c),
-      c
-    )
+    const corner = this.pt(a, b)
+    return this.figure('rectangle', (p) => p.rectangle(corner))
   }
 
   /**
@@ -374,21 +330,7 @@ export class Pen {
   circle(radius: number): this
   circle(options: PenCircleOptions): this
   circle(a: number | PenCircleOptions): this {
-    const o = typeof a === 'number' ? { radius: a } : a
-    const rx = o.xRadius ?? o.radius ?? 1
-    const ry = o.yRadius ?? o.radius ?? 1
-    const c = this.requirePen('circle')
-    return this.subpath(
-      'circle',
-      (p) =>
-        p
-          .moveTo({ x: c.x + rx, y: c.y })
-          .arcTo(rx, ry, 0, false, true, { x: c.x - rx, y: c.y })
-          .arcTo(rx, ry, 0, false, true, { x: c.x + rx, y: c.y })
-          .close()
-          .moveTo(c),
-      c
-    )
+    return this.figure('circle', (p) => p.circle(a))
   }
 
   /** TikZ `ellipse[x radius, y radius]` / `ellipse (a and b)` — see {@link circle}. */
@@ -406,27 +348,8 @@ export class Pen {
   arc(options: PenArcOptions): this
   arc(start: number, end: number, radius: number): this
   arc(a: PenArcOptions | number, b?: number, c?: number): this {
-    const o: PenArcOptions = typeof a === 'number' ? { start: a, end: b, radius: c } : a
-    const from = this.requirePen('arc')
-    const rx = o.xRadius ?? o.radius ?? 1
-    const ry = o.yRadius ?? o.radius ?? 1
-    const s = o.start ?? 0
-    const e = o.end ?? s + (o.delta ?? 90)
-    const turn = e - s
-    const sr = degToRad(s)
-    const snap = (v: number) => Math.round(v * 1e9) / 1e9 // cos(90°) is 6e-17, not 0
-    const center = { x: from.x - rx * Math.cos(sr), y: from.y - ry * Math.sin(sr) }
-    const at = (angle: number) =>
-      point(snap(center.x + rx * Math.cos(degToRad(angle))), snap(center.y + ry * Math.sin(degToRad(angle))))
-    const sweep = turn > 0
-    // SVG draws nothing for an arc that ends where it starts: one that
-    // comes (nearly) all the way round is drawn as half-turns.
-    const pieces = Math.abs(turn) < 359 ? 1 : Math.ceil(Math.abs(turn) / 180 - 1e-9)
-    const largeArc = pieces === 1 && Math.abs(turn) > 180
-    return this.apply('arc', (p) => {
-      for (let i = 1; i <= pieces; i++) p = p.arcTo(rx, ry, 0, largeArc, sweep, at(s + (turn * i) / pieces))
-      return p
-    })
+    const options = typeof a === 'number' ? { start: a, end: b, radius: c } : a
+    return this.line('arc', undefined, (p) => p.arc(options))
   }
 
   /**
@@ -438,25 +361,9 @@ export class Pen {
   grid(corner: PenPoint, options?: PenGridOptions): this
   grid(x: number, y: number, options?: PenGridOptions): this
   grid(a: PenPoint | number, b?: number | PenGridOptions, c?: PenGridOptions): this {
-    const from = this.requirePen('grid')
-    const o = (typeof a === 'number' ? c : (b as PenGridOptions | undefined)) ?? {}
-    const to = typeof a === 'number' ? this.pt(a, typeof b === 'number' ? b : 0) : this.pt(a as PenPoint)
-    const xs = o.xstep ?? o.step ?? 1
-    const ys = o.ystep ?? o.step ?? 1
-    const x0 = Math.min(from.x, to.x)
-    const x1 = Math.max(from.x, to.x)
-    const y0 = Math.min(from.y, to.y)
-    const y1 = Math.max(from.y, to.y)
-    return this.subpath(
-      'grid',
-      (p) => {
-        let q = p
-        for (const x of multiples(xs, x0, x1)) q = q.moveTo({ x, y: y0 }).lineTo({ x, y: y1 })
-        for (const y of multiples(ys, y0, y1)) q = q.moveTo({ x: x0, y }).lineTo({ x: x1, y })
-        return q.moveTo(to)
-      },
-      to
-    )
+    const [y, options] = typeof b === 'number' ? [b, c] : [undefined, b ?? c]
+    const corner = this.pt(a, y)
+    return this.figure('grid', (p) => p.grid(corner, options))
   }
 
   /**
@@ -466,41 +373,22 @@ export class Pen {
    * each half is one quadratic Bézier.
    */
   parabola(end: PenPoint, options: { bend?: PenPoint } = {}): this {
-    const from = this.requirePen('parabola')
-    const e = this.pt(end)
-    if (options.bend === undefined) {
-      return this.apply('parabola', (p) => p.quadraticTo({ x: (from.x + e.x) / 2, y: from.y }, e))
-    }
-    const v = this.pt(options.bend)
-    return this.apply('parabola', (p) =>
-      p.quadraticTo({ x: (from.x + v.x) / 2, y: v.y }, v).quadraticTo({ x: (e.x + v.x) / 2, y: v.y }, e)
-    )
+    const bend = options.bend === undefined ? undefined : this.pt(options.bend)
+    return this.line('parabola', this.place(end), (p, to) => p.parabola(to, { bend }))
   }
 
   /**
-   * TikZ `sin (end)`: a quarter sine wave from the pen to `end`,
-   * scaled into that box — level at the pen, steepest at the end. One
-   * cubic Bézier, within 0.2% of the true curve.
+   * TikZ `sin (end)`: a quarter of a sine wave fitted between the pen,
+   * where it is steepest, and `end`, where it is level. One cubic
+   * Bézier, within 0.2% of the true curve.
    */
   sin(end: PenPoint): this {
-    const from = this.requirePen('sin')
-    const e = this.pt(end)
-    const dx = e.x - from.x
-    const dy = e.y - from.y
-    return this.apply('sin', (p) =>
-      p.curveTo({ x: from.x + 0.36 * dx, y: from.y + 0.5655 * dy }, { x: from.x + 0.64 * dx, y: e.y }, e)
-    )
+    return this.line('sin', this.place(end), (p, to) => p.sin(to))
   }
 
-  /** TikZ `cos (end)`: a quarter cosine wave — level at the pen, steepest at `end`. */
+  /** TikZ `cos (end)`: the same wave from its crest, level at the pen and steepest at `end`. */
   cos(end: PenPoint): this {
-    const from = this.requirePen('cos')
-    const e = this.pt(end)
-    const dx = e.x - from.x
-    const dy = e.y - from.y
-    return this.apply('cos', (p) =>
-      p.curveTo({ x: from.x + 0.36 * dx, y: from.y }, { x: from.x + 0.64 * dx, y: from.y + 0.5655 * dy }, e)
-    )
+    return this.line('cos', this.place(end), (p, to) => p.cos(to))
   }
 
   /**
@@ -516,11 +404,11 @@ export class Pen {
       throw new JikzError('invalid-argument', 'pen.node(): needs a picture — create pens via pic.pen().')
     }
     const { pos, dx, dy, ...rest } = options
-    if (pos !== undefined && !this.lastOp) {
+    if (pos !== undefined && !this.drawn) {
       throw new JikzError('invalid-argument', `pen.node(): 'pos' rides the segment just drawn — none yet.`)
     }
     let at = this.frame.point(this.requirePen('node'))
-    if (pos !== undefined) at = ridePoint(this.drawn(), pos)
+    if (pos !== undefined) at = ridePoint(this.drawn!, pos)
     // `dx`/`dy`: a screen-px move after placement (TikZ `xshift`, `above=2pt` on a path node).
     if (dx || dy) at = at.add(dx ?? 0, dy ?? 0)
     // The host maps `at` through the frame; hand it a frame coordinate.
@@ -532,19 +420,18 @@ export class Pen {
    * Close the subpath (TikZ `-- cycle`): a segment back to the last
    * moveTo (or the last `push()` point — a pushed run is its own
    * statement), which becomes the pen position (so a `pos` label
-   * right after close() rides the closing segment).
+   * right after close() rides the closing segment). Where a node has
+   * interrupted the piece it is a line like any other, to the border
+   * of the node the piece began at.
    */
   close(): this {
     const from = this.requirePen('close')
-    this.run.builder = this.run.builder.close()
-    // The closing segment as an explicit line: in a standalone subpath
-    // Z would close to the subpath's own start (= from), not to the
-    // pen-level subpathStart.
-    this.lastOp = new Path([
-      { type: 'M', points: [from] },
-      { type: 'L', points: [this.subpathStart!] },
-    ])
-    this.penPoint = this.subpathStart
+    const start = this.start!
+    if (this.broken) return from.equals(start.at) ? this : this.line('close', start, (p, to) => p.lineTo(to))
+    if (this.joined) this.run.path = this.run.path.close()
+    this.drawn = path().moveTo(this.frame.point(from)).lineTo(this.frame.point(start.at))
+    this.pen = start
+    this.joined = false
     return this
   }
 
@@ -582,16 +469,17 @@ export class Pen {
    * ```
    */
   push(options: PenOptions = {}): this {
-    const from = this.requirePen('push')
+    this.requirePen('push')
     const prev = this.run.options
     const merged: PenOptions = {
       ...prev,
       ...options,
       style: mergeStyleSpec(prev.style, options.style),
     }
-    this.runs.push({ options: merged, builder: path().moveTo(from) })
-    this.subpathStart = from
-    this.lastOp = undefined
+    this.runs.push({ options: merged, path: path() })
+    this.start = this.pen
+    this.joined = this.broken = false
+    this.drawn = undefined
     return this
   }
 
@@ -617,13 +505,13 @@ export class Pen {
     let at: Point
     let rotate: number | undefined
     if (label.pos !== undefined) {
-      if (!this.lastOp) {
+      if (!this.drawn) {
         throw new JikzError('invalid-argument', 
           `pen.label(): 'pos' rides the segment just drawn — none yet ` +
             `(needs a lineTo/close before it).`
         )
       }
-      ;({ at, rotate } = rideLabel(this.drawn(), label, math))
+      ;({ at, rotate } = rideLabel(this.drawn, label, math))
     } else {
       const { at: side, distance, style } = label
       const { fontSize, fontFamily } = style ?? {}
@@ -645,26 +533,13 @@ export class Pen {
    */
   items(): PictureItem[] {
     const items: PictureItem[] = []
-    const drawn = this.runs.filter((r) => r.builder.segments.some((s) => s.type !== 'M'))
-    for (const run of this.runs) {
-      if (!run.builder.segments.some((s) => s.type !== 'M')) continue
-      const { mode, shortenStart, shortenEnd, ...renderOptions } = run.options
-      // A verb that parks the pen (`rectangle`, `circle`, `grid`) leaves
-      // a trailing move; it draws nothing, so it is not emitted.
-      const segs = run.builder.segments
-      let end = segs.length
-      while (end > 0 && segs[end - 1]!.type === 'M') end--
-      let obj = this.frame.path(end === segs.length ? run.builder : new Path(segs.slice(0, end)))
+    const runs = this.runs.filter((run) => !run.path.isEmpty)
+    for (const run of runs) {
+      const { mode = 'draw', shortenStart = 0, shortenEnd = 0, ...options } = run.options
       // `shorten <` applies to the statement's first run, `shorten >` to its last.
-      const trimStart = run === drawn[0] ? (shortenStart ?? 0) : 0
-      const trimEnd = run === drawn[drawn.length - 1] ? (shortenEnd ?? 0) : 0
-      if (trimStart > 0 || trimEnd > 0) obj = shortenPath(obj, trimStart, trimEnd)
-      items.push({
-        kind: 'bare',
-        obj,
-        mode: mode ?? 'draw',
-        options: renderOptions,
-      })
+      const start = run === runs[0] ? shortenStart : 0
+      const end = run === runs[runs.length - 1] ? shortenEnd : 0
+      items.push({ kind: 'bare', obj: shortenPath(run.path, start, end), mode, options })
     }
     for (const t of this.texts) {
       items.push({ kind: 'text', at: t.at, text: t.text, options: t.options })
@@ -672,55 +547,81 @@ export class Pen {
     return items
   }
 
+  /**
+   * What the statement has drawn so far as one path, in the picture's
+   * coordinates: to decorate, offset or clip to what a pen drew. With
+   * `mode: 'path'` the pen itself paints nothing.
+   *
+   * ```ts
+   * const wire = pic.pen({ mode: 'path' }).moveTo('A').hvTo('B')
+   * pic.draw(snakePath(wire.toPath()))
+   * ```
+   */
+  toPath(): Path {
+    return this.frame.unmapPath(new Path(this.runs.flatMap((run) => run.path.segments)))
+  }
+
   private get run(): PenRun {
     return this.runs[this.runs.length - 1]!
   }
 
-  /**
-   * Run a drawing verb against the current run's builder, recording
-   * the appended segments as {@link lastOp} (a standalone subpath
-   * starting at the pen position) and advancing the pen to the
-   * builder's new endpoint.
-   */
-  private apply(verb: string, draw: (p: Path) => Path): this {
+  /** An operation to `to` — or wherever it ends — cut where it leaves and enters a node. */
+  private line(verb: string, to: Place | undefined, draw: (p: Path, to: Point) => Path): this {
     const from = this.requirePen(verb)
-    const before = this.run.builder.segments.length
-    this.run.builder = draw(this.run.builder)
-    const appended = this.run.builder.segments.slice(before)
-    this.lastOp = new Path([{ type: 'M', points: [from] }, ...appended])
-    this.penPoint = this.run.builder.currentPoint
+    const op = draw(path().moveTo(from), to?.at ?? from)
+    let drawn = this.frame.path(op)
+    if (this.pen!.node) drawn = leaving(drawn, this.pen!.node)
+    if (to?.node) drawn = leaving(drawn.reverse(), to.node).reverse()
+    return this.add(drawn, to ?? { at: op.currentPoint })
+  }
+
+  /** A curve given by the points of one Bézier in screen px, its ends on the borders. */
+  private curve(verb: string, to: Place, points: (from: Place, to: Place) => Point[]): this {
+    this.requirePen(verb)
+    const [start, ...rest] = points(this.pen!, to)
+    const curve: PathSegment = { type: rest.length === 3 ? 'C' : 'Q', points: rest }
+    return this.add(new Path([{ type: 'M', points: [start!] }, curve]), to)
+  }
+
+  /** A curve with given control points: it meets a node where the nearer one is seen from its middle. */
+  private controlled(verb: string, to: Place, controls: Point[]): this {
+    const through = controls.map((p) => this.frame.point(p))
+    const end = (p: Place, toward: Point) => p.node?.anchor(p.node.center.angleTo(toward)) ?? this.px(p)
+    return this.curve(verb, to, (from) => [
+      end(from, through[0]!),
+      ...through,
+      end(to, through[through.length - 1]!),
+    ])
+  }
+
+  /** A figure of its own round or from the pen, which goes where the path's own pen does. */
+  private figure(verb: string, draw: (p: Path) => Path): this {
+    const op = draw(path().moveTo(this.requirePen(verb)))
+    this.joined = false
+    this.add(this.frame.path(op), { at: op.currentPoint })
+    this.start = this.pen
+    this.joined = this.broken = false
     return this
   }
 
-  /**
-   * Run a verb that draws its own closed subpath and leaves the pen at
-   * `after` (TikZ `rectangle`, `circle`, `grid`): like {@link apply},
-   * but the pen position is set explicitly rather than read back from
-   * the builder.
-   */
-  private subpath(verb: string, draw: (p: Path) => Path, after: Point): this {
-    this.apply(verb, draw)
-    this.penPoint = after
-    this.subpathStart = after
+  /** Add an operation, in screen px, that leaves the pen at `to`. */
+  private add(drawn: Path, to: Place): this {
+    const { run } = this
+    // A node stands in the way of one line.
+    const cut = this.pen?.node !== undefined
+    run.path = new Path([...run.path.segments, ...drawn.segments.slice(this.joined && !cut ? 1 : 0)])
+    this.broken ||= cut || to.node !== undefined
+    this.joined = to.node === undefined
+    this.pen = to
+    this.drawn = drawn
     return this
-  }
-
-  /** The operation just drawn, in screen px. */
-  private drawn(): Path {
-    return this.frame.path(this.lastOp!)
-  }
-
-  /** A bend to the left as seen: with y up, the other way in coordinates. */
-  private bend(angle: ToOptions['bend']): number {
-    const deg = angle === 'left' ? 30 : angle === 'right' ? -30 : (angle ?? 0)
-    return this.frame.flipsY ? -deg : deg
   }
 
   private requirePen(verb: string): Point {
-    if (!this.penPoint) {
+    if (!this.pen) {
       throw new JikzError('no-pen-position', `pen.${verb}(): no pen position yet — start with moveTo.`)
     }
-    return this.penPoint
+    return this.pen.at
   }
 
   /** The frame this pen's coordinates are written in. */
@@ -728,8 +629,20 @@ export class Pen {
     return this.host?.frame ?? Frame.SCREEN
   }
 
-  /** Resolve a point argument: literal PointLike, x/y pair, relative step, or name. */
-  private pt(a: PenPoint | number, b?: number): Point {
+  /** Where a place is on screen. */
+  private px(p: Place): Point {
+    return this.frame.point(p.at)
+  }
+
+  /** An argument as a place the pen can stand at: a bare name keeps hold of its node. */
+  private place(a: PenPoint | number, b?: number): Place {
+    const at = this.pt(a, b)
+    const end = typeof a === 'string' ? this.host?.resolveEndpoint?.(a) : undefined
+    return end && 'anchor' in end ? { at, node: end } : { at }
+  }
+
+  /** Resolve a point argument: literal PointLike, x/y pair, name, or a step from the pen or from `origin`. */
+  private pt(a: PenPoint | number, b?: number, origin?: Point): Point {
     if (typeof a === 'string') {
       if (!this.host) {
         throw new JikzError('invalid-argument', 
@@ -739,7 +652,7 @@ export class Pen {
       return this.host.resolve(a)
     }
     if (isRelative(a)) {
-      return this.requirePen('relative coordinate').add(a.dx, a.dy)
+      return (origin ?? this.requirePen('relative coordinate')).add(a.dx, a.dy)
     }
     return typeof a === 'number' ? point(a, b ?? 0) : point(a.x, a.y)
   }
@@ -761,16 +674,4 @@ function mergeStyleSpec(
     ...(Array.isArray(base) ? base : [base]),
     ...(Array.isArray(over) ? over : [over]),
   ]
-}
-
-/** The multiples of `step` from `lo` to `hi`, both included; none for a step of 0. */
-function multiples(step: number, lo: number, hi: number): number[] {
-  const out: number[] = []
-  if (step > 0) for (let i = Math.ceil(lo / step - 1e-9); i * step <= hi + step * 1e-9; i++) out.push(i * step)
-  return out
-}
-
-/** Whether `to()` options request a curve (out/in/bend set). */
-function hasRouting(o: ToOptions): boolean {
-  return o.out !== undefined || o.in !== undefined || (o.bend ?? 0) !== 0
 }

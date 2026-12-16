@@ -1,10 +1,11 @@
+import { JikzError } from '../core/errors'
 import { Path } from './Path'
 import { Point } from '../core/Point'
 import { pathFromSVG } from './svgPath'
 
 /**
- * A guide for the path decorations (`markPath`, `textAlongPath`,
- * `shapesAlongPath`, `footprints`): a {@link Path}, anything with an
+ * A guide to draw along (`snakePath`, `bracePath`, `markPath`,
+ * `textAlongPath`, …): a {@link Path}, anything with an
  * SVG outline, or a line (two points).
  */
 export type PathLike =
@@ -16,6 +17,9 @@ export type PathLike =
 export function toPath(guide: PathLike): Path {
   if (guide instanceof Path) return guide
   if ('toSVGPath' in guide) return pathFromSVG(guide.toSVGPath())
+  if (!('start' in guide && 'end' in guide)) {
+    throw new JikzError('invalid-argument', 'Expected a path to follow: a path, a shape, or a line such as line(a, b).')
+  }
   return new Path([
     { type: 'M', points: [new Point(guide.start.x, guide.start.y)] },
     { type: 'L', points: [new Point(guide.end.x, guide.end.y)] },

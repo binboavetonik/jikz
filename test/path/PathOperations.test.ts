@@ -13,10 +13,11 @@ import {
   smoothPath,
   subPath,
   joinPaths,
-  bracePath,
-  bracketPath,
+  roundCorners,
+  shortenPath,
 } from '../../src/path/PathOperations'
-import { path, pathFrom } from '../../src/path/Path'
+import { circlePath, Path, path, pathFrom, polylinePath, rectPath } from '../../src/path/Path'
+import { plot } from '../../src/geometry/Plot'
 import { point } from '../../src/core/Point'
 
 describe('PathOperations', () => {
@@ -147,182 +148,123 @@ describe('PathOperations', () => {
   })
 
   describe('path operations', () => {
-    describe('offsetPath', () => {
-      it('creates parallel path', () => {
-        const p = path().moveTo(point(0, 0)).lineTo(point(100, 0))
-        const offset = offsetPath(p, 10)
+    const open = polylinePath([point(0, 0), point(50, 0), point(50, 40)])
+    const box = rectPath(0, 0, 40, 20)
+    const two = new Path([...open.segments, ...open.translate(100, 0).segments])
 
-        expect(offset.isEmpty).toBe(false)
-        // Offset path should be 10 units away (perpendicular)
-        const startY = offset.startPoint?.y ?? 0
-        expect(Math.abs(startY)).toBeCloseTo(10)
+    describe('offsetPath', () => {
+      it('goes to the right of the way for a positive distance, corners mitred', () => {
+        expect(offsetPath(open, 10).toSVGPath()).toBe('M 0 10 L 40 10 L 40 40')
+        expect(offsetPath(open, -10).toSVGPath()).toBe('M 0 -10 L 60 -10 L 60 40')
       })
 
-      it('negative offset goes other direction', () => {
-        const p = path().moveTo(point(0, 0)).lineTo(point(100, 0))
-        const offsetPos = offsetPath(p, 10)
-        const offsetNeg = offsetPath(p, -10)
+      it('keeps a closed path closed and several pieces apart', () => {
+        expect(offsetPath(box, 5).toSVGPath()).toBe('M 5 5 L 35 5 L 35 15 L 5 15 L 5 5 Z')
+        expect(offsetPath(two, 10).subpaths).toHaveLength(2)
+      })
 
-        const posY = offsetPos.startPoint?.y ?? 0
-        const negY = offsetNeg.startPoint?.y ?? 0
-        expect(posY).toBeCloseTo(-negY)
+      it('keeps an arc an arc', () => {
+        const ring = circlePath(point(0, 0), 30)
+        expect(offsetPath(ring, 5).segments.filter((s) => s.type === 'A').map((s) => s.rx)).toEqual([25, 25])
+        expect(offsetPath(ring, -5).bounds.map(Math.round)).toEqual([-35, -35, 35, 35])
+      })
+
+      it('stays its distance from a curve all the way along', () => {
+        const curve = path().moveTo(point(0, 0)).curveTo(point(25, 60), point(75, -60), point(120, 0))
+        const beside = offsetPath(curve, 8)
+        const guide = Array.from({ length: 2001 }, (_, i) => curve.pointAt(i / 2000))
+        for (let t = 0; t <= 1; t += 0.02) {
+          const p = beside.pointAt(t)
+          expect(Math.abs(Math.min(...guide.map((q) => q.distanceTo(p))) - 8)).toBeLessThan(0.1)
+        }
+      })
+
+      it('cuts a corner too sharp to mitre', () => {
+        const spike = polylinePath([point(0, 0), point(100, 0), point(0, 4)])
+        const [, , right] = offsetPath(spike, -5).bounds
+        expect(right).toBeLessThan(110)
       })
     })
 
-    describe('doublePath', () => {
-      it('creates two parallel paths', () => {
-        const p = path().moveTo(point(0, 0)).lineTo(point(100, 0))
-        const [p1, p2] = doublePath(p, 20)
-
-        expect(p1.isEmpty).toBe(false)
-        expect(p2.isEmpty).toBe(false)
-
-        const y1 = p1.startPoint?.y ?? 0
-        const y2 = p2.startPoint?.y ?? 0
-        expect(Math.abs(y1 - y2)).toBeCloseTo(20)
-      })
+    it('doublePath runs half the distance to either side', () => {
+      const [a, b] = doublePath(polylinePath([point(0, 0), point(100, 0)]), 20)
+      expect([a, b].map((p) => p.startPoint!.y)).toEqual([10, -10])
     })
 
     describe('subdividePath', () => {
-      it('subdivides path into segments', () => {
-        const p = path().moveTo(point(0, 0)).lineTo(point(100, 0))
-        const subdivided = subdividePath(p, 10)
-
-        // Should have more segments now
-        expect(subdivided.segments.length).toBeGreaterThan(p.segments.length)
+      it('gives equal steps between the same ends', () => {
+        const out = subdividePath(polylinePath([point(0, 0), point(100, 0)]), 5)
+        expect(out.toSVGPath()).toBe('M 0 0 L 20 0 L 40 0 L 60 0 L 80 0 L 100 0')
       })
 
-      it('maintains path endpoints', () => {
-        const p = path().moveTo(point(0, 0)).lineTo(point(100, 0))
-        const subdivided = subdividePath(p, 5)
-
-        expect(subdivided.startPoint?.x).toBeCloseTo(0)
-        expect(subdivided.endPoint?.x).toBeCloseTo(100)
+      it('shares the steps between pieces and keeps them closed', () => {
+        const out = subdividePath(new Path([...box.segments, ...open.translate(100, 0).segments]), 21)
+        expect(out.subpaths.map((p) => p.segments.filter((s) => s.type === 'L').length)).toEqual([12, 9])
+        expect(out.subpaths[0]!.isClosed).toBe(true)
       })
     })
 
     describe('smoothPath', () => {
-      it('converts to smooth curves', () => {
-        const p = path()
-          .moveTo(point(0, 0))
-          .lineTo(point(50, 50))
-          .lineTo(point(100, 0))
-        const smooth = smoothPath(p)
+      it('runs through the points, the way their neighbours lie', () => {
+        const out = smoothPath(polylinePath([point(0, 0), point(50, 50), point(100, 0)]))
+        expect(out.segments.map((s) => s.points[s.points.length - 1])).toEqual([point(0, 0), point(50, 50), point(100, 0)])
+        const [, rise, fall] = out.segments
+        expect([rise!.points[1]!.y, fall!.points[0]!.y]).toEqual([50, 50])
+      })
 
-        expect(smooth.isEmpty).toBe(false)
-        // Should contain curve segments
-        expect(smooth.toSVGPath()).toContain('C')
+      it('rounds a closed piece all the way: a square at tension 1 is a circle', () => {
+        const out = smoothPath(rectPath(-10, -10, 20, 20), 1)
+        expect(out.isClosed).toBe(true)
+        for (let t = 0; t < 1; t += 0.05) expect(out.pointAt(t).length).toBeCloseTo(Math.SQRT2 * 10, 1)
+      })
+
+      it('smooths each piece, and takes a plot', () => {
+        expect(smoothPath(two).subpaths).toHaveLength(2)
+        const wave = plot(Math.sin, { domain: [0, 6], samples: 7 })
+        expect(smoothPath(wave).segments.filter((s) => s.type === 'C')).toHaveLength(wave.points.length - 1)
       })
     })
 
-    describe('subPath', () => {
-      it('extracts portion of path', () => {
-        const p = path().moveTo(point(0, 0)).lineTo(point(100, 0))
-        const sub = subPath(p, 0.25, 0.75)
+    it('subPath extracts a portion by length', () => {
+      const sub = subPath(polylinePath([point(0, 0), point(100, 0)]), 0.25, 0.75)
+      expect(sub.toSVGPath()).toBe('M 25 0 L 75 0')
+    })
 
-        const startX = sub.startPoint?.x ?? 0
-        const endX = sub.endPoint?.x ?? 0
-        expect(startX).toBeCloseTo(25)
-        expect(endX).toBeCloseTo(75)
-      })
+    it('shortenPath cuts the first and the last piece, and no closed one', () => {
+      expect(shortenPath(two, 10, 5).toSVGPath()).toBe('M 10 0 L 50 0 L 50 40 M 100 0 L 150 0 L 150 35')
+      expect(shortenPath(box, 10, 5).toSVGPath()).toBe(box.toSVGPath())
     })
 
     describe('joinPaths', () => {
-      it('joins multiple paths', () => {
-        const p1 = path().moveTo(point(0, 0)).lineTo(point(50, 0))
-        const p2 = path().moveTo(point(50, 0)).lineTo(point(100, 0))
-        const joined = joinPaths([p1, p2])
-
-        expect(joined.startPoint?.x).toBe(0)
-        expect(joined.endPoint?.x).toBe(100)
+      it('goes on from where each ends, across any gap', () => {
+        const a = polylinePath([point(0, 0), point(50, 0)])
+        const b = polylinePath([point(50, 0), point(100, 0)])
+        expect(joinPaths([a, b]).toSVGPath()).toBe('M 0 0 L 50 0 L 100 0')
+        expect(joinPaths([a, b.translate(0, 9)], true).toSVGPath()).toBe('M 0 0 L 50 0 L 50 9 L 100 9 Z')
       })
 
-      it('can close joined path', () => {
-        const p1 = path().moveTo(point(0, 0)).lineTo(point(100, 0))
-        const p2 = path().moveTo(point(100, 0)).lineTo(point(50, 80))
-        const joined = joinPaths([p1, p2], true)
-
-        expect(joined.isClosed).toBe(true)
-      })
-    })
-  })
-
-  describe('brace and bracket', () => {
-    describe('bracePath', () => {
-      // These used to assert only `isEmpty === false`, which a straight
-      // line also satisfies — and for a long time a straight line is
-      // roughly what bracePath drew. Pin the actual brace shape.
-      /** Every on-path node of the brace, in order. */
-      const nodes = (p: ReturnType<typeof bracePath>) =>
-        p.segments.map((seg) => seg.points[seg.points.length - 1]!)
-
-      it('plants both feet on the span', () => {
-        const brace = bracePath(point(0, 0), point(100, 0), 20)
-        const ns = nodes(brace)
-        expect(ns[0]!.x).toBeCloseTo(0)
-        expect(ns[0]!.y).toBeCloseTo(0)
-        expect(ns[ns.length - 1]!.x).toBeCloseTo(100)
-        expect(ns[ns.length - 1]!.y).toBeCloseTo(0)
-      })
-
-      it('puts a tip at the midpoint, amplitude off the span', () => {
-        const brace = bracePath(point(0, 0), point(100, 0), 20)
-        // Screen convention: 'left' of a west→east span is +y.
-        const tip = nodes(brace).reduce((a, b) => (b.y > a.y ? b : a))
-        expect(tip.x).toBeCloseTo(50)
-        expect(tip.y).toBeCloseTo(20)
-      })
-
-      it('mirrors for the right side', () => {
-        const tip = (side: 'left' | 'right') =>
-          nodes(bracePath(point(0, 0), point(100, 0), 20, side)).reduce((a, b) =>
-            Math.abs(b.y) > Math.abs(a.y) ? b : a
-          )
-        expect(tip('left').y).toBeCloseTo(20)
-        expect(tip('right').y).toBeCloseTo(-20)
-      })
-
-      it('scales the tip with the amplitude', () => {
-        const tipY = (amp: number) =>
-          nodes(bracePath(point(0, 0), point(100, 0), amp)).reduce((a, b) =>
-            b.y > a.y ? b : a
-          ).y
-        expect(tipY(10)).toBeCloseTo(10)
-        expect(tipY(30)).toBeCloseTo(30)
-      })
-
-      it('clamps the curl on a span too short for the amplitude', () => {
-        // amplitude 40 over a 20px span would fold the two halves
-        // through each other; the curl radius caps at span / 4.
-        const ns = nodes(bracePath(point(0, 0), point(20, 0), 40))
-        const tip = ns.reduce((a, b) => (b.y > a.y ? b : a))
-        expect(tip.y).toBeCloseTo(10)
-        for (const n of ns) {
-          expect(n.x).toBeGreaterThanOrEqual(-1e-9)
-          expect(n.x).toBeLessThanOrEqual(20 + 1e-9)
-        }
-      })
-
-      it('degenerates safely when the endpoints coincide', () => {
-        expect(() => bracePath(point(5, 5), point(5, 5), 10)).not.toThrow()
+      it('keeps arcs and closed pieces', () => {
+        const arc = path().moveTo(point(0, 0)).arc(180, 270, 10)
+        const joined = joinPaths([arc, polylinePath([point(10, -10), point(30, -10)]), circlePath(point(0, 50), 5)])
+        expect(joined.segments.map((s) => s.type).join('')).toBe('MALMAAZ')
+        expect(joined.segments[1]).toMatchObject({ rx: 10, sweep: true })
       })
     })
 
-    describe('bracketPath', () => {
-      it('creates square bracket', () => {
-        const bracket = bracketPath(point(0, 0), point(0, 100))
-        expect(bracket.isEmpty).toBe(false)
-        expect(bracket.segments).toHaveLength(4) // M, L, L, L
+    describe('roundCorners', () => {
+      it('rounds where a curve meets a line', () => {
+        const p = path().moveTo(point(0, 0)).lineTo(point(50, 0)).curveTo(point(50, 30), point(80, 30), point(80, 60))
+        const out = roundCorners(p, 8)
+        expect(out.segments.map((s) => s.type).join('')).toBe('MLCC')
+        expect(out.segments[1]!.points[0]).toEqual(point(42, 0))
+        // Level where it leaves the line.
+        expect(out.segments[2]!.points[0]!.y).toBe(0)
+        expect(out.endPoint).toEqual(point(80, 60))
       })
 
-      it('bracket on left side', () => {
-        const bracket = bracketPath(point(0, 0), point(0, 100), 15, 'left')
-        expect(bracket.isEmpty).toBe(false)
-      })
-
-      it('bracket on right side', () => {
-        const bracket = bracketPath(point(0, 0), point(0, 100), 15, 'right')
-        expect(bracket.isEmpty).toBe(false)
+      it('leaves what is smooth alone', () => {
+        const ring = circlePath(point(0, 0), 30)
+        expect(roundCorners(ring, 8).toSVGPath()).toBe(ring.toSVGPath())
       })
     })
   })

@@ -772,7 +772,7 @@ coordinate('P') names the pen position mid-statement (TikZ coordinate (P)); late
 
 ![Path decorations](img/path-decorations.svg)
 
-TikZ decorations: transform any base path into snakes, zigzags, and coils.
+TikZ decorations: any path drawn as a snake, a zigzag or a coil, beginning and ending where it does. Round a shape each side gets whole waves, so the corners stay put; random steps are the same on every run.
 
 **Source:** [`examples/path-decorations.ts`](../../examples/path-decorations.ts)
 
@@ -804,7 +804,7 @@ TikZ dash vocabulary: dashed, dotted, dashdotted, dashdotdotted, and the densely
 
 ![Braces & brackets](img/braces.svg)
 
-Annotation paths: a curly brace (four quarter-circle arcs meeting at a pointed tip) and a square bracket between two points. The third argument is the amplitude — the stand-off from the span.
+TikZ's `decoration=brace` and a square bracket, both along a path and on its left: `raise` keeps them clear of the line, `mirror` turns them over, `amplitude` is how far the tip stands off.
 
 **Source:** [`examples/braces.ts`](../../examples/braces.ts)
 
@@ -868,7 +868,7 @@ Three TikZ libraries: `path fading=west` and `fade out` as opacity masks on fill
 
 ![Path operations — offset / double / smooth / sub](img/path-operations.svg)
 
-Path surgery: offsetPath parallels a curve on either side, doublePath renders TikZ's double line as two real paths, smoothPath turns a polyline into a spline, subPath highlights the middle 30–70% of it.
+Path surgery: offsetPath parallels a curve on either side, doublePath renders TikZ's double line as two real paths, smoothPath runs TikZ's `plot[smooth]` through the corners of a polyline, subPath highlights the middle 30–70% of it.
 
 **Source:** [`examples/path-operations.ts`](../../examples/path-operations.ts)
 

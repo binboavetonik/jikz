@@ -5,11 +5,12 @@
  */
 import type { Point } from '../../core/Point'
 import { point } from '../../core/Point'
-import { Plot } from '../../geometry/Plot'
+import { smoothThrough } from '../../path/spline'
 
 /**
  * `'linear'` joins samples with straight segments; `'smooth'` is a
- * Catmull-Rom spline through them; the step modes hold each value
+ * curve through them that stays between the values of neighbouring
+ * samples; the step modes hold each value
  * until the next sample — `'step'` changes half way, `'stepBefore'`
  * at the previous sample, `'stepAfter'` at the next.
  */
@@ -47,7 +48,7 @@ export function interpolatePath(
   closed = false
 ): string {
   if (points.length < 2) return ''
-  if (mode === 'smooth') return new Plot([...points], closed).toSVGPathSmooth()
+  if (mode === 'smooth') return smoothThrough(points, closed).toSVGPath()
   const pts = stepPoints(points, mode)
   let d = `M ${pts[0]!.x} ${pts[0]!.y}`
   for (let i = 1; i < pts.length; i++) d += ` L ${pts[i]!.x} ${pts[i]!.y}`

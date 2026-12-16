@@ -226,20 +226,24 @@ function positionsOf(spec: MarkingSpec): number[] {
  * Renders as the base path (with the caller's style) followed by each
  * mark painted in the path's stroke color. The base path is unchanged:
  * marks are overlaid, exactly like TikZ's `postaction=decorate`.
+ * With `bare` the marks stand in for the path, which is not painted,
+ * and take its style as if each were drawn with it: TikZ's `decorate`.
  */
 export class MarkedPath {
   readonly kind = 'markedPath' as const
 
   constructor(
     readonly path: Path,
-    readonly marks: readonly ResolvedPathMark[]
+    readonly marks: readonly ResolvedPathMark[],
+    readonly bare = false
   ) {}
 
   /** The same marks on the path written in `frame` — see `Frame`. Marks keep their size. */
   mapFrame(frame: { path(p: Path): Path; point(p: Point): Point; angle(deg: number): number }): MarkedPath {
     return new MarkedPath(
       frame.path(this.path),
-      this.marks.map((m) => ({ ...m, point: frame.point(m.point), angle: m.fixed ? m.angle : frame.angle(m.angle) }))
+      this.marks.map((m) => ({ ...m, point: frame.point(m.point), angle: m.fixed ? m.angle : frame.angle(m.angle) })),
+      this.bare
     )
   }
 

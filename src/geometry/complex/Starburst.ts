@@ -1,4 +1,5 @@
 import { polar } from '../../core/Point'
+import { random } from '../../utils/math'
 import { OutlineShape, turned, type BorderRotateOptions, type Drawing } from '../OutlineShape'
 import type { Size } from '../Shape'
 import { drawStar, starPoints, starReach } from './Star'
@@ -35,11 +36,10 @@ export class Starburst extends OutlineShape<StarburstOptions> {
 
   protected draw(width: number, height: number): Drawing {
     const { points, ratio, dent } = read(this.options)
-    let state = this.options.seed ?? 100
-    const random = () => (state = (state * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
+    const next = random(this.options.seed ?? 100)
     return drawStar(
       starPoints(points, (angle, outer) => {
-        const out = outer ? 1 + (ratio - 1) * (1 - dent * random()) : 1
+        const out = outer ? 1 + (ratio - 1) * (1 - dent * next()) : 1
         return polar(angle, out / ratio).scale(width / 2, height / 2)
       })
     )

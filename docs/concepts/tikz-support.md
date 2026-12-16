@@ -33,14 +33,14 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | TikZ | jikz | |
 |---|---|---|
 | `\draw`, `\fill`, `\filldraw`, `\path`, `\shade` | `pic.draw/fill/filldraw/path/shade(shape)` | ✅ |
-| `(a) -- (b)`, `-\|`, `\|-`, `-- cycle` | `pen.lineTo`, `hvTo`, `vhTo`, `close()` | ✅ |
+| `(a) -- (b)`, `-\|`, `\|-`, `-- cycle` | `pen.lineTo`, `hvTo`, `vhTo`, `close()`; from border to border between nodes | ✅ |
 | `.. controls (c) and (d) ..` | `pen.curveTo(c, d, end)` (`quadraticTo`, `smoothCurveTo` too) | ✅ |
 | `to[out=, in=, bend left=, looseness=]` | `pen.to(p, { out, in, bend, looseness })`; `Path.to` the same | ✅ |
 | `node[…]{x}` on a path | `pen.label('x', { at })`, `{ pos, swap \| at, sloped }` for text; `pen.node('n', { pos, shape, … })` for a real named node | ✅ |
 | `coordinate (P)` on a path | `pen.coordinate('P')` | ✅ |
 | `[opts]` mid-path | `pen.push({ style })` | ✅ |
 | `rectangle`, `circle`, `ellipse`, `arc[start angle, end angle, radius]`, `grid`, `parabola`, `sin`, `cos` | `pen.rectangle()`, `.circle()`, `.ellipse()`, `.arc({ start, end, radius })`, `.grid()`, `.parabola()`, `.sin()`, `.cos()` | ✅ |
-| `plot` | `plot()`, `plotParametric()`, `plotPolar()`, `plotFromPoints()` with `marks` | ✅ as shapes |
+| `plot` | `plot()`, `plotParametric()`, `plotPolar()`, `plotFromPoints()` with `marks`; `smooth`, `smooth cycle`, `tension` are `smoothPath(plot, tension)` | ✅ as shapes |
 | `svg "…"` | `pathFromSVG(d)` | ✅ |
 | `pic`, `let`, `foreach` | a pic is a value you hand to a verb (`angle(A, B, C)`); JS loops; `let` is a variable | ✅ by construction |
 | `edge` from a path | `pic.edge(a, b, …)` as its own statement | ✅ |
@@ -131,8 +131,8 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 
 | TikZ | jikz | |
 |---|---|---|
-| `decorations.pathmorphing` (snake, zigzag, coil, bumps, saw, random) | `snakePath()`, `zigzagPath()`, … and `decoratePath(path, name)`; register your own | ✅ |
-| `decorations.pathreplacing` braces | `bracePath()`, `bracketPath()` | ✅ |
+| `decorations.pathmorphing`: `snake`, `zigzag`, `saw`, `coil`, `bumps`, `random steps` | `snakePath()`, `zigzagPath()`, … and `decoratePath(path, name)`, with TikZ's options; register your own. Not `bent`, `straight zigzag`; waves are fitted to the path, see [decorations](../reference/path.md) | ✅ |
+| `decorations.pathreplacing` | `brace` is `bracePath()`; not `ticks`, `border`, `waves`, `expanding waves`, `show path construction` | 🟡 |
 | `decorations.markings` | `markPath(path, marks)` | ✅ |
 | `decorations.text` | `textAlongPath()` | ✅ |
 | `decorations.fractals` | `lsystem(LSYSTEMS.kochCurve, …)` and friends draw the same curves as paths | 🟡 as generators, not decorations |

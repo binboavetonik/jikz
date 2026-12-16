@@ -20,8 +20,8 @@ function check(name: string, actual: unknown, expected: unknown, eps = 1e-6) {
 // ── Decorations preserve endpoints ──────────────────────────────────
 const base = path().moveTo(point(20, 40)).lineTo(point(320, 40))
 for (const [name, p] of [
-  ['snake', snakePath(base, { amplitude: 6, wavelength: 18 })],
-  ['zigzag', zigzagPath(base, { amplitude: 6, wavelength: 14 })],
+  ['snake', snakePath(base, { amplitude: 6, segmentLength: 18 })],
+  ['zigzag', zigzagPath(base, { amplitude: 6, segmentLength: 14 })],
   ['coil', coilPath(base, { amplitude: 8 })],
 ] as const) {
   const s = p.segments[0]!
@@ -32,7 +32,7 @@ for (const [name, p] of [
 }
 
 // brace endpoints
-const br = bracePath(point(40, 45), point(280, 45), 8)
+const br = bracePath(line(point(40, 45), point(280, 45)), { amplitude: 8 })
 check('brace starts at a', br.segments[0]!.points[0]!.equals(point(40, 45), 0.6), true)
 
 // ── Plot mapping: x→x*scale+off, y UNFLIPPED ────────────────────────

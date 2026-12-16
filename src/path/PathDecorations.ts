@@ -1,467 +1,284 @@
+/**
+ * TikZ's `decorate`: a path drawn as a wave, a spring or a brace.
+ *
+ * ```ts
+ * pic.draw(snakePath(line(a, b)))                       // \draw[decorate, decoration=snake] (a) -- (b);
+ * pic.draw(zigzagPath(circle(c, 40), { amplitude: 4 })) // round a shape
+ * pic.draw(bracePath(line(a, b), { raise: 6 }))
+ * ```
+ *
+ * A decorated path begins and ends where its guide does. Where TikZ
+ * repeats a pattern of exactly `segment length` and finishes with a
+ * straight bit, jikz fits a whole number of them by stretching each a
+ * little, and on every side of a guide with corners, so that the corners
+ * stay where they are.
+ *
+ * All sizes are px, and left is left as seen, in a picture with a frame
+ * of its own too: there the decoration is drawn when the path is, round
+ * the guide as it lies on the page. So decorate last — shift or cut the
+ * guide, not the result.
+ */
 import { JikzError } from '../core/errors'
-import { Point, point } from '../core/Point'
-import { degToRad } from '../utils/math'
-import { Path, path } from './Path'
+import { pt } from '../core/units'
+import { random } from '../utils/math'
+import { Path, type PathSegment } from './Path'
+import { toPath, type PathLike } from './PathLike'
+import { rail, rails, type Rail, type Stroke } from './along'
 
-/**
- * Options for path decorations
- */
+/** Options of every decoration. */
 export interface DecorationOptions {
-  /**
-   * Amplitude of the decoration (height of waves/zigzags)
-   * Default: 5
-   */
+  /** How far it goes to either side, px. TikZ's default, 2.5pt: about 3.3. */
   amplitude?: number
-
-  /**
-   * Wavelength/segment length of the decoration
-   * Default: 10
-   */
-  wavelength?: number
-
-  /**
-   * Number of samples per wavelength for smooth curves
-   * Default: 10
-   */
-  samplesPerWave?: number
+  /** About how long one wave, tooth or coil is, px (TikZ `segment length`). TikZ's default, 10pt: about 13.3. */
+  segmentLength?: number
+  /** Draw it on the other side: the right of the way the path runs. */
+  mirror?: boolean
+  /** Distance from the path, px, to the side the decoration is on. Default 0. */
+  raise?: number
+  /** Px at the start left undecorated (TikZ `pre length`). Default 0. */
+  preLength?: number
+  /** Px at the end left undecorated (TikZ `post length`). Default 0. */
+  postLength?: number
+  /** Whether what is left undecorated is drawn as it was or left out. Default `'lineto'`. */
+  pre?: 'lineto' | 'moveto'
+  post?: 'lineto' | 'moveto'
 }
 
-const DEFAULT_DECORATION_OPTIONS: Required<DecorationOptions> = {
-  amplitude: 5,
-  wavelength: 10,
-  samplesPerWave: 10,
-}
+/** One side of a guide to decorate: its length, and whether it is a round that closes smoothly. */
+type Motif = (length: number, loop: boolean) => Stroke[]
 
 /**
- * Get point and tangent angle at parameter t along a path
+ * A drawing in px round a guide. In a picture with a frame of its own it
+ * is made anew round the guide as mapped, so that its sizes stay px.
  */
-function getPointAndAngle(p: Path, t: number): { point: Point; angle: number } {
-  return { point: p.pointAt(t), angle: p.tangentAt(t) }
+function around(guide: Path, draw: (guide: Path) => Path): Path {
+  const mapFrame = (frame: { path(p: Path): Path }) => draw(frame.path(guide))
+  return Object.assign(Object.create(draw(guide)) as Path, { mapFrame })
 }
 
-/**
- * Offset a point perpendicular to a given angle
- */
-function offsetPoint(pt: Point, angle: number, offset: number): Point {
-  const normalAngle = angle + 90
-  const rad = degToRad(normalAngle)
-  return point(
-    pt.x + offset * Math.cos(rad),
-    pt.y + offset * Math.sin(rad)
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Snake Decoration (sinusoidal wave)
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Apply a snake (sinusoidal wave) decoration to a path
- *
- * @example
- * const wavy = snakePath(line(A, B).toPath(), { amplitude: 8, wavelength: 20 })
- */
-export function snakePath(p: Path, options: DecorationOptions = {}): Path {
-  const opts = { ...DEFAULT_DECORATION_OPTIONS, ...options }
-  const pathLength = p.length
-
-  if (pathLength === 0) return p
-
-  const numWaves = Math.max(1, Math.round(pathLength / opts.wavelength))
-  const totalSamples = numWaves * opts.samplesPerWave
-
-  const points: Point[] = []
-
-  for (let i = 0; i <= totalSamples; i++) {
-    const t = i / totalSamples
-    const { point: basePt, angle } = getPointAndAngle(p, t)
-
-    // Sinusoidal offset
-    const phase = (i / opts.samplesPerWave) * 2 * Math.PI
-    const offset = opts.amplitude * Math.sin(phase)
-
-    points.push(offsetPoint(basePt, angle, offset))
-  }
-
-  // Build smooth path through points
-  return buildSmoothPath(points)
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Zigzag Decoration (triangular wave)
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Apply a zigzag decoration to a path
- *
- * @example
- * const zigzag = zigzagPath(line(A, B).toPath(), { amplitude: 6, wavelength: 15 })
- */
-export function zigzagPath(p: Path, options: DecorationOptions = {}): Path {
-  const opts = { ...DEFAULT_DECORATION_OPTIONS, ...options }
-  const pathLength = p.length
-
-  if (pathLength === 0) return p
-
-  const numWaves = Math.max(1, Math.round(pathLength / opts.wavelength))
-  // Each wave has 4 segments: start -> top -> center -> bottom -> end
-  const pointsPerWave = 4
-  const totalPoints = numWaves * pointsPerWave + 1
-
-  const points: Point[] = []
-
-  for (let i = 0; i <= totalPoints; i++) {
-    const t = i / totalPoints
-    const { point: basePt, angle } = getPointAndAngle(p, t)
-
-    // Triangular wave offset
-    const wavePos = (i % pointsPerWave) / pointsPerWave
-    let offset: number
-    if (wavePos < 0.25) {
-      offset = opts.amplitude * (wavePos * 4)
-    } else if (wavePos < 0.75) {
-      offset = opts.amplitude * (1 - (wavePos - 0.25) * 4)
-    } else {
-      offset = opts.amplitude * ((wavePos - 0.75) * 4 - 1)
+/** Draw `motif` along each side of a guide; with `once`, from its one end to the other whatever the corners. */
+function decorate(guide: PathLike, options: DecorationOptions, motif: Motif, once = false): Path {
+  const { mirror, raise = 0, pre = 'lineto', post = 'lineto' } = options
+  const side = mirror ? -1 : 1
+  return around(toPath(guide), (p) => {
+    const out: PathSegment[] = []
+    for (const sub of p.subpaths) {
+      const { length } = sub
+      if (length < 1e-6) continue
+      const all = rail(sub)
+      const from = Math.max(0, options.preLength ?? 0)
+      const to = length - Math.max(0, options.postLength ?? 0)
+      const first = out.length
+      const add = (on: Rail, strokes: readonly Stroke[]) => {
+        const [head] = strokes
+        const opens = head?.[0] === 'M'
+        const start = on.lay(opens ? [head] : [['M', 0, 0]], raise, side)[0]!
+        const last = out[out.length - 1]?.points
+        const joined = out.length > first && last![last!.length - 1]!.equals(start.points[0]!, 1e-6)
+        if (!joined) out.push(out.length > first && !opens ? { ...start, type: 'L' } : start)
+        out.push(...on.lay(strokes, raise, side).slice(opens ? 1 : 0))
+      }
+      const plain = (a: number, b: number, how: 'lineto' | 'moveto') => {
+        if (b - a > 1e-9 && how === 'lineto') add(rail(new Path(all.cut(a, b))), [['L', b - a, 0]])
+      }
+      if (from >= to) {
+        plain(0, length, 'lineto')
+        continue
+      }
+      plain(0, from, pre)
+      const middle = from > 0 || to < length ? new Path(all.cut(from, to)) : sub
+      for (const part of once ? [rail(middle)] : rails(middle)) add(part, motif(part.length, part.loop))
+      plain(to, length, post)
+      if (sub.isClosed && !once && out.slice(first + 1).every((seg) => seg.type !== 'M')) out.push({ type: 'Z', points: [] })
     }
-
-    points.push(offsetPoint(basePt, angle, offset))
-  }
-
-  // Build path with straight lines
-  return buildLinearPath(points)
+    return new Path(out)
+  })
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Coil Decoration (helix/spring pattern)
-// ─────────────────────────────────────────────────────────────────────────────
+/** How many `step`s go into `length`, and how long each is then. */
+function whole(length: number, step: number): [count: number, step: number] {
+  const n = Math.max(1, Math.round(length / step))
+  return [n, length / n]
+}
 
-/**
- * Options for coil decoration
- */
+const repeat = (n: number, strokes: (i: number) => Stroke[]): Stroke[] =>
+  Array.from({ length: n }, (_, i) => strokes(i)).flat()
+
+const sizes = ({ amplitude = pt(2.5), segmentLength = pt(10) }: DecorationOptions) => ({
+  amplitude,
+  segmentLength: Math.max(segmentLength, 0.1),
+})
+
+/** TikZ `decoration=snake`: a smooth wave that sets off and arrives along the path. */
+export function snakePath(guide: PathLike, options: DecorationOptions = {}): Path {
+  const { amplitude: a, segmentLength } = sizes(options)
+  /** From a crest to the next trough, half a wave on: a cosine. */
+  const swing = (x: number, y: number, half: number): Stroke =>
+    ['C', x + 0.3642 * half, y, x + 0.6358 * half, -y, x + half, -y]
+  return decorate(guide, options, (length, loop) => {
+    if (loop) {
+      const [n, l] = whole(length, segmentLength)
+      return [['M', 0, a], ...repeat(2 * n, (i) => [swing((i * l) / 2, i % 2 ? -a : a, l / 2)])]
+    }
+    // Five sixteenths of a wave lead to the first crest, and as much from the last.
+    const n = Math.max(0, Math.round(2 * (length / segmentLength - 0.625)))
+    const l = length / (0.625 + n / 2)
+    const lead = 0.3125 * l
+    const last = n % 2 ? -a : a
+    return [
+      ['C', 0.125 * l, 0, 0.1875 * l, a, lead, a],
+      ...repeat(n, (i) => [swing(lead + (i * l) / 2, i % 2 ? -a : a, l / 2)]),
+      ['C', length - 0.1875 * l, last, length - 0.125 * l, 0, length, 0],
+    ]
+  })
+}
+
+/** TikZ `decoration=zigzag`. */
+export function zigzagPath(guide: PathLike, options: DecorationOptions = {}): Path {
+  const { amplitude: a, segmentLength } = sizes(options)
+  return decorate(guide, options, (length) => {
+    const [n, l] = whole(length, segmentLength)
+    return [...repeat(n, (i) => [['L', (i + 0.25) * l, a], ['L', (i + 0.75) * l, -a]]), ['L', length, 0]]
+  })
+}
+
+/** TikZ `decoration=saw`: each tooth a slope and a sheer drop. */
+export function sawPath(guide: PathLike, options: DecorationOptions = {}): Path {
+  const { amplitude: a, segmentLength } = sizes(options)
+  return decorate(guide, options, (length) => {
+    const [n, l] = whole(length, segmentLength)
+    return repeat(n, (i) => [['L', (i + 1) * l, a], ['L', (i + 1) * l, 0]])
+  })
+}
+
+/** Control points for a quarter of an ellipse, as a share of its radii. */
+const ROUND = 0.5523
+
+/** TikZ `decoration=bumps`: half-ellipses on one side, two to a `segmentLength`. */
+export function bumpsPath(guide: PathLike, options: DecorationOptions = {}): Path {
+  const { amplitude: a, segmentLength } = sizes(options)
+  return decorate(guide, options, (length) => {
+    const [n, l] = whole(length, segmentLength / 2)
+    const r = l / 2
+    return repeat(n, (i) => {
+      const x = i * l
+      return [
+        ['C', x, ROUND * a, x + r - ROUND * r, a, x + r, a],
+        ['C', x + r + ROUND * r, a, x + l, ROUND * a, x + l, 0],
+      ]
+    })
+  })
+}
+
+/** Options of {@link coilPath}. */
 export interface CoilOptions extends DecorationOptions {
-  /**
-   * Aspect ratio of the coil (0 = flat, 1 = circular)
-   * Default: 0.3
-   */
+  /** How far the coils lean: 0 is a wave seen from the side, 1 nearly circles. Default 0.5. */
   aspect?: number
 }
 
-/**
- * Apply a coil/spring decoration to a path
- *
- * @example
- * const spring = coilPath(line(A, B).toPath(), { amplitude: 8, wavelength: 15 })
- */
-export function coilPath(p: Path, options: CoilOptions = {}): Path {
-  const opts = { ...DEFAULT_DECORATION_OPTIONS, aspect: 0.3, ...options }
-  const pathLength = p.length
-
-  if (pathLength === 0) return p
-
-  const numCoils = Math.max(1, Math.round(pathLength / opts.wavelength))
-  const totalSamples = numCoils * opts.samplesPerWave
-
-  const points: Point[] = []
-
-  for (let i = 0; i <= totalSamples; i++) {
-    const t = i / totalSamples
-    const { point: basePt, angle } = getPointAndAngle(p, t)
-
-    // Coil is like a compressed sine wave
-    const phase = (i / opts.samplesPerWave) * 2 * Math.PI
-    const perpOffset = opts.amplitude * Math.sin(phase)
-
-    // Add forward/backward motion for 3D effect
-    const tangentOffset = opts.amplitude * opts.aspect * Math.cos(phase)
-
-    const normalRad = degToRad(angle + 90)
-    const tangentRad = degToRad(angle)
-
-    points.push(point(
-      basePt.x + perpOffset * Math.cos(normalRad) + tangentOffset * Math.cos(tangentRad),
-      basePt.y + perpOffset * Math.sin(normalRad) + tangentOffset * Math.sin(tangentRad)
-    ))
-  }
-
-  return buildSmoothPath(points)
+/** TikZ `decoration=coil`: a spring. */
+export function coilPath(guide: PathLike, options: CoilOptions = {}): Path {
+  const { amplitude: a, segmentLength } = sizes(options)
+  const lean = (options.aspect ?? 0.5) * a
+  // A turn in four quarters: share of the lean, share of the amplitude.
+  const turn = [
+    [[0, ROUND], [1 - ROUND, 1], [1, 1]],
+    [[1 + ROUND, 1], [2, ROUND], [2, 0]],
+    [[2, -ROUND], [1 + ROUND, -1], [1, -1]],
+    [[1 - ROUND, -1], [0, -ROUND], [0, 0]],
+  ] as const
+  return decorate(guide, options, (length) => {
+    // Whole turns and a half, which is what carries it past where it began.
+    const room = length - 2 * lean
+    if (room <= 0) return [['L', length, 0]]
+    const n = Math.max(0, Math.round(room / segmentLength - 0.5))
+    const l = room / (n + 0.5)
+    return repeat(4 * n + 2, (i) => {
+      const [p, q, r] = turn[i % 4]!.map(([x, y], k) => [x * lean + ((3 * i + k + 1) * l) / 12, y * a]) as [
+        [number, number],
+        [number, number],
+        [number, number],
+      ]
+      return [['C', ...p, ...q, ...r]]
+    })
+  })
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Bumps Decoration (semicircular bumps)
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Options for bumps decoration
- */
-export interface BumpsOptions extends DecorationOptions {
-  /**
-   * Which side to put bumps: 'left', 'right', or 'both'
-   * Default: 'left'
-   */
-  side?: 'left' | 'right' | 'both'
-}
-
-/**
- * Apply a bumps (semicircular) decoration to a path
- *
- * @example
- * const bumpy = bumpsPath(line(A, B).toPath(), { amplitude: 6, wavelength: 12 })
- */
-export function bumpsPath(p: Path, options: BumpsOptions = {}): Path {
-  const opts = { ...DEFAULT_DECORATION_OPTIONS, side: 'left' as const, ...options }
-  const pathLength = p.length
-
-  if (pathLength === 0) return p
-
-  const numBumps = Math.max(1, Math.round(pathLength / opts.wavelength))
-  const totalSamples = numBumps * opts.samplesPerWave
-
-  const points: Point[] = []
-  const sideMultiplier = opts.side === 'right' ? -1 : 1
-
-  for (let i = 0; i <= totalSamples; i++) {
-    const t = i / totalSamples
-    const { point: basePt, angle } = getPointAndAngle(p, t)
-
-    // Semicircular bumps (absolute value of sine)
-    const phase = (i / opts.samplesPerWave) * Math.PI
-    const bumpNum = Math.floor(i / opts.samplesPerWave)
-
-    let offset: number
-    if (opts.side === 'both') {
-      // Alternate sides
-      offset = opts.amplitude * Math.sin(phase) * (bumpNum % 2 === 0 ? 1 : -1)
-    } else {
-      offset = opts.amplitude * Math.sin(phase) * sideMultiplier
-    }
-
-    points.push(offsetPoint(basePt, angle, offset))
-  }
-
-  return buildSmoothPath(points)
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Saw Decoration (sawtooth wave)
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Apply a sawtooth decoration to a path
- *
- * @example
- * const saw = sawPath(line(A, B).toPath(), { amplitude: 6, wavelength: 15 })
- */
-export function sawPath(p: Path, options: DecorationOptions = {}): Path {
-  const opts = { ...DEFAULT_DECORATION_OPTIONS, ...options }
-  const pathLength = p.length
-
-  if (pathLength === 0) return p
-
-  const numTeeth = Math.max(1, Math.round(pathLength / opts.wavelength))
-  // Each tooth: ramp up, then drop
-  const pointsPerTooth = 2
-  const totalPoints = numTeeth * pointsPerTooth + 1
-
-  const points: Point[] = []
-
-  for (let i = 0; i <= totalPoints; i++) {
-    const t = i / totalPoints
-    const { point: basePt, angle } = getPointAndAngle(p, t)
-
-    // Sawtooth: ramp from -amplitude to +amplitude, then drop
-    const toothPos = (i % pointsPerTooth) / pointsPerTooth
-    const offset = opts.amplitude * (2 * toothPos - 1)
-
-    points.push(offsetPoint(basePt, angle, offset))
-  }
-
-  return buildLinearPath(points)
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Random/Wavy Decoration
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Options for random decoration
- */
-export interface RandomOptions extends DecorationOptions {
-  /**
-   * Seed for reproducible randomness (optional)
-   */
+/** Options of {@link randomStepsPath}. */
+export interface RandomStepsOptions extends DecorationOptions {
+  /** Which of the random paths it is: the same seed draws the same one. Default 1. */
   seed?: number
 }
 
 /**
- * Apply a random wavy decoration to a path
- * Creates an organic, hand-drawn look
+ * TikZ `decoration=random steps`: straight steps of about
+ * `segmentLength`, each ending up to `amplitude` off in any direction.
+ * With the style `roundedCorners` it looks drawn by hand.
  */
-export function randomPath(p: Path, options: RandomOptions = {}): Path {
-  const opts = { ...DEFAULT_DECORATION_OPTIONS, ...options }
-  const pathLength = p.length
-
-  if (pathLength === 0) return p
-
-  // Simple seeded random
-  let seed = opts.seed ?? Math.random() * 10000
-  const random = () => {
-    seed = (seed * 9301 + 49297) % 233280
-    return seed / 233280
-  }
-
-  const numSegments = Math.max(1, Math.round(pathLength / opts.wavelength))
-  const totalSamples = numSegments * opts.samplesPerWave
-
-  const points: Point[] = []
-
-  // Generate random offsets with smoothing
-  const offsets: number[] = []
-  for (let i = 0; i <= totalSamples; i++) {
-    offsets.push((random() - 0.5) * 2 * opts.amplitude)
-  }
-
-  // Smooth the offsets
-  const smoothed: number[] = []
-  for (let i = 0; i <= totalSamples; i++) {
-    const prev = offsets[Math.max(0, i - 1)]!
-    const curr = offsets[i]!
-    const next = offsets[Math.min(totalSamples, i + 1)]!
-    smoothed.push((prev + curr * 2 + next) / 4)
-  }
-
-  for (let i = 0; i <= totalSamples; i++) {
-    const t = i / totalSamples
-    const { point: basePt, angle } = getPointAndAngle(p, t)
-    points.push(offsetPoint(basePt, angle, smoothed[i]!))
-  }
-
-  return buildSmoothPath(points)
+export function randomStepsPath(guide: PathLike, options: RandomStepsOptions = {}): Path {
+  const { amplitude: a, segmentLength } = sizes(options)
+  return around(toPath(guide), (p) => {
+    const next = random(options.seed ?? 1)
+    const off = () => (2 * next() - 1) * a
+    return decorate(p, options, (length) => {
+      const [n, l] = whole(length, segmentLength)
+      return [...repeat(n - 1, (i) => [['L', (i + 1) * l + off(), off()]]), ['L', length, 0]]
+    })
+  })
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Brace Decoration (curly brace along path)
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Options for brace decoration
- */
-export interface BraceOptions {
-  /**
-   * Amplitude (how far the brace extends)
-   * Default: 10
-   */
+/** Options of {@link bracePath} and {@link bracketPath}. */
+export interface BraceOptions extends Omit<DecorationOptions, 'segmentLength'> {
+  /** How far the tip stands off the path, px. Default 10. */
   amplitude?: number
-
-  /**
-   * Which side: 'left' or 'right'
-   * Default: 'left'
-   */
-  side?: 'left' | 'right'
+  /** Where along the brace its tip is, from 0 to 1. Default 0.5. */
+  aspect?: number
 }
 
 /**
- * Apply a curly brace decoration to a path
- * Creates a { shape along the path
- *
- * @example
- * const brace = bracePath(line(A, B).toPath(), { amplitude: 15 })
+ * TikZ `decoration=brace`: a curly brace from one end of the guide to
+ * the other, its tip on the left of the way there. From left to right
+ * it opens downwards; `mirror` turns it over.
  */
-export function braceDecorationPath(p: Path, options: BraceOptions = {}): Path {
-  const amplitude = options.amplitude ?? 10
-  const side = options.side ?? 'left'
-  const sideMultiplier = side === 'right' ? -1 : 1
-
-  const pathLength = p.length
-  if (pathLength === 0) return p
-
-  const points: Point[] = []
-  const samples = 50
-
-  for (let i = 0; i <= samples; i++) {
-    const t = i / samples
-    const { point: basePt, angle } = getPointAndAngle(p, t)
-
-    // Brace shape: two bumps with a point in the middle
-    let offset: number
-    if (t < 0.5) {
-      // First half: curve out and back
-      const localT = t * 2
-      offset = amplitude * Math.sin(localT * Math.PI) * sideMultiplier
-    } else {
-      // Second half: curve out and back
-      const localT = (t - 0.5) * 2
-      offset = amplitude * Math.sin(localT * Math.PI) * sideMultiplier
-    }
-
-    // Add extra bump at the middle
-    const midBump = amplitude * 0.5 * Math.exp(-50 * (t - 0.5) * (t - 0.5)) * sideMultiplier
-    offset += midBump
-
-    points.push(offsetPoint(basePt, angle, offset))
-  }
-
-  return buildSmoothPath(points)
+export function bracePath(guide: PathLike, options: BraceOptions = {}): Path {
+  const a = options.amplitude ?? 10
+  const aspect = Math.min(1, Math.max(0, options.aspect ?? 0.5))
+  return decorate(
+    guide,
+    options,
+    (length) => {
+      const tip = aspect * length
+      // An arm bends over `a` px, or half its length if that is short.
+      const [r, s] = [tip, length - tip].map((arm) => (2 * a > arm ? arm / 2 : a)) as [number, number]
+      return [
+        ['C', 0.15 * r, 0.3 * a, 0.5 * r, 0.5 * a, r, 0.5 * a],
+        ['L', tip - r, 0.5 * a],
+        ['C', tip - 0.5 * r, 0.5 * a, tip - 0.15 * r, 0.7 * a, tip, a],
+        ['C', tip + 0.15 * s, 0.7 * a, tip + 0.5 * s, 0.5 * a, tip + s, 0.5 * a],
+        ['L', length - s, 0.5 * a],
+        ['C', length - 0.5 * s, 0.5 * a, length - 0.15 * s, 0.3 * a, length, 0],
+      ]
+    },
+    true
+  )
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Helper functions
-// ─────────────────────────────────────────────────────────────────────────────
-
 /**
- * Build a path through points using straight lines
+ * A square bracket: the guide itself, with a jaw of `amplitude` px at
+ * either end on the left of the way along it, or with `mirror` the right.
  */
-function buildLinearPath(points: Point[]): Path {
-  if (points.length === 0) return path()
-
-  let result = path().moveTo(points[0]!)
-  for (let i = 1; i < points.length; i++) {
-    result = result.lineTo(points[i]!)
-  }
-  return result
-}
-
-/**
- * Build a smooth path through points using bezier curves
- */
-function buildSmoothPath(points: Point[]): Path {
-  if (points.length === 0) return path()
-  if (points.length === 1) return path().moveTo(points[0]!)
-  if (points.length === 2) return path().moveTo(points[0]!).lineTo(points[1]!)
-
-  let result = path().moveTo(points[0]!)
-
-  // Use Catmull-Rom to Bezier conversion for smooth curves
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[Math.max(0, i - 1)]!
-    const p1 = points[i]!
-    const p2 = points[i + 1]!
-    const p3 = points[Math.min(points.length - 1, i + 2)]!
-
-    // Catmull-Rom to Bezier control points
-    const cp1 = point(
-      p1.x + (p2.x - p0.x) / 6,
-      p1.y + (p2.y - p0.y) / 6
-    )
-    const cp2 = point(
-      p2.x - (p3.x - p1.x) / 6,
-      p2.y - (p3.y - p1.y) / 6
-    )
-
-    result = result.curveTo(cp1, cp2, p2)
-  }
-
-  return result
+export function bracketPath(guide: PathLike, options: Omit<BraceOptions, 'aspect'> = {}): Path {
+  const a = options.amplitude ?? 10
+  return decorate(guide, options, (length) => [['M', 0, a], ['L', 0, 0], ['L', length, 0], ['L', length, a]], true)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Decoration registry
+// Decorations by name
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * A decoration transforms a path into a decorated copy.
- * Options are decoration-specific; the common {@link DecorationOptions}
- * fields (amplitude, wavelength, …) are honored by convention.
+ * A decoration: from a path in px to the one that is drawn instead.
+ * Options are its own; the built-in ones share {@link DecorationOptions}.
  */
 export type DecorationFn = (
   p: Path,
@@ -472,8 +289,8 @@ const decorationRegistry = new Map<string, DecorationFn>()
 
 /**
  * Register a decoration under a name, making it available to
- * {@link decoratePath} and `Path.decorate(name)`. Later registrations
- * replace earlier ones under the same name.
+ * {@link decoratePath}. Later registrations replace earlier ones under
+ * the same name.
  *
  * @example
  * ```ts
@@ -520,18 +337,14 @@ let builtinsRegistered = false
 function ensureBuiltins(): void {
   if (builtinsRegistered) return
   builtinsRegistered = true
-  registerDecoration('snake', (p, o) => snakePath(p, o))
-  registerDecoration('zigzag', (p, o) => zigzagPath(p, o))
-  registerDecoration('coil', (p, o) => coilPath(p, o as CoilOptions))
-  registerDecoration('bumps', (p, o) => bumpsPath(p, o as BumpsOptions))
-  registerDecoration('saw', (p, o) => sawPath(p, o))
-  registerDecoration('random', (p, o) => randomPath(p, o as RandomOptions))
-  registerDecoration('brace', (p, o) => braceDecorationPath(p, o as BraceOptions))
+  registerDecoration('snake', snakePath)
+  registerDecoration('zigzag', zigzagPath)
+  registerDecoration('saw', sawPath)
+  registerDecoration('coil', coilPath)
+  registerDecoration('bumps', bumpsPath)
+  registerDecoration('random steps', randomStepsPath)
+  registerDecoration('brace', bracePath)
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Convenience: Decorate any path
-// ─────────────────────────────────────────────────────────────────────────────
 
 /**
  * Built-in decoration names. Any name registered via
@@ -541,10 +354,10 @@ function ensureBuiltins(): void {
 export type PathDecorationType =
   | 'snake'
   | 'zigzag'
+  | 'saw'
   | 'coil'
   | 'bumps'
-  | 'saw'
-  | 'random'
+  | 'random steps'
   | 'brace'
   | (string & {})
 
@@ -556,9 +369,9 @@ export type PathDecorationType =
  * const decorated = decoratePath(myPath, 'snake', { amplitude: 8 })
  */
 export function decoratePath(
-  p: Path,
+  guide: PathLike,
   type: PathDecorationType,
-  options: DecorationOptions & CoilOptions & BumpsOptions & BraceOptions & Record<string, unknown> = {}
+  options: DecorationOptions & CoilOptions & RandomStepsOptions & Record<string, unknown> = {}
 ): Path {
   ensureBuiltins()
   const fn = decorationRegistry.get(type)
@@ -566,5 +379,5 @@ export function decoratePath(
     const known = registeredDecorations().map((n) => `"${n}"`).join(', ')
     throw new JikzError('unknown-name', `Unknown decoration: "${type}" (known: ${known}).`)
   }
-  return fn(p, options)
+  return around(toPath(guide), (p) => fn(p, options))
 }

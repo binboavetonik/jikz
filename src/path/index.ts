@@ -13,7 +13,7 @@ export {
   polylinePath,
 } from './Path'
 
-export type { PathSegment, PathSegmentType, PathOptions } from './Path'
+export type { PathSegment, PathSegmentType, PenArcOptions, PenGridOptions, PenCircleOptions } from './Path'
 
 export { pathFromSVG, parsePathData } from './svgPath'
 
@@ -51,7 +51,6 @@ export {
   circleDecoration,
   squareDecoration,
   decoration,
-  // Dash patterns
   // Path operations
   offsetPath,
   doublePath,
@@ -61,9 +60,6 @@ export {
   roundCorners,
   shortenPath,
   joinPaths,
-  // Brace/bracket
-  bracePath,
-  bracketPath,
 } from './PathOperations'
 
 export type {
@@ -79,8 +75,9 @@ export {
   coilPath,
   bumpsPath,
   sawPath,
-  randomPath,
-  braceDecorationPath,
+  randomStepsPath,
+  bracePath,
+  bracketPath,
   decoratePath,
   registerDecoration,
   hasDecoration,
@@ -91,8 +88,7 @@ export type {
   DecorationFn,
   DecorationOptions as PathDecorationOptions,
   CoilOptions,
-  BumpsOptions,
-  RandomOptions,
+  RandomStepsOptions,
   BraceOptions,
   PathDecorationType,
 } from './PathDecorations'

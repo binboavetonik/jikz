@@ -23,7 +23,7 @@ describe('lazy built-in registration', () => {
     expect(registeredArrowTips()).toContain('roundCap')
     expect(hasDecoration('snake')).toBe(true)
     expect(registeredDecorations()).toEqual(
-      expect.arrayContaining(['snake', 'zigzag', 'coil', 'bumps', 'saw', 'random', 'brace']),
+      expect.arrayContaining(['snake', 'zigzag', 'coil', 'bumps', 'saw', 'random steps', 'brace']),
     )
   })
 })

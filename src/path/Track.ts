@@ -4,7 +4,7 @@
  * of a px, so half way along a path is half way, however it bends.
  */
 import { point, type Point } from '../core/Point'
-import { approxEqual, degToRad, EPSILON } from '../utils/math'
+import { approxEqual, degToRad, EPSILON, radToDeg } from '../utils/math'
 import { arcAnglePoint, arcExtremes, endpointToCenter, type ArcCenterParams } from './arcMath'
 import type { PathSegment } from './Path'
 
@@ -47,6 +47,11 @@ function roots(a: number, b: number, c: number): number[] {
   return found.filter((t) => t > 0 && t < 1)
 }
 
+/** The angle between two directions, degrees from 0 to 180. */
+export function turnBetween(u: Vector, v: Vector): number {
+  return radToDeg(Math.abs(Math.atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y)))
+}
+
 /** One drawn segment and where it starts. Its parameter `t` is the curve's own, as in TikZ. */
 export class Piece {
   readonly to: Point
@@ -82,6 +87,11 @@ export class Piece {
     return !this.curved && !this.arc
   }
 
+  /** The radius of a circular arc. */
+  get radius(): number | undefined {
+    return this.even ? this.arc?.rx : undefined
+  }
+
   at(t: number): Point {
     if (t === 0) return this.from
     if (t === 1) return this.to
@@ -105,6 +115,35 @@ export class Piece {
     return [row[0]!, before, [...after.slice(1), this.to]]
   }
 
+  /** The direction of travel at `t`, a unit vector; zero for a piece without length. */
+  direction(t: number): Point {
+    const { arc } = this
+    let x = this.to.x - this.from.x
+    let y = this.to.y - this.from.y
+    if (arc) {
+      const a = degToRad(arc.startAngle + arc.sweepAngle * t)
+      const turn = point(-arc.rx * Math.sin(a), arc.ry * Math.cos(a)).rotate(arc.rotation)
+      ;({ x, y } = arc.sweepAngle < 0 ? turn.neg() : turn)
+    } else if (this.curved) {
+      // A control point on an end leaves no slope there; a little further in there is one.
+      for (const u of [t, t < 0.5 ? t + 1e-4 : t - 1e-4]) {
+        ;({ x, y } = this.velocity(u))
+        if (Math.hypot(x, y) > 1e-9 * (1 + this.length)) break
+      }
+    }
+    const size = Math.hypot(x, y)
+    return size < EPSILON ? point(0, 0) : point(x / size, y / size)
+  }
+
+  /** The curve's derivative at `t`. */
+  private velocity(t: number): Vector {
+    const [a, b, c] = this.slope as [Vector, Vector, Vector?]
+    const u = 1 - t
+    const k = c ? [u * u, 2 * u * t, t * t] : [u, t, 0]
+    const along = (axis: 'x' | 'y') => a[axis] * k[0]! + b[axis] * k[1]! + (c ? c[axis] * k[2]! : 0)
+    return { x: along('x'), y: along('y') }
+  }
+
   /** Px per unit of `t`. */
   private speed(t: number): number {
     const { arc } = this
@@ -112,11 +151,8 @@ export class Piece {
       const a = degToRad(arc.startAngle + arc.sweepAngle * t)
       return Math.abs(degToRad(arc.sweepAngle)) * Math.hypot(arc.rx * Math.sin(a), arc.ry * Math.cos(a))
     }
-    const [a, b, c] = this.slope as [Vector, Vector, Vector?]
-    const u = 1 - t
-    if (!c) return Math.hypot(a.x * u + b.x * t, a.y * u + b.y * t)
-    const [k0, k1, k2] = [u * u, 2 * u * t, t * t]
-    return Math.hypot(a.x * k0 + b.x * k1 + c.x * k2, a.y * k0 + b.y * k1 + c.y * k2)
+    const { x, y } = this.velocity(t)
+    return Math.hypot(x, y)
   }
 
   get length(): number {
@@ -234,6 +270,22 @@ export class Track {
     if (this.pieces.length === 0) return undefined
     const [i, t] = this.locate(fraction * this.length)
     return this.pieces[i]!.at(t)
+  }
+
+  /**
+   * The point `s` px along and the direction of travel there, a unit
+   * vector; where two pieces meet at an angle, half way round the corner.
+   */
+  place(s: number): { at: Point; heading: Point } {
+    const [i, t] = this.locate(s)
+    const piece = this.pieces[i]!
+    const next = this.pieces[i + 1]
+    const at = piece.at(t)
+    const heading = piece.direction(t)
+    if (!next || next.begins || piece.length * (1 - t) > 1e-6) return { at, heading }
+    const { x, y } = heading.add(next.direction(0))
+    const size = Math.hypot(x, y)
+    return { at, heading: size < 1e-6 ? heading : point(x / size, y / size) }
   }
 
   /** How far along, 0–1, the parameter `t` is when every piece takes an equal share of it. */

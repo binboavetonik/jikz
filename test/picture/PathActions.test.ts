@@ -131,6 +131,21 @@ describe('path picture', () => {
     expect(inner).toBeLessThan(stroke)
     expect(svg).toMatch(/<g clip-path="url\(#jikz-clip-[0-9a-z]+\)">/)
   })
+
+  it('paints a gradient and a shadow once, under it, and nothing that was not asked for', () => {
+    const gradient = { type: 'linear' as const, stops: [{ offset: 0, color: 'gold' }, { offset: 1, color: 'green' }] }
+    const draw = (mode: 'draw' | 'fill' | 'filldraw', style: object) =>
+      picture()
+        [mode](circle(point(50, 50), 30), { id: 'ball', style, pathPicture: (inside) => inside.draw(rect(0, 0, 9, 9)) })
+        .toSVG({ width: 100, height: 100 })
+    const ball = draw('filldraw', { gradient, dropShadow: true })
+    expect(ball.match(/<circle/g)).toHaveLength(2)
+    expect(ball.match(/fill="url\(/g)).toHaveLength(1)
+    expect(ball.match(/filter="url\(/g)).toHaveLength(1)
+    expect(ball.match(/id="ball"/g)).toHaveLength(1)
+    expect(draw('draw', {}).match(/<circle/g)).toHaveLength(1)
+    expect(draw('fill', { fill: 'pink' }).match(/<circle/g)).toHaveLength(1)
+  })
 })
 
 describe('use as bounding box', () => {
