@@ -1,4 +1,6 @@
-import { allShapes, picture, point, tree } from 'jikz'
+import { picture, point } from 'jikz'
+import { tree } from 'jikz/layout'
+import { allShapes } from 'jikz/shapes'
 
 export default function render(container: HTMLElement) {
   // tree() computes the layout; the outcomes name their nodes

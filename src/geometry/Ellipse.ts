@@ -164,7 +164,7 @@ export class Ellipse implements Shape {
    * the single source of truth for ellipse anchoring, passing
    * {@link Ellipse.rotation} through so rotated ellipses resolve anchors
    * on the rotated boundary. Named anchors ('north', 'ne', …) follow the
-   * screen convention (see {@link ANCHOR_ANGLES}); numeric specs are
+   * screen convention (see `ANCHOR_ANGLES`); numeric specs are
    * degrees; 'center' returns the center.
    */
   anchor(spec: AnchorSpec): Point {

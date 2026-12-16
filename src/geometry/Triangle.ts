@@ -442,7 +442,7 @@ export function isoscelesTriangle(
  * @param center - Centroid of the triangle
  * @param radius - Distance from center to vertices
  */
-export function equilateral(center: PointLike, radius: number): Triangle {
+export function equilateralTriangle(center: PointLike, radius: number): Triangle {
   const angle = -Math.PI / 2 // Start at top
   const step = (2 * Math.PI) / 3
 

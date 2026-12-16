@@ -4,7 +4,7 @@ import {
   triangle,
   rightTriangle,
   isoscelesTriangle,
-  equilateral,
+  equilateralTriangle,
 } from '../../src/geometry/Triangle'
 import { point } from '../../src/core/Point'
 
@@ -33,8 +33,8 @@ describe('Triangle', () => {
       expect(t.isIsosceles).toBe(true)
     })
 
-    it('equilateral() creates equilateral triangle', () => {
-      const t = equilateral(point(0, 0), 10)
+    it('equilateralTriangle() creates equilateral triangle', () => {
+      const t = equilateralTriangle(point(0, 0), 10)
       expect(t.isEquilateral).toBe(true)
     })
   })
@@ -221,7 +221,7 @@ describe('Triangle', () => {
 
   describe('classification', () => {
     it('isEquilateral detects equilateral triangles', () => {
-      const eq = equilateral(point(0, 0), 10)
+      const eq = equilateralTriangle(point(0, 0), 10)
       expect(eq.isEquilateral).toBe(true)
       expect(eq.isIsosceles).toBe(true)
       expect(eq.isScalene).toBe(false)
@@ -246,7 +246,7 @@ describe('Triangle', () => {
     })
 
     it('isAcute detects acute triangles', () => {
-      const acute = equilateral(point(0, 0), 10)
+      const acute = equilateralTriangle(point(0, 0), 10)
       expect(acute.isAcute).toBe(true)
       expect(acute.isObtuse).toBe(false)
     })
@@ -300,7 +300,7 @@ describe('Triangle', () => {
     })
 
     it('equilateral triangle has all equal angles', () => {
-      const eq = equilateral(point(0, 0), 10)
+      const eq = equilateralTriangle(point(0, 0), 10)
       const [a, b, c] = eq.angles
       expect(a).toBeCloseTo(Math.PI / 3)
       expect(b).toBeCloseTo(Math.PI / 3)

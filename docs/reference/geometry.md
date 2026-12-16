@@ -59,13 +59,16 @@ screen), `isFullCircle`, `length`, `start`, `end`, `midpoint`, `circle`,
 
 ## Polygons & triangles
 
-`polygon(points)`, `regularPolygon(c, n, r)`, `equilateralTriangle`,
-`regularSquare`, `pentagon`, `hexagon`, `star(c, points, outerR, innerR)`.
+`polygon(points)`, `regularPolygon(c, radius, sides, startAngle = -90)`,
+`pentagon(c, radius)`, `hexagon(c, radius)`. A star is a
+[shape](./shapes.md): `star({ center, width, points, pointRatio })`,
+from `jikz/shapes`.
 
-Triangles: `triangle(a, b, c)`, `rightTriangle`, `isoscelesTriangle`,
-`equilateral` — with computed centers (`centroid`, `circumcenter`,
-`incenter`, `orthocenter`) used by the
-[triangle-centers example](../../examples/triangle-centers.ts).
+Triangles: `triangle(a, b, c)`, `rightTriangle(corner, legX, legY)`,
+`isoscelesTriangle(baseMiddle, width, height)` and
+`equilateralTriangle(c, radius)`, with the centers `centroid`,
+`circumcenter`, `incenter` and `orthocenter` that the
+[triangle-centers example](../../examples/triangle-centers.ts) marks.
 
 ## Conics
 

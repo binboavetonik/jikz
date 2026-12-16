@@ -1,4 +1,6 @@
-import { layered, point, SVGRenderer } from 'jikz'
+import { point } from 'jikz'
+import { layered } from 'jikz/layout'
+import { SVGRenderer } from 'jikz/svg'
 
 export default function render(container: HTMLElement) {
   // Class hierarchy with interfaces: every interface is a parent, so

@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { point, type Point } from '../../src/core/Point'
-import * as shapes from '../../src/geometry/complex'
+import * as shapes from '../../src/shapes'
 import { allShapes } from '../../src/geometry/shapes'
 import { Node, type NodeOptions } from '../../src/node/Node'
 

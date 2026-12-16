@@ -25,6 +25,8 @@
  * and the factories hand back the matching class, so a one-input gate's
  * type has no `in1`. Negated gates draw a bubble, and so do the inputs
  * listed in `inverted`.
+ *
+ * @module @ozan.e/jikz/gates
  */
 import type { Point } from '../../core/Point'
 import { assertType } from '../../node/Node'
@@ -55,7 +57,6 @@ export type {
   UnaryGateOptions,
   LogicGateOptions,
 } from './gate'
-export type { SymbolStandard } from '../../geometry/PortedShape'
 export { gateShapes, iecGateShapes } from './shapes'
 export type { GateShapeName } from './shapes'
 export { gates, iecGates } from './builders'

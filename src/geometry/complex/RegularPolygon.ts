@@ -46,23 +46,3 @@ export class RegularPolygon extends OutlineShape<RegularPolygonOptions> {
 export function regularPolygon(options?: RegularPolygonOptions): RegularPolygon {
   return new RegularPolygon(options)
 }
-
-/** A regular polygon of three sides. */
-export function isoscelesTriangle(options: Omit<RegularPolygonOptions, 'sides'> = {}): RegularPolygon {
-  return new RegularPolygon({ ...options, sides: 3 })
-}
-
-/** A regular polygon of five sides. */
-export function pentagon(options: Omit<RegularPolygonOptions, 'sides'> = {}): RegularPolygon {
-  return new RegularPolygon({ ...options, sides: 5 })
-}
-
-/** A regular polygon of six sides. */
-export function hexagon(options: Omit<RegularPolygonOptions, 'sides'> = {}): RegularPolygon {
-  return new RegularPolygon({ ...options, sides: 6 })
-}
-
-/** A regular polygon of eight sides. */
-export function octagon(options: Omit<RegularPolygonOptions, 'sides'> = {}): RegularPolygon {
-  return new RegularPolygon({ ...options, sides: 8 })
-}

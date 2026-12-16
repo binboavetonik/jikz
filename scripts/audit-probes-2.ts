@@ -2,12 +2,22 @@
  * Audit probes 2 — decorations, edge routing math, plot mapping.
  */
 import {
-  point, line, path, picture, circle,
-  snakePath, zigzagPath, coilPath, bracePath,
-  plot, plotPolar, plotParametric,
-  intersectSegmentSegment, intersectSegmentCircle, arcThrough,
-  lineFromAngle, Transform, origin,
+  point,
+  line,
+  path,
+  picture,
+  circle,
+  plot,
+  plotPolar,
+  plotParametric,
+  intersectSegmentSegment,
+  intersectSegmentCircle,
+  arcThrough,
+  lineFromAngle,
+  Transform,
+  origin,
 } from '../src/index'
+import { snakePath, zigzagPath, coilPath, bracePath } from '../src/decorations'
 
 const results: string[] = []
 function check(name: string, actual: unknown, expected: unknown, eps = 1e-6) {

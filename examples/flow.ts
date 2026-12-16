@@ -1,4 +1,5 @@
-import { allShapes, picture, point } from 'jikz'
+import { picture, point } from 'jikz'
+import { allShapes } from 'jikz/shapes'
 import { thick } from 'jikz/styles'
 
 export default function render(container: HTMLElement) {

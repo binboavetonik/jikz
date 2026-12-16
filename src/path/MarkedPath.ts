@@ -118,8 +118,8 @@ export interface ResolvedPathMark {
   refY: number
   scale: number
   /**
-   * Set for an arrow tip, whose size follows the line it is drawn on:
-   * {@link tipMark} draws it. The glyph above is the one for a 1px line.
+   * Set for an arrow tip, whose size follows the line it is drawn on, so
+   * the renderer draws it. The glyph above is the one for a 1px line.
    */
   arrow?: ArrowMark
 }

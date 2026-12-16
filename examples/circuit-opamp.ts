@@ -1,4 +1,5 @@
-import { allShapes, picture, point } from 'jikz'
+import { picture, point } from 'jikz'
+import { allShapes } from 'jikz/shapes'
 import { circuit, circuitShapes, junctionDot, opAmp, resistor, wire } from 'jikz/circuits'
 
 export default function render(container: HTMLElement) {

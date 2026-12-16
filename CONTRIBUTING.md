@@ -48,6 +48,10 @@ src/
   layout/     chain, matrix, tree, layered, graph
   text/       Text measurement and label placement
   ext/        Opt-in vocabularies (circuits, gates) on the public seams
+  index.ts, shapes.ts, layout/index.ts, decorations.ts, render/presets.ts,
+  panzoom.ts, svg.ts, ext/*/index.ts
+              The entries of the package: what they export is public, and
+              nothing else is
 test/         Mirrors src/ one-to-one
 examples/     One self-contained module per gallery card, registered in manifest.ts
 docs/         Concepts, tutorials, reference, generated cookbook
@@ -144,10 +148,13 @@ links there.
 ## Deprecation and versioning
 
 jikz follows semver from 1.0. Public API is what the root entry and
-the subpaths in `package.json`'s `exports` export (thirteen at the
-time of writing), as recorded in `api-report/jikz.api.md`
-(`npm run api:check` diffs it in CI; `npm run api:update` accepts a
-change on purpose). The rules:
+the subpaths in `package.json`'s `exports` export, as recorded in
+`api-report/jikz.api.md` (`npm run api:check` diffs it in CI; `npm run
+api:update` accepts a change on purpose). A new name goes into one
+entry, the one its user would look in: `api:check` fails on a name that
+two of them export. An entry is listed once, in `scripts/aliases.ts`,
+and `test/build/entry-points.test.ts` says where else it has to be.
+The rules:
 
 - A symbol or behaviour is **deprecated in a minor** release: it keeps
   working, carries a `@deprecated` tag naming the replacement, and the

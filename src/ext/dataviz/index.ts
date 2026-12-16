@@ -26,8 +26,8 @@
  * public container verbs, so it composes with any shape set.
  *
  * ```ts
- * import { picture, point } from 'jikz'
- * import { chart } from 'jikz'   // or './ext/dataviz'
+ * import { picture, point } from '@ozan.e/jikz'
+ * import { chart } from '@ozan.e/jikz/dataviz'
  *
  * const pic = picture()
  * chart(pic, {
@@ -40,6 +40,8 @@
  *   legend: true,
  * })
  * ```
+ *
+ * @module @ozan.e/jikz/dataviz
  */
 
 export { chart, chartDomains } from './chart'

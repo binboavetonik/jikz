@@ -23,7 +23,7 @@ so it is as wide as it was measured. `every: { text: { … } }` changes it
 for a picture or a scope, and nodes are sized for what it says.
 
 Multi-line text (`\n`): width = widest line, height =
-`lines × fontSize × LINE_HEIGHT` (1.25). This powers auto-sized nodes,
+`lines × fontSize × 1.25`. This powers auto-sized nodes,
 label placement and `{ fit: true }` viewBoxes.
 
 `setTextMeasurementBackend('canvas')` switches to the browser's own
@@ -32,14 +32,12 @@ DOM-only, so it makes SSR and client renders disagree. See
 [Node, SSR & browser](../concepts/node-ssr-browser.md#text-measurement).
 `getTextMeasurementBackend()` reports the current setting.
 
-## Placing — `placeText(anchor, text, options?)`
+## Placing — `pic.text(point, text, { at, distance })`
 
-Compass/directional placement of bare text around a point (TikZ
-`\node[below right] at (p) {h}` = `pic.text(p, 'h', { at: 'south
-east' })`). `distance` is the gap to the text's box: to its side
+Bare text goes round a point by the compass or by an angle: TikZ's
+`\node[below right] at (p) {h}` is `pic.text(p, 'h', { at: 'south
+east' })`. `distance` is the gap to the text's box: to its side
 straight up or across, to its near corner diagonally.
-`estimateLabelSize(text, font, mathRenderer?)` is the box a label takes
-up.
 
 ## Math — `$...$` via KaTeX
 
@@ -54,7 +52,7 @@ import { picture, katexAdapter, setDefaultMathRenderer } from '@ozan.e/jikz'
 picture({ shapes, mathRenderer: katexAdapter(katex) })   // this picture
 pic.toSVG({ width, height, mathRenderer })                // this render
 setDefaultMathRenderer(katexAdapter(katex))               // every picture in the process
-new SVGRenderer(undefined, undefined, { mathRenderer: katexAdapter(katex) })  // renderer level
+new SVGRenderer(undefined, undefined, { mathRenderer: katexAdapter(katex) })  // renderer level, from jikz/svg
 ```
 
 `katexAdapter` puts KaTeX's HTML in a `foreignObject` — right for a

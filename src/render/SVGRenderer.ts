@@ -43,7 +43,7 @@ import { normalizePatternSpec, type FillPatternSpec } from './FillPattern'
 import { addStops, angleToGradientCoords, isLinearGradient, normalizeGradientSpec, type GradientSpec } from './Gradient'
 import { normalizeShadowSpec, parseColorForFilter, type DropShadowSpec } from './Shadow'
 import type { LayerName } from './Layer'
-import { createSVGBuilder, escape, SVGBuilder, SVGElement, type SVGChild } from './SVGBuilder'
+import { escape, SVGBuilder, SVGElement, type SVGChild } from './SVGBuilder'
 import { DefsManager } from './DefsManager'
 import { LayerStack } from './LayerStack'
 import {
@@ -69,13 +69,8 @@ import {
   runsBody,
   type LabelRun,
 } from './MathRenderer'
-import type { GroupRenderOptions, PictureRenderer } from '../picture/Picture'
-
-// Re-export SVGBuilder so existing imports of the old SVGBuilder type
-// that expected `createSVGRenderer(SVG().addTo(...))` can migrate by
-// passing an SVGBuilder (or leaving it unset and letting the renderer
-// create its own). SVG.js is no longer a dependency of this renderer.
-export { SVGBuilder } from './SVGBuilder'
+import type { GroupRenderOptions } from '../picture/Container'
+import type { PictureRenderer } from '../picture/Picture'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Arrow markers
@@ -141,7 +136,7 @@ export interface SVGRendererOptions {
   transform?: Transform
   /**
    * Wrap the scene in a dedicated viewport group
-   * (`<g class="jikz-viewport">`), the element a {@link PanZoomController}
+   * (`<g class="jikz-viewport">`), the element a `PanZoomController`
    * drives. `Picture.mount({ panZoom })` sets this; the group sits INSIDE
    * any canvas-transform group, so the two compose. Defs stay on the
    * document root either way.
@@ -155,7 +150,7 @@ export interface SVGRendererOptions {
   arrowTips?: Readonly<Record<string, ArrowTipDefinition>>
   /**
    * Starts the id of every definition this renderer makes — see
-   * {@link PictureViewBox.idPrefix}.
+   * `idPrefix` of a picture.
    */
   idPrefix?: string
 }
@@ -236,7 +231,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
     defaultStyle?: Partial<RenderStyle>,
     options?: SVGRendererOptions
   ) {
-    this.draw = draw ?? createSVGBuilder()
+    this.draw = draw ?? new SVGBuilder()
     this.defaultStyle = mergeStyles(DEFAULT_STYLE, defaultStyle)
     // Canvas transform: scene content (including layers) goes into a
     // transformed root group; defs stay on the document root. The pan/zoom
@@ -549,7 +544,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
 
   /**
    * What the CALLER wrote, with no defaults underneath — the question
-   * {@link getStyle} cannot answer, since it merges {@link DEFAULT_STYLE}
+   * {@link getStyle} cannot answer, since it merges `DEFAULT_STYLE`
    * in and an unset key comes back with the default's value rather than
    * `undefined`. Use it where "asked for" and "currently is" differ.
    */
@@ -1182,7 +1177,7 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   }
 
   /**
-   * Open a `<g>` for a {@link Scope} and make it the target for
+   * Open a `<g>` for a scope and make it the target for
    * everything drawn until the matching {@link endGroup}.
    *
    * Geometry inside a scope stays in the scope's own coordinates — the
@@ -1246,10 +1241,10 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   }
 
   /**
-   * Render a {@link Picture} — delegates to `pic.renderWith(this)`,
+   * Render a `Picture` — delegates to `pic.renderWith(this)`,
    * which iterates the picture's items in insertion order (paint order)
    * and dispatches each to the appropriate renderX method. Bare
-   * renderables carry a TikZ-style {@link PathMode} baseline merged
+   * renderables carry a TikZ-style `PathMode` baseline merged
    * under the caller's own `options.style`.
    */
   renderPicture(pic: { renderWith(renderer: PictureRenderer): unknown }): void {
@@ -1337,14 +1332,4 @@ export class SVGRenderer implements Renderer<SVGElement, SVGBuilder> {
   setDefaultStyle(style: Partial<RenderStyle>): void {
     this.defaultStyle = mergeStyles(this.defaultStyle, style)
   }
-}
-
-/**
- * Create an SVG renderer
- */
-export function createSVGRenderer(
-  draw: SVGBuilder,
-  defaultStyle?: Partial<RenderStyle>
-): SVGRenderer {
-  return new SVGRenderer(draw, defaultStyle)
 }

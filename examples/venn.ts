@@ -1,4 +1,5 @@
-import { allShapes, picture, point, rect } from 'jikz'
+import { picture, point, rect } from 'jikz'
+import { allShapes } from 'jikz/shapes'
 
 export default function render(container: HTMLElement) {
   const pic = picture({ shapes: allShapes })

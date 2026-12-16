@@ -1,4 +1,5 @@
-import { picture, line, circle, rect, point, snakePath, zigzagPath, coilPath, randomStepsPath, bumpsPath } from 'jikz'
+import { picture, line, circle, rect, point } from 'jikz'
+import { snakePath, zigzagPath, coilPath, randomStepsPath, bumpsPath } from 'jikz/decorations'
 
 // TikZ's `decorate`: every decoration begins and ends where its guide
 // does, and on a guide with corners it fits each side by itself.

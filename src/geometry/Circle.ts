@@ -149,7 +149,7 @@ export class Circle implements Shape {
    * Anchor point by name or angle. Delegates to {@link anchorOnCircle},
    * the single source of truth for circle anchoring. Named anchors
    * ('north', 'ne', …) resolve via the screen convention (see
-   * {@link ANCHOR_ANGLES}); numeric specs are degrees; 'center' returns
+   * `ANCHOR_ANGLES`); numeric specs are degrees; 'center' returns
    * the circle's center.
    */
   anchor(spec: AnchorSpec): Point {

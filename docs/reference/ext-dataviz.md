@@ -615,8 +615,8 @@ Ticks come from Heckbert's "nice numbers" (`niceTicks`/`niceNumber` in
 `scale.ts` — 1/2/5×10ⁿ steps, float-noise-free); `linearScale()` wraps
 them in a `Scale` object. Marks reuse
 `PlotMark`; `'smooth'` is d3's monotone curve, which never rises above
-a peak in the data, or where x turns back a spline; legend sizing
-reuses `estimateLabelSize`; series colors resolve through
+a peak in the data, or where x turns back a spline; legends are sized
+by `measureText`; series colors resolve through
 `resolveStyle`, so named styles and presets work in series `style`.
 Nothing here registers shapes — dataviz is the proof that a
 TikZ-library-sized feature fits on the public container verbs alone.

@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { SVGRenderer, createSVGRenderer, DEFAULT_LAYERS } from '../../src/render'
-import { createSVGBuilder } from '../../src/render/SVGBuilder'
+import { DEFAULT_LAYERS, SVGBuilder, SVGRenderer } from '../../src/svg'
 
 /**
  * Stage 4 migration note: this suite used to rely on a ~100-line mock of
@@ -14,7 +13,7 @@ describe('Layer Management', () => {
   let renderer: SVGRenderer
 
   beforeEach(() => {
-    renderer = createSVGRenderer(createSVGBuilder())
+    renderer = new SVGRenderer(new SVGBuilder())
   })
 
   describe('DEFAULT_LAYERS', () => {

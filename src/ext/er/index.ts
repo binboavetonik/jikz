@@ -14,6 +14,8 @@
  *   .node('takes', er.relationship({ rightOf: 'student', distance: 40, text: 'takes' }))
  *   .node('id', er.keyAttribute({ above: 'student', distance: 20, text: 'id' }))
  * ```
+ *
+ * @module @ozan.e/jikz/er
  */
 import { Rectangle } from '../../geometry/Rectangle'
 import { Diamond } from '../../geometry/Diamond'

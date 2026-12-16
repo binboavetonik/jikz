@@ -8,18 +8,12 @@
  * table to fill and nothing to register. See ShapeKind.test.ts.
  */
 import { describe, it, expect } from 'vitest'
-import {
-  hasArrowTip,
-  getArrowTip,
-  registeredArrowTips,
-  hasDecoration,
-  registeredDecorations,
-} from '../../src/index'
+import { hasArrowTip, registeredArrowTips } from '../../src/index'
+import { hasDecoration, registeredDecorations } from '../../src/decorations'
 
 describe('lazy built-in registration', () => {
   it('arrow tips and decorations are visible from the first lookup', () => {
     expect(hasArrowTip('stealth')).toBe(true)
-    expect(getArrowTip('to')).toBeDefined()
     expect(registeredArrowTips()).toContain('roundCap')
     expect(hasDecoration('snake')).toBe(true)
     expect(registeredDecorations()).toEqual(

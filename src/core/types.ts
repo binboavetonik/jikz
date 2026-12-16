@@ -7,17 +7,6 @@ export interface PointLike {
 }
 
 /**
- * Interface for objects that can have styles applied
- */
-export interface Styleable {
-  stroke?: string
-  strokeWidth?: number
-  fill?: string
-  opacity?: number
-  dashArray?: number[]
-}
-
-/**
  * 2x3 affine transformation matrix represented as [a, b, c, d, e, f]
  * where the full 3x3 matrix is:
  * | a  c  e |

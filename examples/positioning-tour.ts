@@ -1,32 +1,25 @@
-import { allShapes, nodeRow, picture, point } from 'jikz'
+import { picture, point } from 'jikz'
+import { allShapes } from 'jikz/shapes'
 
 // TikZ's positioning library: place nodes relative to other nodes —
-// no coordinates past the seed. Node instances carry rightOf/below/
-// … methods (TikZ right=of); nodeRow builds a whole row from a label
-// list. Distances are border-to-border (TikZ node distance).
+// no coordinates past the seed. rightOf, below, … are TikZ's right=of,
+// and `distance` is its node distance, from border to border.
 
 export default function render(container: HTMLElement) {
   const pic = picture({ shapes: allShapes })
   const st = { stroke: '#334155', fill: '#f1f5f9', strokeWidth: 1.5 }
 
   // seed + relative placement: each new node derives from the previous
-  const api = pic.node('api', { at: point(60, 40), shape: 'rectangle', text: 'api', style: st })
-    .getNode('api')!
+  pic.node('api', { at: point(60, 40), shape: 'rectangle', text: 'api', style: st })
+  pic.node('worker', { rightOf: 'api', distance: 40, shape: 'rectangle', text: 'worker', style: st })
+  pic.node('queue', { below: 'api', distance: 30, shape: 'cylinder', text: 'queue', width: 54, height: 44, style: st })
 
-  const worker = api.rightOf(40, { shape: allShapes['rectangle'], text: 'worker' })
-  pic.node('worker', { at: worker.center, shape: worker.shape, text: worker.text, style: st })
-
-  const queue = api.below(30, { shape: allShapes['cylinder'], text: 'queue', width: 54, height: 44 })
-  pic.node('queue', { at: queue.center, shape: queue.shape, text: queue.text, style: st })
-
-  // a whole row from labels
-  const days = nodeRow(point(50, 170), ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], {
-    distance: 12,
-    nodeOptions: { shape: allShapes['rounded rectangle'], shapeOptions: { cornerRadius: 6 } },
+  // a whole row, each day right of the one before
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
+  days.forEach((day, i) => {
+    const place = i === 0 ? { at: point(50, 170) } : { rightOf: days[i - 1]!, distance: 12 }
+    pic.node(day, { ...place, shape: 'rounded rectangle', shapeOptions: { cornerRadius: 6 }, text: day, style: st })
   })
-  for (const n of days) {
-    pic.node(n.text, { at: n.center, shape: n.shape, text: n.text, style: st })
-  }
 
   // edges ride the names — positions resolved, wiring by name
   pic.edge('api', 'worker', { arrowEnd: 'stealth', style: { stroke: '#64748b' } })

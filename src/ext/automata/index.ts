@@ -18,8 +18,10 @@
  * initialArrow(pic, 'q0')                       // TikZ `initial`
  * initialArrow(pic, 'q1', { where: 'above', text: '' })
  * ```
+ *
+ * @module @ozan.e/jikz/automata
  */
-import { Point, point, polar } from '../../core/Point'
+import { Point, polar } from '../../core/Point'
 import type { PointLike } from '../../core/types'
 import type { AnchorSpec } from '../../core/Anchor'
 import { Circle } from '../../geometry/Circle'
@@ -40,7 +42,7 @@ const ORIGIN = { x: 0, y: 0 }
 
 /** TikZ's `state` is `minimum size=2.5em`. */
 const stateSize = (fontSize?: number) => em(2.5, fontSize)
-/** {@link stateSize} at the default font size; a node's goes with its own. */
+/** The size at the default font size; a node's goes with its own. */
 export const STATE_MIN_SIZE = stateSize()
 
 /** Gap between the two rings of an accepting state (TikZ `double`). */
@@ -250,5 +252,3 @@ function arrowAt<S extends ShapeSet>(
   else pic.edge(name, tail, edgeOptions)
   if (text) pic.text(tail, text, { at: side.textAt, distance: em(1 / 3, style?.fontSize), style })
 }
-
-export { point }

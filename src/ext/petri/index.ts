@@ -27,6 +27,8 @@
  * fails quietly rather than loudly: the lookup for the tenth token
  * expands to `\relax`, leaving the shift at the origin, so every token
  * lands on the place's centre. A ring is used instead.
+ *
+ * @module @ozan.e/jikz/petri
  */
 import { Point, point, polar } from '../../core/Point'
 import type { PointLike } from '../../core/types'
@@ -43,7 +45,7 @@ const ORIGIN = { x: 0, y: 0 }
 
 /** TikZ's `place` is `minimum size=5ex`. */
 const placeSize = (fontSize?: number) => ex(5, fontSize)
-/** {@link placeSize} at the default font size; a node's goes with its own. */
+/** The size at the default font size; a node's goes with its own. */
 export const PLACE_MIN_SIZE = placeSize()
 
 /** TikZ's `transition` is `minimum size=4mm`. */

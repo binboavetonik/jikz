@@ -1,4 +1,6 @@
-import { allShapes, layered, picture } from 'jikz'
+import { picture } from 'jikz'
+import { layered } from 'jikz/layout'
+import { allShapes } from 'jikz/shapes'
 
 export default function render(container: HTMLElement) {
   const g = layered({ edgeOptions: { arrowEnd: 'stealth' }, grow: 'down', siblingSep: 26, levelSep: 40, clusterPadding: 14 })

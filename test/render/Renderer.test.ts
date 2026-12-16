@@ -17,7 +17,7 @@ import { circle } from '../../src/geometry/Circle'
 import { arc } from '../../src/geometry/Arc'
 import { rect } from '../../src/geometry/Rectangle'
 import { polygon } from '../../src/geometry/Polygon'
-import { rectNode } from '../../src/node/Node'
+import { node } from '../../src/node/Node'
 import { edge } from '../../src/node/Edge'
 
 describe('Renderer type guards', () => {
@@ -28,7 +28,7 @@ describe('Renderer type guards', () => {
   const testArc = arc(point(50, 50), 30, 0, 90)
   const testRect = rect(0, 0, 100, 50)
   const testPolygon = polygon([point(0, 0), point(100, 0), point(50, 80)])
-  const testNode = rectNode({ at: point(100, 100), width: 80, height: 40 })
+  const testNode = node({ at: point(100, 100), width: 80, height: 40 })
   const testEdge = edge(point(0, 0), point(100, 100))
 
   describe('isPoint', () => {

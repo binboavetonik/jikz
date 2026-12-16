@@ -41,7 +41,7 @@ A guided path — each builds one small figure and one set of ideas:
 6. [Styling](tutorials/06-styling.md) — dash vocabulary, patterns,
    gradients, shadows, double lines, typed option arrays.
 7. [Layouts](tutorials/07-layouts.md) — chain, matrix, tree,
-   `nodeCircle`, `rectFit`.
+   layered, `rectFit`.
 
 ## Examples
 

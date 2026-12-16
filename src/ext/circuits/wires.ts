@@ -1,4 +1,5 @@
-import type { Picture, PictureEndpoint } from '../../picture/Picture'
+import type { PictureEndpoint } from '../../picture/Container'
+import type { Picture } from '../../picture/Picture'
 import type { ShapeSet } from '../../geometry/ShapeKind'
 import type { EdgeOptions } from '../../node/Edge'
 import type { PointLike } from '../../core/types'

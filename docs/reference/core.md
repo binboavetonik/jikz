@@ -65,8 +65,3 @@ is `#008000`. A colour with transparency throws; use `fillOpacity` or
 `'north' | 'north east' | … | 'ne' | number` (numeric = degrees,
 screen convention). `anchorOnRect` is the fallback resolver; unknown
 names throw `AnchorError` listing the valid ones.
-
-## Utils
-
-`EPSILON`, `degToRad`, `radToDeg`, `normalizeAngle`, `approxEqual`,
-`clamp`, `lerp` — small, exact, dependency-free.

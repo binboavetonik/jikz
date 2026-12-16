@@ -7,7 +7,7 @@
  * Use them via the array form of `style` (TikZ's `[a, b, c]` rule —
  * later entries win):
  *
- *     import { thick, dashed, red } from 'jikz'
+ *     import { thick, dashed, red } from '@ozan.e/jikz/styles'
  *
  *     pic.draw(edge, { style: [thick, dashed, red] })
  *     pic.draw(edge, { style: [thick, { stroke: '#2563eb' }] })
@@ -15,9 +15,10 @@
  * Names are camelCase versions of the TikZ preset names:
  * 'ultra thin' → ultraThin, 'densely dashed' → denselyDashed,
  * 'pattern north east lines' → patternNorthEastLines, etc.
+ *
+ * @module @ozan.e/jikz/styles
  */
 
-import type { RenderStyle } from './StyleMapper'
 import { fillPatterns } from './patterns'
 import { STYLE_PRESETS } from './StyleMapper'
 
@@ -175,5 +176,3 @@ export const PRESET_OBJECTS = {
   rounded, roundedSm, roundedLg, roundedXl, roundedFull,
   double,
 } as const
-
-export type { RenderStyle }

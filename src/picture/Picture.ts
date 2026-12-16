@@ -34,36 +34,6 @@ import { everyText, Paint, type StyleLevel } from './cascade'
 import { pathFromSVG } from '../path/svgPath'
 import { Frame, type FrameOptions } from './Frame'
 
-// Re-exported so `import { PathMode } from 'jikz'` keeps working after
-// the container/scope split.
-export { Frame, rel, isRelative } from './Frame'
-export type { FrameOptions, FrameName, RelativePoint } from './Frame'
-export {
-  PATH_MODE_STYLE,
-  mergePathMode,
-  ItemContainer,
-  Scope,
-  TransformedAnchorable,
-} from './Container'
-export type {
-  AddableItems,
-  AddOptions,
-  DrawOptions,
-  EveryOptions,
-  StyleChain,
-  StyleLevel,
-  PictureEdgeOptions,
-  PlacementOptions,
-  ShadeOptions,
-  GroupRenderOptions,
-  PathMode,
-  PictureEndpoint,
-  PictureItem,
-  PictureTextOptions,
-  ScopeOptions,
-  ContainerRoot,
-} from './Container'
-
 /**
  * What `toSVG` and `mount` need to know: the size, and what goes on the
  * `<svg>` element. Pass `{ width, height }` for a fixed `0 0 w h`
@@ -133,7 +103,7 @@ export interface MountOptions extends PictureViewBox {
    * First-class pan/zoom interaction. Hand over `attachPanZoom` itself:
    *
    * ```ts
-   * import { attachPanZoom } from '@ozan.e/jikz'
+   * import { attachPanZoom } from '@ozan.e/jikz/panzoom'
    * pic.mount(el, { fit: true, panZoom: attachPanZoom })
    * pic.mount(el, { fit: true, panZoom: { attach: attachPanZoom, maxScale: 6 } })
    * ```

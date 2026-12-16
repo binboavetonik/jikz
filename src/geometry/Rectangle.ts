@@ -156,7 +156,7 @@ export class Rectangle implements Shape {
    * to what you see on screen (`north` = visual top edge midpoint),
    * corner names (including aliases 'ne', 'northeast', …) return the
    * literal bounding-box corner, and numeric specs (degrees, screen
-   * convention — see {@link ANCHOR_ANGLES}) route through the center-ray
+   * convention — see `ANCHOR_ANGLES`) route through the center-ray
    * border intersection.
    */
   anchor(spec: AnchorSpec): Point {

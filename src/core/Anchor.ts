@@ -99,7 +99,7 @@ export function anchorName(spec: string): string {
 }
 
 /**
- * Thrown by {@link parseAnchorSpec} for unrecognized anchor specs.
+ * Thrown for unrecognized anchor specs.
  * Strict by design: a typo'd anchor must fail loudly, not silently
  * render a plausible-looking wrong diagram.
  */
@@ -129,7 +129,7 @@ export class AnchorError extends JikzError {
 
 /**
  * Parse an anchor specification into an angle (degrees, screen
- * convention — see {@link ANCHOR_ANGLES}), or null for center.
+ * convention — see `ANCHOR_ANGLES`), or null for center.
  * Numeric specs pass through normalized to [0, 360).
  *
  * @throws {AnchorError} on unrecognized string specs — there is no
@@ -172,7 +172,7 @@ const TEXT_ANCHOR_NAMES: ReadonlySet<string> = new Set([
  * Whether `spec` names a text anchor ('base', 'mid', 'base east', …).
  *
  * Text anchors are typographic — they depend on text metrics, not shape
- * geometry — so they are NOT handled by {@link parseAnchorSpec} or the
+ * geometry — so they are NOT handled by `parseAnchorSpec` or the
  * `anchorOn*` shape calculators. `Node.anchor` intercepts them and
  * computes them from the node's measured text; shape-level `anchor()`
  * implementations should never see them (and would warn via

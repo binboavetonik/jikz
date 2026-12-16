@@ -138,7 +138,7 @@ export class SVGElement {
    *
    * Call after `move`/`center`, since the lines take their `x` from the
    * element. With `dominant-baseline: middle` (the `center` case) the
-   * block is centred on `y`, matching how {@link measureText} sizes it;
+   * block is centred on `y`, matching how `measureText` sizes it;
    * otherwise the first line sits on `y` and the rest hang below.
    *
    * @param lineHeight line advance in px — `fontSize × LINE_HEIGHT`
@@ -375,13 +375,6 @@ export class SVGBuilder extends SVGElement {
     this.node.children.push(child)
     return child
   }
-}
-
-/**
- * Create a new top-level SVG builder rooted at `<svg>`.
- */
-export function createSVGBuilder(): SVGBuilder {
-  return new SVGBuilder()
 }
 
 // ─────────────────────────────────────────────────────────────────

@@ -123,7 +123,7 @@ its wedge this way. Modes: `'draw'` (default), `'fill'`, `'filldraw'`.
 - **Expansion is lazy.** Build the pen across statements; painting
   happens at `toSVG()`/`mount()` in registration order.
 - Pen vs builder: reach for `path()` when the path is *data* (passed
-  to `offsetPath`, `snakePath`, …); reach for `pic.pen()` when the
+  to `offsetPath`, to `snakePath` from `jikz/decorations`, …); reach for `pic.pen()` when the
   path is a *statement* with labels and names attached. When it is
   both, `pen.toPath()` gives what a pen drew as data.
 

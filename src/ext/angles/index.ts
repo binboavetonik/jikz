@@ -21,6 +21,8 @@
  * the page, exactly as TikZ orders the corners; swap `A` and `C` for
  * the other one. Radius and eccentricity default to TikZ's `angle
  * radius=5mm` and `angle eccentricity=.6`.
+ *
+ * @module @ozan.e/jikz/angles
  */
 import { Point, point, polar } from '../../core/Point'
 import type { PointLike } from '../../core/types'

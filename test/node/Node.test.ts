@@ -1,12 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import {
-  Node,
-  node,
-  rectNode,
-  circleNode,
-  ellipseNode,
-  diamondNode,
-} from '../../src/node/Node'
+import { basicShapes } from '../../src/geometry/shapes'
+import { Node, node } from '../../src/node/Node'
 import { point } from '../../src/core/Point'
 
 describe('Node', () => {
@@ -25,24 +19,10 @@ describe('Node', () => {
       expect(n.width).toBe(100)
     })
 
-    it('rectNode() creates rectangle node', () => {
-      const n = rectNode({ at: point(0, 0), width: 80, height: 40 })
-      expect(n.shape.type).toBe('rectangle')
-    })
-
-    it('circleNode() creates circle node', () => {
-      const n = circleNode({ at: point(0, 0), width: 60 })
-      expect(n.shape.type).toBe('circle')
-    })
-
-    it('ellipseNode() creates ellipse node', () => {
-      const n = ellipseNode({ at: point(0, 0), width: 80, height: 40 })
-      expect(n.shape.type).toBe('ellipse')
-    })
-
-    it('diamondNode() creates diamond node', () => {
-      const n = diamondNode({ at: point(0, 0), width: 60, height: 60 })
-      expect(n.shape.type).toBe('diamond')
+    it('takes any of the basic shapes', () => {
+      for (const [name, shape] of Object.entries(basicShapes)) {
+        expect(node({ shape, width: 80, height: 40 }).shape.type).toBe(name)
+      }
     })
 
     it('sets name and text', () => {
@@ -53,7 +33,7 @@ describe('Node', () => {
   })
 
   describe('anchors', () => {
-    const n = rectNode({ at: point(100, 100), width: 80, height: 40 })
+    const n = node({ at: point(100, 100), width: 80, height: 40 })
 
     it('center returns shape center', () => {
       expect(n.center.x).toBe(100)
@@ -83,7 +63,7 @@ describe('Node', () => {
   })
 
   describe('geometry', () => {
-    const n = rectNode({ at: point(100, 100), width: 80, height: 40 })
+    const n = node({ at: point(100, 100), width: 80, height: 40 })
 
     it('width and height return shape dimensions', () => {
       expect(n.width).toBe(80)
@@ -110,11 +90,10 @@ describe('Node', () => {
   })
 
   describe('positioning', () => {
-    const n = rectNode({ at: point(100, 100), width: 80, height: 40 })
+    const n = node({ at: point(100, 100), width: 80, height: 40 })
 
     // rightOf/leftOf/above/below use TikZ positioning semantics:
-    // `distance` is the edge-to-edge gap, shared with the nodeAt()
-    // family in Positioning.ts.
+    // `distance` is the edge-to-edge gap.
 
     it('rightOf() creates node to the right with an edge-to-edge gap', () => {
       const n2 = n.rightOf(50, { width: 60, height: 30 })
@@ -150,7 +129,7 @@ describe('Node', () => {
   })
 
   describe('transformations', () => {
-    const n = rectNode({ name: 'A', text: 'Test', at: point(100, 100), width: 80, height: 40 })
+    const n = node({ name: 'A', text: 'Test', at: point(100, 100), width: 80, height: 40 })
 
     it('moveTo() creates copy at new position', () => {
       const n2 = n.moveTo(point(200, 200))
@@ -170,14 +149,14 @@ describe('Node', () => {
 
   describe('SVG', () => {
     it('toSVGPath() generates valid path', () => {
-      const n = rectNode({ at: point(50, 50), width: 100, height: 50 })
+      const n = node({ at: point(50, 50), width: 100, height: 50 })
       const path = n.toSVGPath()
       expect(path).toContain('M')
       expect(path).toContain('L')
     })
 
     it('circle node generates arc path', () => {
-      const n = circleNode({ at: point(50, 50), width: 60 })
+      const n = node({ shape: basicShapes.circle, at: point(50, 50), width: 60 })
       const path = n.toSVGPath()
       expect(path).toContain('A')
     })
@@ -185,20 +164,20 @@ describe('Node', () => {
 
   describe('different shapes', () => {
     it('rectangle node anchors are on rectangle boundary', () => {
-      const n = rectNode({ at: point(0, 0), width: 100, height: 50 })
+      const n = node({ at: point(0, 0), width: 100, height: 50 })
       expect(n.east.x).toBeCloseTo(50)
       expect(n.north.y).toBeCloseTo(-25)
     })
 
     it('circle node anchors are on circle boundary', () => {
-      const n = circleNode({ at: point(0, 0), width: 100 })
+      const n = node({ shape: basicShapes.circle, at: point(0, 0), width: 100 })
       expect(n.east.x).toBeCloseTo(50)
       expect(n.north.y).toBeCloseTo(-50)
       expect(n.anchor(45).x).toBeCloseTo(50 * Math.cos(Math.PI / 4))
     })
 
     it('diamond node anchors are on diamond boundary', () => {
-      const n = diamondNode({ at: point(0, 0), width: 100, height: 100 })
+      const n = node({ shape: basicShapes.diamond, at: point(0, 0), width: 100, height: 100 })
       expect(n.east.x).toBeCloseTo(50)
       expect(n.north.y).toBeCloseTo(-50)
       // Diagonal anchor should be on the visually upper-right edge

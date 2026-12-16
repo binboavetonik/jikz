@@ -7,8 +7,10 @@ given — `picture({ shapes: allShapes })` — and a node names one:
 pic.node('A', { shape: 'star', text: 'new', shapeOptions: { points: 7 } })
 ```
 
-`basicShapes` has the first four below, `complexShapes` the rest,
-`allShapes` all of them. They are drawn, each round its own name, in
+`basicShapes` has the first four below and is in `jikz`;
+`complexShapes`, the rest, and `allShapes`, all of them, are in
+`jikz/shapes`. So is a factory for each of the rest, for a shape that
+is no node: `pic.draw(star({ center: p, width: 80, points: 5 }))`. They are drawn, each round its own name, in
 [shape-gallery](../../examples/shape-gallery.ts).
 
 ## Size

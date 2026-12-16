@@ -36,10 +36,11 @@ What you get for staying at this level:
 
 When you need something `picture` doesn't model — z-order control,
 custom layer stacks, or incremental rendering into an existing tree —
-drop to the renderer:
+drop to the renderer, which has an entry of its own:
 
 ```ts
-import { line, circle, point, SVGRenderer } from 'jikz'
+import { line, circle, point } from 'jikz'
+import { SVGRenderer } from 'jikz/svg'
 
 const r = new SVGRenderer()
 r.defineLayers(['background', 'main', 'foreground'])

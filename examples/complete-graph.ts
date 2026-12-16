@@ -1,13 +1,15 @@
-import { allShapes, nodeCircle, picture, point } from 'jikz'
+import { picture, point, polar } from 'jikz'
+import { allShapes } from 'jikz/shapes'
 
 export default function render(container: HTMLElement) {
   const pic = picture({ shapes: allShapes })
   const names = ['v1', 'v2', 'v3', 'v4', 'v5']
 
-  // Vertices evenly on a ring
-  for (const n of nodeCircle(point(160, 110), 90, names)) {
-    pic.node(n.text, { at: n.center, shape: 'circle', width: 34, height: 34, text: n.text, style: { stroke: '#2563eb', fill: '#dbeafe', strokeWidth: 1.5 } })
-  }
+  // Vertices evenly on a ring, the first at the top
+  names.forEach((name, i) => {
+    const at = point(160, 110).add(polar(-90 + (i * 360) / names.length, 90))
+    pic.node(name, { at, shape: 'circle', width: 34, height: 34, text: name, style: { stroke: '#2563eb', fill: '#dbeafe', strokeWidth: 1.5 } })
+  })
 
   // K5: an edge for every pair
   for (let i = 0; i < names.length; i++)

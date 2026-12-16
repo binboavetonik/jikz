@@ -3,11 +3,8 @@ import {
   Polygon,
   polygon,
   regularPolygon,
-  equilateralTriangle,
-  regularSquare,
   pentagon,
   hexagon,
-  star,
 } from '../../src/geometry/Polygon'
 import { point } from '../../src/core/Point'
 
@@ -40,16 +37,6 @@ describe('Polygon', () => {
       }
     })
 
-    it('equilateralTriangle() creates 3-sided regular polygon', () => {
-      const tri = equilateralTriangle(point(0, 0), 10)
-      expect(tri.vertexCount).toBe(3)
-    })
-
-    it('regularSquare() creates 4-sided regular polygon', () => {
-      const sq = regularSquare(point(0, 0), 10)
-      expect(sq.vertexCount).toBe(4)
-    })
-
     it('pentagon() creates 5-sided regular polygon', () => {
       const pent = pentagon(point(0, 0), 10)
       expect(pent.vertexCount).toBe(5)
@@ -58,11 +45,6 @@ describe('Polygon', () => {
     it('hexagon() creates 6-sided regular polygon', () => {
       const hex = hexagon(point(0, 0), 10)
       expect(hex.vertexCount).toBe(6)
-    })
-
-    it('star() creates star polygon', () => {
-      const s = star(point(0, 0), 20, 10, 5)
-      expect(s.vertexCount).toBe(10) // 5 outer + 5 inner
     })
   })
 
@@ -215,19 +197,6 @@ describe('Polygon', () => {
       const edgeLengths = hex.edges.map(e => e.length)
       for (const len of edgeLengths) {
         expect(len).toBeCloseTo(10) // for regular hexagon, edge = radius
-      }
-    })
-
-    it('star has alternating radii', () => {
-      const s = star(point(0, 0), 20, 10, 5)
-      // Odd vertices should be at inner radius, even at outer
-      for (let i = 0; i < 10; i++) {
-        const dist = s.vertex(i).distanceTo(point(0, 0))
-        if (i % 2 === 0) {
-          expect(dist).toBeCloseTo(20)
-        } else {
-          expect(dist).toBeCloseTo(10)
-        }
       }
     })
   })

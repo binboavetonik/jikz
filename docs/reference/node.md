@@ -27,8 +27,7 @@ text-bearing shape. Full API details: <a href="../api/index.html" target="_blank
 | `alias` | `string \| string[]` | extra names (through `pic.node`) |
 | `anchor` | `AnchorSpec` | place the node *by* this anchor (TikZ `at + anchor=`) |
 
-Factories: `node(opts)`, `rectNode`, `circleNode`, `ellipseNode`,
-`diamondNode`.
+`node(opts)` makes one without a picture.
 
 ## Labels
 
@@ -63,10 +62,17 @@ the shape's own names (`'apex'`, `'tip'`, see [shapes](./shapes.md)),
 
 ## Positioning
 
-`src/node/Positioning.ts` holds the relative-placement helpers
-(TikZ `positioning` library: `below=of A` style). Layouts
-(`chain`/`matrix`/`tree`) build on these — see
-[reference: layout](./layout.md).
+TikZ's `positioning` library, where `distance` is the gap between the
+borders:
+
+```ts
+pic.node('B', { rightOf: 'A', distance: 40, text: 'B' })   // [right=40 of A]
+const b = a.rightOf(40, { text: 'B' })                     // the same, node to node
+```
+
+`leftOf`, `above` and `below` are there too, in both forms, and
+`aboveLeft`, `aboveRight`, `belowLeft` and `belowRight` in a picture.
+For rows, grids and trees there are the [layouts](./layout.md).
 
 ## Examples
 

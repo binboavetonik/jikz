@@ -7,7 +7,7 @@
  *
  * ```ts
  * import katex from 'katex'
- * import { picture, katexAdapter, setDefaultMathRenderer } from 'jikz'
+ * import { picture, katexAdapter, setDefaultMathRenderer } from '@ozan.e/jikz'
  *
  * picture({ mathRenderer: katexAdapter(katex) })     // this picture
  * setDefaultMathRenderer(katexAdapter(katex))        // every picture on the page

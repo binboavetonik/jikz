@@ -4,7 +4,8 @@ import { SVGRenderer } from '../../src/render/SVGRenderer'
 import { point } from '../../src/core/Point'
 import { circle } from '../../src/geometry/Circle'
 import { rect } from '../../src/geometry/Rectangle'
-import { rectNode, circleNode } from '../../src/node/Node'
+import { node } from '../../src/node/Node'
+import { basicShapes } from '../../src/geometry/shapes'
 import { edge } from '../../src/node/Edge'
 import { allShapes } from '../../src/geometry/shapes'
 const SHAPES = allShapes
@@ -35,8 +36,8 @@ describe('Node-side rendering: zero-dependency toSVG()', () => {
 
   it('renders a node + edge scene to a string', () => {
     const r = new SVGRenderer()
-    const a = circleNode({ at: point(30, 50), width: 30, height: 30, text: 'A' })
-    const b = rectNode({ at: point(150, 50), width: 50, height: 30, text: 'B' })
+    const a = node({ shape: basicShapes.circle, at: point(30, 50), width: 30, height: 30, text: 'A' })
+    const b = node({ at: point(150, 50), width: 50, height: 30, text: 'B' })
     r.renderNode(a)
     r.renderNode(b)
     r.renderEdge(edge(a, b, { arrowEnd: 'stealth' }))

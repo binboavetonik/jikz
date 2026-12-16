@@ -1,4 +1,13 @@
-import { AnchoredPolygon, allShapes, defineShape, picture, point, type Point, type ShapeOptions, type Size } from 'jikz'
+import {
+  AnchoredPolygon,
+  defineShape,
+  picture,
+  point,
+  type Point,
+  type ShapeOptions,
+  type Size,
+} from 'jikz'
+import { allShapes } from 'jikz/shapes'
 
 // A custom shape, the full TikZ-library workflow: declare the corners,
 // and AnchoredPolygon derives anchors, bounds, hit-testing and SVG.

@@ -1,14 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  arrowDecoration,
-  stealthDecoration,
-  tickDecoration,
-  barDecoration,
-  circleDecoration,
-  squareDecoration,
-  decoration,
   offsetPath,
-  doublePath,
   subdividePath,
   smoothPath,
   subPath,
@@ -21,132 +13,6 @@ import { plot } from '../../src/geometry/Plot'
 import { point } from '../../src/core/Point'
 
 describe('PathOperations', () => {
-  describe('decorations', () => {
-    const basePath = path().moveTo(point(0, 0)).lineTo(point(100, 0))
-
-    describe('arrowDecoration', () => {
-      it('creates arrow at end by default', () => {
-        const arrow = arrowDecoration(basePath)
-        expect(arrow.isEmpty).toBe(false)
-        // Arrow should be near the end point (100, 0)
-        const end = arrow.endPoint
-        expect(end).not.toBeNull()
-      })
-
-      it('creates arrow at start', () => {
-        const arrow = arrowDecoration(basePath, { position: 'start' })
-        expect(arrow.isEmpty).toBe(false)
-      })
-
-      it('creates arrow at midpoint', () => {
-        const arrow = arrowDecoration(basePath, { position: 'mid' })
-        expect(arrow.isEmpty).toBe(false)
-      })
-
-      it('creates arrow at custom position', () => {
-        const arrow = arrowDecoration(basePath, { position: 0.25 })
-        expect(arrow.isEmpty).toBe(false)
-      })
-
-      it('respects size option', () => {
-        const small = arrowDecoration(basePath, { size: 5 })
-        const large = arrowDecoration(basePath, { size: 20 })
-        // Both should exist
-        expect(small.isEmpty).toBe(false)
-        expect(large.isEmpty).toBe(false)
-      })
-
-      it('respects flip option', () => {
-        const normal = arrowDecoration(basePath)
-        const flipped = arrowDecoration(basePath, { flip: true })
-        // Both should exist but point different directions
-        expect(normal.isEmpty).toBe(false)
-        expect(flipped.isEmpty).toBe(false)
-      })
-    })
-
-    describe('stealthDecoration', () => {
-      it('creates filled stealth arrow', () => {
-        const stealth = stealthDecoration(basePath)
-        expect(stealth.isClosed).toBe(true) // Filled shape
-      })
-    })
-
-    describe('tickDecoration', () => {
-      it('creates perpendicular tick', () => {
-        const tick = tickDecoration(basePath)
-        expect(tick.isEmpty).toBe(false)
-        // Tick is a short line segment
-        expect(tick.segments).toHaveLength(2) // M and L
-      })
-
-      it('tick at different positions', () => {
-        const tickStart = tickDecoration(basePath, { position: 'start' })
-        const tickMid = tickDecoration(basePath, { position: 'mid' })
-        const tickEnd = tickDecoration(basePath, { position: 'end' })
-
-        expect(tickStart.startPoint?.x).toBeCloseTo(0, 0)
-        expect(tickMid.startPoint?.x).toBeCloseTo(50, 0)
-        expect(tickEnd.startPoint?.x).toBeCloseTo(100, 0)
-      })
-    })
-
-    describe('barDecoration', () => {
-      it('creates bar/stop decoration', () => {
-        const bar = barDecoration(basePath)
-        expect(bar.isEmpty).toBe(false)
-      })
-    })
-
-    describe('circleDecoration', () => {
-      it('creates circle decoration', () => {
-        const circ = circleDecoration(basePath)
-        expect(circ.isClosed).toBe(true)
-        expect(circ.toSVGPath()).toContain('A') // Arc commands
-      })
-    })
-
-    describe('squareDecoration', () => {
-      it('creates square decoration', () => {
-        const sq = squareDecoration(basePath)
-        expect(sq.isClosed).toBe(true)
-        expect(sq.segments).toHaveLength(5) // M, L, L, L, Z
-      })
-    })
-
-    describe('decoration factory', () => {
-      it('creates arrow type', () => {
-        const d = decoration('arrow', basePath)
-        expect(d.isEmpty).toBe(false)
-      })
-
-      it('creates stealth type', () => {
-        const d = decoration('stealth', basePath)
-        expect(d.isClosed).toBe(true)
-      })
-
-      it('creates tick type', () => {
-        const d = decoration('tick', basePath)
-        expect(d.isEmpty).toBe(false)
-      })
-
-      it('creates bar type', () => {
-        const d = decoration('bar', basePath)
-        expect(d.isEmpty).toBe(false)
-      })
-
-      it('creates circle type', () => {
-        const d = decoration('circle', basePath)
-        expect(d.isClosed).toBe(true)
-      })
-
-      it('creates square type', () => {
-        const d = decoration('square', basePath)
-        expect(d.isClosed).toBe(true)
-      })
-    })
-  })
-
   describe('path operations', () => {
     const open = polylinePath([point(0, 0), point(50, 0), point(50, 40)])
     const box = rectPath(0, 0, 40, 20)
@@ -184,11 +50,6 @@ describe('PathOperations', () => {
         const [, , right] = offsetPath(spike, -5).bounds
         expect(right).toBeLessThan(110)
       })
-    })
-
-    it('doublePath runs half the distance to either side', () => {
-      const [a, b] = doublePath(polylinePath([point(0, 0), point(100, 0)]), 20)
-      expect([a, b].map((p) => p.startPoint!.y)).toEqual([10, -10])
     })
 
     describe('subdividePath', () => {
@@ -270,18 +131,6 @@ describe('PathOperations', () => {
   })
 
   describe('with curved paths', () => {
-    it('decorations work on bezier paths', () => {
-      const curved = path()
-        .moveTo(point(0, 0))
-        .curveTo(point(25, 50), point(75, 50), point(100, 0))
-
-      const arrow = arrowDecoration(curved)
-      expect(arrow.isEmpty).toBe(false)
-
-      const tick = tickDecoration(curved, { position: 'mid' })
-      expect(tick.isEmpty).toBe(false)
-    })
-
     it('offset works on curved paths', () => {
       const curved = path()
         .moveTo(point(0, 0))

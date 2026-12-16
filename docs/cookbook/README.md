@@ -339,11 +339,11 @@ Three nodes and two labeled arrows — and the edge style uses the typed array f
 
 **Source:** [`examples/flow.ts`](../../examples/flow.ts)
 
-### Complete graph K5 — nodeCircle
+### Complete graph K5
 
-![Complete graph K5 — nodeCircle](img/complete-graph.svg)
+![Complete graph K5](img/complete-graph.svg)
 
-Graph theory: nodeCircle lays the vertices on a ring, then every pair gets an edge referenced by name. Boundary anchoring means the chords clip at the node rims for free.
+Graph theory: polar() sets the vertices on a ring, then every pair gets an edge referenced by name. Boundary anchoring means the chords clip at the node rims for free.
 
 **Source:** [`examples/complete-graph.ts`](../../examples/complete-graph.ts)
 
@@ -680,11 +680,11 @@ TikZ's \node[fit=(api)(cache)] : rectFit computes the tight rectangle around a s
 
 **Source:** [`examples/fit-library.ts`](../../examples/fit-library.ts)
 
-### Positioning library — right=of, nodeRow
+### Positioning library — right=of
 
-![Positioning library — right=of, nodeRow](img/positioning-tour.svg)
+![Positioning library — right=of](img/positioning-tour.svg)
 
-TikZ's positioning library: nodes placed relative to nodes (rightOf/below are border-to-border, TikZ node distance), a whole weekday row from nodeRow's label list — and edges still wire by name, because the placed nodes register under it.
+TikZ's positioning library: nodes placed relative to nodes (rightOf/below are border-to-border, TikZ node distance), a whole weekday row with each day right of the one before — and edges wire them by name.
 
 **Source:** [`examples/positioning-tour.ts`](../../examples/positioning-tour.ts)
 
@@ -876,7 +876,7 @@ Three TikZ libraries: `path fading=west` and `fade out` as opacity masks on fill
 
 ![Path operations — offset / double / smooth / sub](img/path-operations.svg)
 
-Path surgery: offsetPath parallels a curve on either side, doublePath renders TikZ's double line as two real paths, smoothPath runs TikZ's `plot[smooth]` through the corners of a polyline, subPath highlights the middle 30–70% of it.
+Path surgery: offsetPath parallels a curve on either side, twice by 4 px it makes a double line of two real paths, smoothPath runs TikZ's `plot[smooth]` through the corners of a polyline, subPath highlights the middle 30–70% of it.
 
 **Source:** [`examples/path-operations.ts`](../../examples/path-operations.ts)
 

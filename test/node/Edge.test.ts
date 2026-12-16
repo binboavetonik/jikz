@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { Edge, edge, arrow, biEdge, bentEdge, toEdge, bendLeft, bendRight, loopEdge, LOOP_ANGLES } from '../../src/node/Edge'
-import { node, rectNode } from '../../src/node/Node'
+import { Edge, edge, LOOP_ANGLES, type EdgeOptions, type LoopDirection } from '../../src/node/Edge'
+import { node } from '../../src/node/Node'
 import { point } from '../../src/core/Point'
 import { SVGRenderer } from '../../src/render/SVGRenderer'
 import { allShapes } from '../../src/geometry/shapes'
@@ -18,28 +18,11 @@ describe('Edge', () => {
       const e = edge(point(0, 0), point(100, 100))
       expect(e).toBeInstanceOf(Edge)
     })
-
-    it('arrow() creates edge with arrow at end', () => {
-      const e = arrow(point(0, 0), point(100, 0))
-      expect(e.arrowEnd).toBe('stealth')
-    })
-
-    it('biEdge() creates bidirectional edge', () => {
-      const e = biEdge(point(0, 0), point(100, 0))
-      expect(e.arrowStart).toBe('stealth')
-      expect(e.arrowEnd).toBe('stealth')
-    })
-
-    it('bentEdge() creates curved edge', () => {
-      const e = bentEdge(point(0, 0), point(100, 0), 30)
-      expect(e.routing).toBe('bezier')
-      expect(e.bendAngle).toBe(30)
-    })
   })
 
   describe('edge between nodes', () => {
-    const n1 = rectNode({ at: point(0, 0), width: 60, height: 40 })
-    const n2 = rectNode({ at: point(150, 0), width: 60, height: 40 })
+    const n1 = node({ at: point(0, 0), width: 60, height: 40 })
+    const n2 = node({ at: point(150, 0), width: 60, height: 40 })
 
     it('auto-calculates anchors toward each other', () => {
       const e = edge(n1, n2)
@@ -92,8 +75,8 @@ describe('Edge', () => {
     it("'auto' boundary-terminates between off-axis nodes", () => {
       // Diagonal placement: the from-point should land on n1's boundary
       // along the ray toward n2's center, not at n1's east.
-      const a = rectNode({ at: point(0, 0), width: 60, height: 40 })
-      const b = rectNode({ at: point(100, 100), width: 60, height: 40 })
+      const a = node({ at: point(0, 0), width: 60, height: 40 })
+      const b = node({ at: point(100, 100), width: 60, height: 40 })
       const e = edge(a, b)
       // From-point lies on n1's rectangle boundary (bounds: [-30, -20, 30, 20])
       const [minX, minY, maxX, maxY] = a.bounds
@@ -235,7 +218,7 @@ describe('Edge', () => {
 
   describe('control points', () => {
     it('bent edge has non-collinear control points', () => {
-      const e = bentEdge(point(0, 0), point(100, 0), 45)
+      const e = edge(point(0, 0), point(100, 0), { bendAngle: 45 })
       const [cp1, cp2] = e.controlPoints
 
       // Control points should be offset from the straight line
@@ -276,8 +259,8 @@ describe('Edge', () => {
       expect(e.routing).toBe('bezier')
     })
 
-    it('toEdge factory creates edge with out/in', () => {
-      const e = toEdge(point(0, 0), point(100, 0), 45, 135)
+    it('keeps the angles it is given', () => {
+      const e = edge(point(0, 0), point(100, 0), { out: 45, in: 135 })
       expect(e.outAngle).toBe(45)
       expect(e.inAngle).toBe(135)
       expect(e.routing).toBe('bezier')
@@ -295,9 +278,9 @@ describe('Edge', () => {
     })
   })
 
-  describe('bendLeft and bendRight', () => {
-    it('bendLeft curves to the left', () => {
-      const e = bendLeft(point(0, 0), point(100, 0), 30)
+  describe('bendAngle', () => {
+    it('curves to the left when positive', () => {
+      const e = edge(point(0, 0), point(100, 0), { bendAngle: 30 })
       expect(e.bendAngle).toBe(30)
       expect(e.routing).toBe('bezier')
 
@@ -306,19 +289,14 @@ describe('Edge', () => {
       expect(mid.y).toBeLessThan(0)
     })
 
-    it('bendRight curves to the right', () => {
-      const e = bendRight(point(0, 0), point(100, 0), 30)
+    it('curves to the right when negative', () => {
+      const e = edge(point(0, 0), point(100, 0), { bendAngle: -30 })
       expect(e.bendAngle).toBe(-30)
       expect(e.routing).toBe('bezier')
 
       // Right of an eastward path = visually below = positive y on screen
       const mid = e.pointAt(0.5)
       expect(mid.y).toBeGreaterThan(0)
-    })
-
-    it('uses default angle of 30 degrees', () => {
-      const e = bendLeft(point(0, 0), point(100, 0))
-      expect(e.bendAngle).toBe(30)
     })
   })
 
@@ -349,8 +327,10 @@ describe('Edge', () => {
     })
   })
 
-  describe('loopEdge', () => {
+  describe('loops', () => {
     const A = node({ at: point(100, 100), shape: SHAPES['circle'], width: 40, height: 40 })
+    const loopEdge = (at: Parameters<typeof edge>[0], loop: LoopDirection, options: EdgeOptions = {}) =>
+      edge(at, at, { ...options, loop })
 
     it('creates a self-loop with loop looseness', () => {
       expect(loopEdge(A, 'above').looseness).toBe(8)
@@ -513,8 +493,8 @@ describe('Edge', () => {
     })
 
     it('aims auto endpoints at the first/last bend point', () => {
-      const n1 = rectNode({ at: point(0, 0), width: 20, height: 20 })
-      const n2 = rectNode({ at: point(100, 0), width: 20, height: 20 })
+      const n1 = node({ at: point(0, 0), width: 20, height: 20 })
+      const n2 = node({ at: point(100, 0), width: 20, height: 20 })
       const e = edge(n1, n2, { bendPoints: [point(50, 50)] })
       // from anchor aims at the first bend (down-right), to at the last
       // bend (down-left relative to n2).

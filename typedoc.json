@@ -1,7 +1,24 @@
 {
   "$schema": "https://typedoc.org/schema.json",
   "entryPoints": [
-    "src/index.ts"
+    "src/index.ts",
+    "src/shapes.ts",
+    "src/layout/index.ts",
+    "src/decorations.ts",
+    "src/render/presets.ts",
+    "src/panzoom.ts",
+    "src/svg.ts",
+    "src/ext/circuits/index.ts",
+    "src/ext/gates/index.ts",
+    "src/ext/dataviz/index.ts",
+    "src/ext/petri/index.ts",
+    "src/ext/angles/index.ts",
+    "src/ext/automata/index.ts",
+    "src/ext/er/index.ts",
+    "src/ext/turtle/index.ts",
+    "src/ext/spy/index.ts",
+    "src/ext/projection/index.ts",
+    "src/ext/mindmap/index.ts"
   ],
   "out": "docs/public/api",
   "name": "jikz",

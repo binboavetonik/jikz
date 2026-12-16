@@ -1,4 +1,7 @@
-import { SVGRenderer, allShapes, chain, point } from 'jikz'
+import { point } from 'jikz'
+import { chain } from 'jikz/layout'
+import { allShapes } from 'jikz/shapes'
+import { SVGRenderer } from 'jikz/svg'
 
 export default function render(container: HTMLElement) {
   const { nodes, edges } = chain({ at: point(40, 50), sep: 46, edgeOptions: { arrowEnd: 'stealth' } })

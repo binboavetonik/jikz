@@ -5,7 +5,7 @@ import { picture } from '../../src/picture/Picture'
 import { point } from '../../src/core/Point'
 import { line } from '../../src/geometry/Line'
 import { attachPanZoom } from '../../src/render/PanZoom'
-import { createSVGBuilder } from '../../src/render/SVGBuilder'
+import { SVGBuilder } from '../../src/render/SVGBuilder'
 
 const size = { width: 50, height: 20 }
 const pic = () => picture().draw(line(point(0, 0), point(40, 0)), { style: { arrowEnd: 'stealth' } })
@@ -44,7 +44,7 @@ describe('title and description', () => {
 
 describe('the root element', () => {
   it('is the same in a string and in a page, and what is set by hand stays', () => {
-    const b = createSVGBuilder()
+    const b = new SVGBuilder()
     b.attr({ width: '100%', class: 'mine' })
     b.circle(4)
     const spec = { x: -5, y: -5, width: 10, height: 10 }

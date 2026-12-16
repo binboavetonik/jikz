@@ -15,7 +15,7 @@ import { Point, point } from '../../src/core/Point'
 import type { PointLike } from '../../src/core/types'
 import type { Shape } from '../../src/geometry/Shape'
 import { rectFromCenter, type Rectangle } from '../../src/geometry/Rectangle'
-import { rectNode } from '../../src/node/Node'
+import { node } from '../../src/node/Node'
 import { edge } from '../../src/node/Edge'
 
 describe('parseAnchorSpec is strict', () => {
@@ -50,7 +50,7 @@ describe('parseAnchorSpec is strict', () => {
   })
 
   it('shapes propagate the error through anchor()', () => {
-    const n = rectNode({ at: point(0, 0), width: 40, height: 20 })
+    const n = node({ at: point(0, 0), width: 40, height: 20 })
     expect(() => n.anchor('norht')).toThrowError(AnchorError)
   })
 })
@@ -127,8 +127,8 @@ describe('custom port names: interception pattern under strict parsing', () => {
 
 describe('EdgeAnchorSpec: explicit auto', () => {
   it("'auto' is accepted explicitly and resolves to the border", () => {
-    const a = rectNode({ at: point(0, 0), width: 40, height: 40 })
-    const b = rectNode({ at: point(100, 0), width: 40, height: 40 })
+    const a = node({ at: point(0, 0), width: 40, height: 40 })
+    const b = node({ at: point(100, 0), width: 40, height: 40 })
     const e = edge(a, b, { fromAnchor: 'auto', toAnchor: 'auto' })
     expect(e.from.x).toBeCloseTo(20, 6)
     expect(e.to.x).toBeCloseTo(80, 6)

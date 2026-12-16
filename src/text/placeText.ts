@@ -37,7 +37,7 @@ export interface TextPlacement {
   /**
    * Gap in px between the reference point and the text's own border,
    * measured along `at` (TikZ `label distance=<d>`).
-   * Default: {@link DEFAULT_LABEL_DISTANCE} (4).
+   * Default: 4.
    */
   distance?: number
   /** Font hints for measuring the text box. */

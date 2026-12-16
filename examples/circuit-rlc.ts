@@ -1,4 +1,5 @@
-import { allShapes, picture, point } from 'jikz'
+import { picture, point } from 'jikz'
+import { allShapes } from 'jikz/shapes'
 import { circuit, circuitShapes, junctionDot, wire } from 'jikz/circuits'
 
 // A series RLC tank driven by an AC source: source on the left rail,

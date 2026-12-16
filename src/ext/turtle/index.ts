@@ -14,6 +14,8 @@
  * Headings are turtle-style: 0° is east and a left turn is
  * counter-clockwise *as seen*, on both frames. The turtle starts
  * facing up, as TikZ's does.
+ *
+ * @module @ozan.e/jikz/turtle
  */
 import { Point, point } from '../../core/Point'
 import type { PointLike } from '../../core/types'

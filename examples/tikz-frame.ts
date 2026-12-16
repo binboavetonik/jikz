@@ -1,4 +1,5 @@
-import { picture, point, polar, rel, color, allShapes } from 'jikz'
+import { picture, point, polar, rel, color } from 'jikz'
+import { allShapes } from 'jikz/shapes'
 
 // A TikZ figure ported line for line. The picture is written in TikZ's
 // frame — y up, counter-clockwise angles, one unit is a centimetre —

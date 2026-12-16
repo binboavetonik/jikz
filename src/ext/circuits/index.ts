@@ -34,10 +34,11 @@
  * with `node({ rotate })`; place them by terminal with
  * `node({ at, anchor: 'in' })`. All symbols opt out of text
  * auto-sizing — annotate with `labels`, never `text`.
+ *
+ * @module @ozan.e/jikz/circuits
  */
 export { circuitShapes, iecCircuitShapes } from './shapes'
 export type { CircuitShapeName } from './shapes'
-export type { SymbolStandard } from '../../geometry/PortedShape'
 export { TwoTerminalSymbol, twoTerminalPorts } from './ports'
 export {
   TWO_TERMINAL_PORTS,

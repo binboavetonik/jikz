@@ -34,7 +34,7 @@ import { DEFAULT_FONT_SIZE } from '../core/units'
 export type TextMeasurementBackend = 'metrics' | 'canvas'
 
 export interface TextMeasureOptions {
-  /** CSS font family stack (default: {@link DEFAULT_FONT_FAMILY}) */
+  /** CSS font family stack (default: Helvetica, Arial, Liberation Sans, sans-serif) */
   fontFamily?: string
   /** Font size in px (default: 14) */
   fontSize?: number

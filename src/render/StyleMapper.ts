@@ -309,7 +309,7 @@ export type StyleLookup = (name: string) => Partial<RenderStyle> | undefined
  * chained merging. Names resolve through `lookup` first (a picture's
  * own styles), then the registry and the built-in presets.
  *
- * Unlike {@link mergeStyles} this adds no {@link DEFAULT_STYLE} floor,
+ * Unlike {@link mergeStyles} this adds no `DEFAULT_STYLE` floor,
  * so an absent key stays `undefined` — which is what lets a caller ask
  * "did the caller set this?" rather than "what is it now?".
  *
@@ -353,7 +353,7 @@ export function layStyles<T extends Partial<RenderStyle>>(target: T, styles: rea
 }
 
 /**
- * Merge styles over {@link DEFAULT_STYLE} — later wins. Names resolve
+ * Merge styles over `DEFAULT_STYLE` — later wins. Names resolve
  * through the registry and the built-in presets.
  */
 export function mergeStyles(...styles: (StyleSpec | undefined)[]): RenderStyle {

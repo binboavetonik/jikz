@@ -5,7 +5,7 @@ import { edge, type EdgeOptions } from '../../src/node/Edge'
 import { node, type Node } from '../../src/node/Node'
 import { busRouter, orthogonalRouter } from '../../src/node/routers'
 import { path } from '../../src/path/Path'
-import { allShapes } from '../../src'
+import { allShapes } from '../../src/shapes'
 
 type Kind = keyof typeof allShapes
 

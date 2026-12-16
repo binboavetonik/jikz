@@ -1,4 +1,6 @@
-import { allShapes, picture, treeFromSpec, type TreeNodeSpec } from 'jikz'
+import { picture } from 'jikz'
+import { treeFromSpec, type TreeNodeSpec } from 'jikz/layout'
+import { allShapes } from 'jikz/shapes'
 
 /**
  * Large-tree drill-in: the tree is laid out only down to MAX_LEVELS; at

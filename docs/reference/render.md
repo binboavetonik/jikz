@@ -1,8 +1,8 @@
 # Reference: render
 
-The render layer: `SVGRenderer` (imperative, geometry → SVG),
-`SVGBuilder` (DOM-free element tree → string or live DOM), and the
-complete style system. Full API: <a href="../api/index.html" target="_blank">generated reference</a>
+The render layer: `SVGRenderer` (imperative, geometry → SVG) and
+`SVGBuilder` (DOM-free element tree → string or live DOM), both from
+`jikz/svg`, and the complete style system. Full API: <a href="../api/index.html" target="_blank">generated reference</a>
 (`npm run docs:api`).
 
 ## The complete `RenderStyle` key table

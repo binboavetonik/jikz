@@ -33,7 +33,6 @@ turns TikZ's `pos=t`, the curves' own parameter, into such a fraction.
 | function | purpose |
 |---|---|
 | `offsetPath(p, d)` | a parallel `d` to the right of the way it runs, `-d` to the left; arcs stay arcs, corners are mitred |
-| `doublePath(p, spacing)` | TikZ `double` as two real offset paths |
 | `smoothPath(guide, tension = 0.5)` | TikZ `plot[smooth, tension=…]` through the points of a path or a `plot()`; `smooth cycle` for a closed one |
 | `subdividePath(p, n)` | `n` straight steps of equal length |
 | `subPath(p, t0, t1)` | the `t0..t1` portion by distance; curves stay curves |
@@ -43,11 +42,13 @@ turns TikZ's `pos=t`, the curves' own parameter, into such a fraction.
 
 They work on every piece of a path drawn in several. Demoed in [`examples/path-operations.ts`](../../examples/path-operations.ts).
 
-## Decorations (`src/path/PathDecorations.ts`)
+## Decorations (`jikz/decorations`)
 
 TikZ's `decorate`: a path, a shape or a line drawn as something else.
 
 ```ts
+import { bracePath, snakePath, zigzagPath } from 'jikz/decorations'
+
 pic.draw(snakePath(line(a, b)))
 pic.draw(zigzagPath(circle(c, 40), { amplitude: 4 }))
 pic.draw(bracePath(line(a, b), { raise: 6 }))
@@ -108,12 +109,6 @@ const glyph = pathFromSVG('M 10 80 C 40 10, 65 10, 95 80 S 150 150, 180 80')
 pic.draw(subPath(glyph, 0.2, 0.8), { style: { stroke: '#2563eb' } })
 ```
 
-## Arc math (`src/path/arcMath.ts`)
-
-Center↔endpoint parameterization conversions (`centerToEndpoint`,
-`endpointToCenter`, …) — the machinery behind `Arc` and
-`pen().circularArcTo`. You rarely call these directly.
-
 ## The pen (`pic.pen()`)
 
 Verbs: `moveTo`, `lineTo`/`to` (with `out`/`in`/`bend`), `hvTo`,
@@ -139,7 +134,7 @@ next sets off from it again, as in TikZ: `moveTo('A').hvTo('B')` is
 to fill it go through `'A.center'`. `close()` runs back to the border of
 the node it began at.
 
-## Shapes and footprints along a path (`src/path/PathShapes.ts`)
+## Shapes and footprints along a path (`jikz/decorations`)
 
 `shapesAlongPath(guide, { shape, sep, scale, trim })` repeats a mark
 every `sep` px (TikZ `decorations.shapes`); `footprints(guide, {

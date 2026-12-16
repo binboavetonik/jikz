@@ -70,7 +70,7 @@ import type { MathRenderer } from '../render/MathRenderer'
 import { Frame, isRelative, type RelativePoint } from './Frame'
 import type { RenderOptions } from '../render/Renderer'
 import type { StyleSpec } from '../render/StyleMapper'
-import type { PathMode, PictureItem, PictureTextOptions } from './Picture'
+import type { PathMode, PictureItem, PictureTextOptions } from './Container'
 
 /**
  * Options for {@link Pen}: renderer {@link RenderOptions} plus the

@@ -21,6 +21,8 @@
  * }, { at: point(300, 260), scale: 0.5, name: 'map' })
  * pic.edge('map-1-2', 'map-2')   // from "Problem Aspects" to "Computational Models"
  * ```
+ *
+ * @module @ozan.e/jikz/mindmap
  */
 import { Point, point, polar } from '../../core/Point'
 import type { PointLike } from '../../core/types'

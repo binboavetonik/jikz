@@ -478,20 +478,6 @@ export function regularPolygon(
 }
 
 /**
- * Create an equilateral triangle
- */
-export function equilateralTriangle(center: PointLike, radius: number): Polygon {
-  return regularPolygon(center, radius, 3)
-}
-
-/**
- * Create a square
- */
-export function regularSquare(center: PointLike, radius: number): Polygon {
-  return regularPolygon(center, radius, 4, -45)
-}
-
-/**
  * Create a regular pentagon
  */
 export function pentagon(center: PointLike, radius: number): Polygon {
@@ -503,47 +489,4 @@ export function pentagon(center: PointLike, radius: number): Polygon {
  */
 export function hexagon(center: PointLike, radius: number): Polygon {
   return regularPolygon(center, radius, 6)
-}
-
-/**
- * Create a star polygon
- * @param center - Center point
- * @param outerRadius - Distance to outer points
- * @param innerRadius - Distance to inner points
- * @param points - Number of star points
- * @param startAngle - Angle of first point in degrees
- */
-export function star(
-  center: PointLike,
-  outerRadius: number,
-  innerRadius: number,
-  points: number,
-  startAngle = -90
-): Polygon {
-  if (points < 3) {
-    throw new JikzError('invalid-argument', 'Star requires at least 3 points')
-  }
-
-  const vertices: Point[] = []
-  const angleStep = 360 / points
-  const halfStep = angleStep / 2
-  const startRad = degToRad(startAngle)
-
-  for (let i = 0; i < points; i++) {
-    // Outer point
-    const outerAngle = startRad + degToRad(i * angleStep)
-    vertices.push(point(
-      center.x + outerRadius * Math.cos(outerAngle),
-      center.y + outerRadius * Math.sin(outerAngle)
-    ))
-
-    // Inner point
-    const innerAngle = startRad + degToRad(i * angleStep + halfStep)
-    vertices.push(point(
-      center.x + innerRadius * Math.cos(innerAngle),
-      center.y + innerRadius * Math.sin(innerAngle)
-    ))
-  }
-
-  return new Polygon(vertices)
 }

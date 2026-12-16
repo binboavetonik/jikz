@@ -1,6 +1,6 @@
 # Reference: layout
 
-Structure in, coordinates out. Every builder's `build()` returns a
+The builders are in `jikz/layout`. Structure in, coordinates out. Every builder's `build()` returns a
 layout: `{ nodes, edges, bounds, getNode(), toRenderables(), … }`. Give
 it to a picture whole, with `pic.add(layout)`, or draw its parts
 yourself with `SVGRenderer`. Full API: <a href="../api/index.html" target="_blank">generated reference</a> (`npm run
@@ -368,9 +368,9 @@ room (`width`, `height`). Demo:
 
 ## Placement helpers
 
-- `nodeCircle(center, radius, names)` — nodes evenly on a ring
+- `center.add(polar(angle, radius))` in a loop puts nodes on a ring
   ([K5 example](../../examples/complete-graph.ts)).
 - `rectFit(points)` — tight bbox around a subset (TikZ `fit`;
   [fit example](../../examples/fit-library.ts)).
-- `src/node/Positioning.ts` — TikZ `positioning`-library primitives
-  (`below=of`-style) the builders use internally.
+- `rightOf: 'A'`, `below: 'A'` and their kin place one node by another
+  ([positioning](./node.md#positioning)).

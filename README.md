@@ -35,11 +35,23 @@ npm install @ozan.e/jikz
 npm install katex
 ```
 
-The core vocabulary is the root import. The extension modules, the
-layout builders and the style presets have their own subpaths —
-`@ozan.e/jikz/circuits`, `/gates`, `/dataviz`, `/petri`, `/angles`,
-`/automata`, `/er`, `/turtle`, `/spy`, `/projection`, `/mindmap`,
-`/layout`, `/styles`.
+Every name is imported from one place:
+
+| Import | What is in it |
+|---|---|
+| `@ozan.e/jikz` | `picture`, points, figures, nodes, edges, paths, styles and text: what a drawing needs, and `basicShapes` |
+| `/shapes` | `allShapes`, TikZ's other 29 node shapes, and a factory for each |
+| `/layout` | `chain`, `matrix`, `tree`, `layered`, `graph` |
+| `/decorations` | `snakePath`, `bracePath`, `markPath`, `textAlongPath` and the rest |
+| `/styles` | the style presets as objects: `thick`, `dashed`, `red` |
+| `/panzoom` | `attachPanZoom`, for the browser |
+| `/svg` | `SVGRenderer` and `SVGBuilder`, the level below `picture` |
+| `/circuits`, `/gates`, `/dataviz`, `/petri`, `/angles`, `/automata`, `/er`, `/turtle`, `/spy`, `/projection`, `/mindmap` | the extensions |
+
+With a `<script>` tag instead (`dist/jikz.umd.cjs`, which unpkg and
+jsDelivr serve by default) it is the global `Jikz`: `Jikz.picture`, and
+`Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`, `Jikz.panzoom` and
+`Jikz.svg` for those subpaths. The extensions are not in it.
 
 ## Documentation
 
@@ -78,13 +90,13 @@ const svg = picture({ shapes: basicShapes })
 
 // In a browser, mount into a container instead:
 //   .mount(document.getElementById('out'), { width: 280, height: 120 })
-// …and hand it attachPanZoom for wheel-zoom + drag-pan:
+// …and hand it attachPanZoom, from '@ozan.e/jikz/panzoom', for wheel-zoom + drag-pan:
 //   .mount(el, { fit: true, panZoom: attachPanZoom })
 ```
 
 Shape names come from the set the picture was given: `basicShapes` is
-the four core shapes (rectangle, circle, ellipse, diamond), `allShapes`
-the whole catalogue, and any `{ ...allShapes, ...circuitShapes, house }`
+the four core shapes (rectangle, circle, ellipse, diamond), `allShapes`,
+from `@ozan.e/jikz/shapes`, the whole catalogue, and any `{ ...allShapes, ...circuitShapes, house }`
 mix is a set too. A bare `picture()` resolves no names — hand it a kind
 directly instead (`shape: allShapes.star`), which also skips the set.
 
@@ -166,7 +178,7 @@ pic.pen({ style: { stroke: '#0f172a', strokeWidth: 1.6 } })
 - **`Picture` (primary)** — a declarative scope: named nodes, edges by
   name, path verbs, bare text; compiles via `toSVG()`/`mount()`.
   Start here.
-- **`SVGRenderer` (escape hatch)** — imperative `renderNode` /
+- **`SVGRenderer` (escape hatch, from `@ozan.e/jikz/svg`)** — imperative `renderNode` /
   `renderEdge` / `renderCircle` / … for when you need explicit control
   of layering, groups, or incremental drawing. Both share the same
   style system and builder substrate.
@@ -201,12 +213,12 @@ describe the default screen frame, and what every geometry object holds.
 |---|---|
 | `core` | Immutable `Point` with TikZ operators (`toward` = `(A)!t!(B)`, `horAt`/`verAt` = `\|-`/`-\|`), affine `Transform` |
 | `geometry` | Line, Circle, Arc, Rectangle, Polygon, Triangle, Ellipse, Parabola, Hyperbola, function plotting (Cartesian/parametric/polar) with scatter plot marks (`circle`, `square`, `triangle`, `diamond`, `pentagon`, `plus`, `cross`, `asterisk`, `oplus`, `otimes` — open or `*Filled`), pairwise intersections |
-| `node` | `Node` (any shape + text + inner/outer sep + TikZ-style `labels` = `label=<angle>:<text>`), `Edge` (auto boundary anchors, bend/out/in/looseness, loops, orthogonal and custom routes, labels, arrow tips), **33 shape kinds** via `allShapes`, TikZ-style positioning (`nodeAbove`, …) |
+| `node` | `Node` (any shape + text + inner/outer sep + TikZ-style `labels` = `label=<angle>:<text>`), `Edge` (auto boundary anchors, bend/out/in/looseness, loops, orthogonal and custom routes, labels, arrow tips), **33 shape kinds** via `allShapes`, TikZ-style positioning (`rightOf: 'A'`, …) |
 | `picture` | Named-node registry, named coordinates (`pic.coordinate('A', p)`), string anchor resolution (`'A.north'`), fluent path statements (`pic.pen()` — TikZ `\draw (a) -- (b) node[right]{x} -- cycle` as a chain, with `pos` labels, named endpoints, mid-statement restyling via `push`), `path`/`draw`/`fill`/`filldraw`/`shade` verbs with TikZ-style shape labels (`draw(l, { label: { text, at: 'east' } })` = `node[right]` inside a `\draw`), bare `text` with directional placement (`pic.text(p, 'h', { at: 'south east' })` = `\node[below right] at (p) {h}`), `toSVG`/`mount` with fixed or auto-fit viewBox (`{ fit: true }` sizes from content, TikZ-style) |
-| `path` | Chainable path builder, TikZ's decorations (snake, zigzag, saw, coil, bumps, random steps, brace) round any path or shape, operations (offset, double, smooth, join), SVG path import (`pathFromSVG` parses any `d` string — absolute/relative, `H`/`V`/`S`/`T`, arcs — into a drawable/decoratable/measurable `Path`) |
+| `path` | Chainable path builder, TikZ's decorations (snake, zigzag, saw, coil, bumps, random steps, brace) round any path or shape, operations (offset, smooth, round, join), SVG path import (`pathFromSVG` parses any `d` string — absolute/relative, `H`/`V`/`S`/`T`, arcs — into a drawable/decoratable/measurable `Path`) |
 | `render` | `SVGRenderer` + `SVGBuilder` (string/DOM), 12 TikZ fill patterns, linear/radial gradients, named shadings (`axis`/`radial`/`ball` + TikZ `left color`/`ball color`/… keys), drop shadows, clip paths, double lines, layers, 10 arrow tip kinds — `stealth`, `latex`, `to`, `bar`, `||`, `circle`, `o`, `square`, `diamond`, `roundCap` — plus TikZ spellings `->`/`<-`/`<->`/`*` (color follows the edge stroke). Every geometry type is renderable — uncommon shapes fall back to their path outline |
 | `layout` | `chain`, `matrix`, `tree`, `layered` (Sugiyama DAG) and `graph` (force-directed Fruchterman–Reingold + circular) auto-layout builders; `pic.add(result)` puts a result in a picture, clusters included, with its names registered |
-| `text` | `measureText` — deterministic per-character font metrics, identical in Node, workers and the browser (so SSR output doesn't reflow on hydration); powers auto-sized nodes (`node({ text })` with no width/height). Opt into the browser's own canvas measurement with `setTextMeasurementBackend('canvas')`. `placeText` — directional label placement for bare text (same ray math as node labels) |
+| `text` | `measureText` — deterministic per-character font metrics, identical in Node, workers and the browser (so SSR output doesn't reflow on hydration); powers auto-sized nodes (`node({ text })` with no width/height). Opt into the browser's own canvas measurement with `setTextMeasurementBackend('canvas')`. |
 
 ## Styling
 
@@ -276,7 +288,8 @@ Inject KaTeX and any text containing `$...$` renders as math inside a
 
 ```ts
 import katex from 'katex'
-import { SVGRenderer, katexAdapter } from '@ozan.e/jikz'
+import { katexAdapter } from '@ozan.e/jikz'
+import { SVGRenderer } from '@ozan.e/jikz/svg'
 
 const renderer = new SVGRenderer(undefined, undefined, {
   mathRenderer: katexAdapter(katex),
@@ -297,7 +310,15 @@ Shapes are values, and arrow tips, fill patterns and decorations are
 registries — add your own without touching library source:
 
 ```ts
-import { AnchoredPolygon, defineShape, definePattern, registerArrowTip, registerDecoration, picture, point } from '@ozan.e/jikz'
+import {
+  AnchoredPolygon,
+  defineShape,
+  definePattern,
+  registerArrowTip,
+  picture,
+  point,
+} from '@ozan.e/jikz'
+import { registerDecoration } from '@ozan.e/jikz/decorations'
 
 // 1. Custom shape: declare the corners, get anchors/bounds/contains/SVG for free
 class House extends AnchoredPolygon {

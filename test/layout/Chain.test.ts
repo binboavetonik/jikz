@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { chain, chainFrom } from '../../src/layout/Chain'
 import { point } from '../../src/core/Point'
-import { rectNode } from '../../src/node/Node'
+import { node } from '../../src/node/Node'
 import { allShapes } from '../../src/geometry/shapes'
 const SHAPES = allShapes
 
@@ -324,7 +324,7 @@ describe('Chain', () => {
 
   describe('chainFrom', () => {
     it('starts from an existing node', () => {
-      const firstNode = rectNode({ at: point(50, 100), text: 'Start' })
+      const firstNode = node({ at: point(50, 100), text: 'Start' })
       const result = chainFrom(firstNode)
         .node({ text: 'A' })
         .node({ text: 'B' })

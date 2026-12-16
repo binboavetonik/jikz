@@ -3,11 +3,7 @@ import { Point, point } from '../core/Point'
 import { degToRad } from '../utils/math'
 import { DEFAULT_FONT_SIZE, measureText, LINE_HEIGHT } from '../text/measureText'
 import { beside, DEFAULT_LABEL_DISTANCE, DEFAULT_LABEL_FONT_SIZE, heading } from '../text/placeText'
-// Deferred circular import: Positioning imports Node, Node imports the
-// positioning wrappers. Both sides only touch the other's bindings
-// inside function bodies, never at module-evaluation time, so the
-// cycle is safe under ESM live bindings.
-import { nodeRight, nodeLeft, nodeAbove, nodeBelow } from './Positioning'
+import { calculateRelativePosition, type PositionDirection } from './Positioning'
 import type { PointLike } from '../core/types'
 import {
   ANCHOR_ANGLES,
@@ -65,7 +61,7 @@ export function assertType<T extends true>(_phantom?: T): void {
 }
 
 import { isShapeKind, type ShapeKind } from '../geometry/ShapeKind'
-import { basicShapes, defaultShape } from '../geometry/shapes/basic'
+import { defaultShape } from '../geometry/shapes/basic'
 
 export type { Label, TextStyle } from '../text/Label'
 
@@ -170,7 +166,7 @@ export interface NodeOptions<S extends ShapeSpec = ShapeSpec> {
   labels?: readonly Label[]
   /**
    * Node-wide default gap between boundary and labels, px.
-   * TikZ: `label distance=<d>`. Default: {@link DEFAULT_LABEL_DISTANCE}.
+   * TikZ: `label distance=<d>`. Default: 4.
    */
   labelDistance?: number
 }
@@ -342,7 +338,7 @@ export class Node implements Anchorable {
    * Anchor point by name or angle.
    *
    * Text anchors ('base', 'mid', 'base east', …) are intercepted and
-   * computed from the node's measured text — see {@link textAnchorPoint}.
+   * computed from the node's measured text.
    * Everything else is the shape's own anchor, moved `outerSep` px off
    * the border.
    */
@@ -421,7 +417,7 @@ export class Node implements Anchorable {
   /**
    * The centre of a label's box: `distance` px from the border, its
    * facing side or corner nearest to the node — to the north east, its
-   * bottom left corner (see {@link beside}). The border is the one
+   * bottom left corner. The border is the one
    * `anchor()` uses, outside `outerSep`. A `'center'` label sits on the
    * node's centre, TikZ's `label=center:…`.
    *
@@ -515,8 +511,7 @@ export class Node implements Anchorable {
    * node's center** (anchor-to-center), following `direction` as a
    * named anchor or screen-convention angle. For TikZ positioning
    * semantics — `distance` as the edge-to-edge gap — use
-   * {@link rightOf}/{@link leftOf}/{@link above}/{@link below} or the
-   * `nodeAt()` family from Positioning.
+   * {@link rightOf}/{@link leftOf}/{@link above}/{@link below}.
    */
   positioned(
     direction: AnchorSpec,
@@ -555,25 +550,30 @@ export class Node implements Anchorable {
 
   /**
    * Node to the right of this one with an edge-to-edge gap of
-   * `distance` (TikZ `[right=of A]`; equivalent to `nodeRight(this, …)`).
+   * `distance` (TikZ `[right=of A]`).
    */
   rightOf(distance: number, options: Omit<NodeOptions, 'at'> = {}): Node {
-    return nodeRight(this, distance, options)
+    return this.next('right', distance, options)
   }
 
   /** See {@link rightOf} — to the left. */
   leftOf(distance: number, options: Omit<NodeOptions, 'at'> = {}): Node {
-    return nodeLeft(this, distance, options)
+    return this.next('left', distance, options)
   }
 
   /** See {@link rightOf} — above. */
   above(distance: number, options: Omit<NodeOptions, 'at'> = {}): Node {
-    return nodeAbove(this, distance, options)
+    return this.next('above', distance, options)
   }
 
   /** See {@link rightOf} — below. */
   below(distance: number, options: Omit<NodeOptions, 'at'> = {}): Node {
-    return nodeBelow(this, distance, options)
+    return this.next('below', distance, options)
+  }
+
+  private next(direction: PositionDirection, distance: number, options: Omit<NodeOptions, 'at'>): Node {
+    const added = new Node({ ...options, at: this.center })
+    return added.moveTo(calculateRelativePosition(this, direction, { distance }, added.extent))
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -618,24 +618,4 @@ export class Node implements Anchorable {
 /** Create a node from full options (shape defaults to rectangle). */
 export function node(options: NodeOptions = {}): Node {
   return new Node(options)
-}
-
-/** Create a rectangle node. */
-export function rectNode(options: Omit<NodeOptions, 'shape'> = {}): Node {
-  return new Node({ ...options, shape: basicShapes.rectangle })
-}
-
-/** Create a circle node. */
-export function circleNode(options: Omit<NodeOptions, 'shape'> = {}): Node {
-  return new Node({ ...options, shape: basicShapes.circle })
-}
-
-/** Create an ellipse node. */
-export function ellipseNode(options: Omit<NodeOptions, 'shape'> = {}): Node {
-  return new Node({ ...options, shape: basicShapes.ellipse })
-}
-
-/** Create a diamond node. */
-export function diamondNode(options: Omit<NodeOptions, 'shape'> = {}): Node {
-  return new Node({ ...options, shape: basicShapes.diamond })
 }

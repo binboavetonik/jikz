@@ -63,8 +63,6 @@ different side. Both ends land on the node's boundary in the out and in
 directions, so the loop hangs off that side and scales with the node —
 you do not have to hand-tune `looseness` per node size.
 
-`loopEdge(node, 'above')` is the standalone-object form of the same thing.
-
 In a `layered()` graph a loop goes out on the side that does not run
 into the neighbouring levels. Edges that would cover each other — two
 between the same nodes, or there and back, or two loops — are drawn

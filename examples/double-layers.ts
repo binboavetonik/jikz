@@ -1,4 +1,5 @@
-import { line, circle, point, SVGRenderer } from 'jikz'
+import { line, circle, point } from 'jikz'
+import { SVGRenderer } from 'jikz/svg'
 
 export default function render(container: HTMLElement) {
   const r = new SVGRenderer()

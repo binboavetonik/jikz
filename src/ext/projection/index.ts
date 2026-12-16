@@ -17,6 +17,8 @@
  * The default frame is the screen (y down). For a `frame: 'math'`
  * picture pass `frame: 'math'` and the projection returns y-up
  * coordinates the picture will map.
+ *
+ * @module @ozan.e/jikz/projection
  */
 import { Point, point } from '../../core/Point'
 import type { PointLike } from '../../core/types'

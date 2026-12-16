@@ -11,7 +11,7 @@ import { point } from '../../src/core/Point'
 import { circle } from '../../src/geometry/Circle'
 import { cm } from '../../src/core/units'
 import { SVGRenderer } from '../../src/render/SVGRenderer'
-import { rectNode } from '../../src/node/Node'
+import { node } from '../../src/node/Node'
 
 describe('picture({ transform, scale })', () => {
   it('moves coordinates; strokes, text and nodes keep their size', () => {
@@ -77,7 +77,7 @@ describe('SVGRenderer transform option (renderer-level seam)', () => {
     const r = new SVGRenderer(undefined, undefined, {
       transform: Transform.scaling(2),
     })
-    r.renderNode(rectNode({ at: point(50, 50), width: 20, height: 20, text: 'A' }))
+    r.renderNode(node({ at: point(50, 50), width: 20, height: 20, text: 'A' }))
     const svg = r.toSVG({ width: 200, height: 200 })
     expect(svg).toContain('<g transform="matrix(2 0 0 2 0 0)">')
   })

@@ -10,7 +10,8 @@ import { rect } from '../../src/geometry/Rectangle'
 import { polygon } from '../../src/geometry/Polygon'
 import { path } from '../../src/path/Path'
 import { snakePath } from '../../src/path/PathDecorations'
-import { rectNode, circleNode, node } from '../../src/node/Node'
+import { node } from '../../src/node/Node'
+import { basicShapes } from '../../src/geometry/shapes'
 import { edge } from '../../src/node/Edge'
 import { } from '../../src/node/Node'
 import { allShapes } from '../../src/geometry/shapes'
@@ -59,7 +60,7 @@ describe('snapshot: node with text', () => {
   it('renders a rectangle node with centered text', () => {
     const svg = render({ width: 150, height: 100 }, (r) => {
       r.renderNode(
-        rectNode({ at: point(60, 40), width: 80, height: 40, text: 'Hello' })
+        node({ at: point(60, 40), width: 80, height: 40, text: 'Hello' })
       )
     })
     expect(svg).toMatchSnapshot()
@@ -69,8 +70,8 @@ describe('snapshot: node with text', () => {
 describe('snapshot: node-to-node edge', () => {
   it('renders an edge with stealth arrow between two circles', () => {
     const svg = render({ width: 200, height: 100 }, (r) => {
-      const a = circleNode({ at: point(30, 50), width: 30, height: 30, text: 'A' })
-      const b = circleNode({ at: point(150, 50), width: 30, height: 30, text: 'B' })
+      const a = node({ shape: basicShapes.circle, at: point(30, 50), width: 30, height: 30, text: 'A' })
+      const b = node({ shape: basicShapes.circle, at: point(150, 50), width: 30, height: 30, text: 'B' })
       r.renderNode(a)
       r.renderNode(b)
       r.renderEdge(edge(a, b, { arrowEnd: 'stealth' }))
@@ -80,8 +81,8 @@ describe('snapshot: node-to-node edge', () => {
 
   it('arrowheads follow the edge stroke color', () => {
     const svg = render({ width: 200, height: 60 }, (r) => {
-      const a = circleNode({ at: point(30, 30), width: 30, height: 30 })
-      const b = circleNode({ at: point(170, 30), width: 30, height: 30 })
+      const a = node({ shape: basicShapes.circle, at: point(30, 30), width: 30, height: 30 })
+      const b = node({ shape: basicShapes.circle, at: point(170, 30), width: 30, height: 30 })
       r.renderEdge(edge(a, b, { arrowEnd: 'stealth' }), {
         style: { stroke: '#dc2626', strokeWidth: 2 },
       })
@@ -91,8 +92,8 @@ describe('snapshot: node-to-node edge', () => {
   })
   it('a start marker is a mirrored def of its own (no auto-start-reverse)', () => {
     const svg = render({ width: 200, height: 60 }, (r) => {
-      const a = circleNode({ at: point(30, 30), width: 30, height: 30 })
-      const b = circleNode({ at: point(170, 30), width: 30, height: 30 })
+      const a = node({ shape: basicShapes.circle, at: point(30, 30), width: 30, height: 30 })
+      const b = node({ shape: basicShapes.circle, at: point(170, 30), width: 30, height: 30 })
       r.renderEdge(edge(a, b, { arrowEnd: '<->' }), {
         style: { stroke: '#7c3aed', strokeWidth: 1.5 },
       })
@@ -109,8 +110,8 @@ describe('snapshot: named-anchor edge', () => {
     // A below B; edge leaves A's visual TOP (north) and arrives at B's
     // visual BOTTOM (south). Locks in the screen anchor convention.
     const svg = render({ width: 120, height: 200 }, (r) => {
-      const a = rectNode({ at: point(60, 160), width: 60, height: 40, text: 'A' })
-      const b = circleNode({ at: point(60, 40), width: 40, height: 40, text: 'B' })
+      const a = node({ at: point(60, 160), width: 60, height: 40, text: 'A' })
+      const b = node({ shape: basicShapes.circle, at: point(60, 40), width: 40, height: 40, text: 'B' })
       r.renderNode(a)
       r.renderNode(b)
       r.renderEdge(

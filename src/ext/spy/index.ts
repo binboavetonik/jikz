@@ -24,8 +24,9 @@
  * Other lenses and their outlines are not copied, in whatever order the
  * spies come, and neither are the `id`s of what is: an id may be in a
  * document only once.
+ *
+ * @module @ozan.e/jikz/spy
  */
-import { point } from '../../core/Point'
 import type { PointLike } from '../../core/types'
 import { Transform } from '../../core/Transform'
 import { Circle } from '../../geometry/Circle'
@@ -134,5 +135,3 @@ export function spy<S extends ShapeSet>(pic: ItemContainer<S>, options: SpyOptio
   for (const item of outlines) drawn.add(item)
   pic.include(outlines)
 }
-
-export { point }

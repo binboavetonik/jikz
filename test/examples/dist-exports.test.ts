@@ -19,6 +19,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { outputOf, SUBPATHS } from '../../scripts/aliases'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const EXAMPLES_DIR = join(ROOT, 'examples')
@@ -42,19 +43,7 @@ function bundleExports(bundleSource: string): Set<string> {
 /** Built file each `jikz[/subpath]` specifier resolves to. */
 const BUNDLE_OF: Record<string, string> = {
   jikz: 'dist/index.js',
-  'jikz/circuits': 'dist/ext/circuits/index.js',
-  'jikz/gates': 'dist/ext/gates/index.js',
-  'jikz/dataviz': 'dist/ext/dataviz/index.js',
-  'jikz/petri': 'dist/ext/petri/index.js',
-  'jikz/angles': 'dist/ext/angles/index.js',
-  'jikz/automata': 'dist/ext/automata/index.js',
-  'jikz/er': 'dist/ext/er/index.js',
-  'jikz/turtle': 'dist/ext/turtle/index.js',
-  'jikz/spy': 'dist/ext/spy/index.js',
-  'jikz/projection': 'dist/ext/projection/index.js',
-  'jikz/mindmap': 'dist/ext/mindmap/index.js',
-  'jikz/layout': 'dist/layout/index.js',
-  'jikz/styles': 'dist/render/presets.js',
+  ...Object.fromEntries(Object.entries(SUBPATHS).map(([sub, file]) => [`jikz/${sub}`, `dist/${outputOf(file)}.js`])),
 }
 
 /** Value (non-type) named imports from 'jikz' and its subpaths, per specifier. */

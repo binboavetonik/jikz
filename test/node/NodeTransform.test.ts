@@ -4,7 +4,7 @@
  * ('base'/'mid' family).
  */
 import { describe, it, expect } from 'vitest'
-import { Node, rectNode } from '../../src/node/Node'
+import { Node, node } from '../../src/node/Node'
 import { edge } from '../../src/node/Edge'
 import { point } from '../../src/core/Point'
 import { rectFromCenter } from '../../src/geometry/Rectangle'
@@ -20,7 +20,7 @@ function expectPt(p: { x: number; y: number }, x: number, y: number, label = '')
 describe('node({ rotate }) — geometric rotation', () => {
   // Unrotated: 80×40 at (100,100); bounds [60,80]–[140,120].
   // Rotated 90° cw: visual 40×80; bounds [80,60]–[120,140].
-  const n = rectNode({ at: point(100, 100), width: 80, height: 40, rotate: 90 })
+  const n = node({ at: point(100, 100), width: 80, height: 40, rotate: 90 })
 
   it('wraps the shape in Rotated and records the angle', () => {
     expect(n.shape).toBeInstanceOf(Rotated)
@@ -94,7 +94,7 @@ describe('node({ rotate }) — geometric rotation', () => {
 
 describe('node({ at, anchor }) — placement by anchor (TikZ at + anchor=)', () => {
   it('places the named anchor at `at` instead of the center', () => {
-    const n = rectNode({
+    const n = node({
       at: point(100, 100),
       width: 80,
       height: 40,
@@ -105,9 +105,9 @@ describe('node({ at, anchor }) — placement by anchor (TikZ at + anchor=)', () 
   })
 
   it('takes text anchors, and counts outerSep', () => {
-    const text = rectNode({ at: point(100, 100), text: 'pay', anchor: 'base west' })
+    const text = node({ at: point(100, 100), text: 'pay', anchor: 'base west' })
     expectPt(text.anchor('base west'), 100, 100, 'base west')
-    const apart = rectNode({ at: point(0, 0), width: 40, height: 20, outerSep: 5, anchor: 'west' })
+    const apart = node({ at: point(0, 0), width: 40, height: 20, outerSep: 5, anchor: 'west' })
     expectPt(apart.anchor('west'), 0, 0, 'west')
     expectPt(apart.center, 25, 0, 'center')
   })
@@ -115,7 +115,7 @@ describe('node({ at, anchor }) — placement by anchor (TikZ at + anchor=)', () 
   it('places the ROTATED anchor at `at` when combined with rotate', () => {
     // rotate 90° cw: 'north' maps to the visual east edge midpoint,
     // 20px right of center. Placing it at (100,100) → center (80,100).
-    const n = rectNode({
+    const n = node({
       at: point(100, 100),
       width: 80,
       height: 40,
@@ -127,7 +127,7 @@ describe('node({ at, anchor }) — placement by anchor (TikZ at + anchor=)', () 
   })
 
   it('defaults to center placement when anchor is omitted', () => {
-    const n = rectNode({ at: point(100, 100), width: 80, height: 40 })
+    const n = node({ at: point(100, 100), width: 80, height: 40 })
     expectPt(n.center, 100, 100, 'center')
   })
 })
@@ -173,7 +173,7 @@ describe("text anchors ('base'/'mid' family)", () => {
   })
 
   it('textless nodes return the center for text anchors', () => {
-    const empty = rectNode({ at: point(50, 50), width: 40, height: 20 })
+    const empty = node({ at: point(50, 50), width: 40, height: 20 })
     expectPt(empty.anchor('base'), 50, 50, 'base')
   })
 
@@ -189,7 +189,7 @@ describe('labels on rotated nodes', () => {
   // → 9.338 × 17.5 measured; default gap 4 → push = 4 + 9.338/2 = 8.669
   // along the push direction.
   const mk = (label: import('../../src/node/Node').Label) =>
-    rectNode({
+    node({
       at: point(100, 100),
       width: 80,
       height: 40,
@@ -220,7 +220,7 @@ describe('labels on rotated nodes', () => {
   })
 
   it('outerSep gap is measured from the outer border, rotated', () => {
-    const n = rectNode({
+    const n = node({
       at: point(100, 100),
       width: 80,
       height: 40,
@@ -233,7 +233,7 @@ describe('labels on rotated nodes', () => {
   })
 
   it('unrotated labels are unchanged', () => {
-    const n = rectNode({
+    const n = node({
       at: point(100, 100),
       width: 80,
       height: 40,
@@ -252,7 +252,7 @@ describe('labels on rotated nodes', () => {
 describe('rotated node rendering', () => {
   it('shape path is pre-rotated; text gets a rotate transform group', () => {
     const r = new SVGRenderer()
-    const n = rectNode({
+    const n = node({
       at: point(100, 100),
       width: 80,
       height: 40,
@@ -270,7 +270,7 @@ describe('rotated node rendering', () => {
 
   it('unrotated nodes render no transform group', () => {
     const r = new SVGRenderer()
-    r.renderNode(rectNode({ at: point(100, 100), width: 80, height: 40, text: 'R' }))
+    r.renderNode(node({ at: point(100, 100), width: 80, height: 40, text: 'R' }))
     expect(r.toSVG({ width: 200, height: 200 })).not.toContain('rotate(')
   })
 })

@@ -16,7 +16,7 @@ export interface Shape extends Anchorable {
 
   /**
    * The size that was asked for, and what {@link resize} sets: the box
-   * around {@link center}, before {@link Rotated} turns it. Parts that
+   * around {@link center}, before a rotation turns it. Parts that
    * stick out of a shape's body (a callout's pointer) are not counted.
    */
   readonly width: number
@@ -56,7 +56,7 @@ export interface Shape extends Anchorable {
 
   /**
    * What is drawn, as SVG path data for a `d` attribute. `turned` is how
-   * many degrees {@link Rotated} turns that afterwards: a sign that is to
+   * many degrees a rotation turns that afterwards: a sign that is to
    * stay upright, such as a minus, is drawn turned back by as much.
    */
   toSVGPath(turned?: number): string
@@ -67,7 +67,7 @@ export interface Shape extends Anchorable {
   moveTo(center: PointLike): Shape
 
   /**
-   * Return a copy of the given {@link width} and {@link height} about the
+   * Return a copy of the given `width` and `height` about the
    * same center. A shape of fixed proportions (a circle) may come out
    * larger in one of them.
    */

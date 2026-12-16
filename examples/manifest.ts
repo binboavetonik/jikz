@@ -472,8 +472,8 @@ const meta: DemoMeta[] = [
   {
     id: "complete-graph",
     category: "graphs-networks",
-    title: "Complete graph K5 — nodeCircle",
-    description: "Graph theory: nodeCircle lays the vertices on a ring, then every pair gets an edge referenced by name. Boundary anchoring means the chords clip at the node rims for free.",
+    title: "Complete graph K5",
+    description: "Graph theory: polar() sets the vertices on a ring, then every pair gets an edge referenced by name. Boundary anchoring means the chords clip at the node rims for free.",
   },
   {
     id: "force-graph",
@@ -587,7 +587,7 @@ const meta: DemoMeta[] = [
     id: "path-operations",
     category: "paths-decorations",
     title: "Path operations — offset / double / smooth / sub",
-    description: "Path surgery: offsetPath parallels a curve on either side, doublePath renders TikZ's double line as two real paths, smoothPath runs TikZ's `plot[smooth]` through the corners of a polyline, subPath highlights the middle 30–70% of it.",
+    description: "Path surgery: offsetPath parallels a curve on either side, twice by 4 px it makes a double line of two real paths, smoothPath runs TikZ's `plot[smooth]` through the corners of a polyline, subPath highlights the middle 30–70% of it.",
   },
   {
     id: "tcp-states",
@@ -694,8 +694,8 @@ const meta: DemoMeta[] = [
   {
     id: "positioning-tour",
     category: "diagram-layout",
-    title: "Positioning library — right=of, nodeRow",
-    description: "TikZ's positioning library: nodes placed relative to nodes (rightOf/below are border-to-border, TikZ node distance), a whole weekday row from nodeRow's label list — and edges still wire by name, because the placed nodes register under it.",
+    title: "Positioning library — right=of",
+    description: "TikZ's positioning library: nodes placed relative to nodes (rightOf/below are border-to-border, TikZ node distance), a whole weekday row with each day right of the one before — and edges wire them by name.",
   },
   {
     id: "bezier-playground",

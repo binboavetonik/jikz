@@ -309,7 +309,7 @@ function toTipSpecs(spec: ArrowSpec): ArrowTipSpec[] {
  * An edge connecting two nodes or points.
  *
  * It has no arrow tip, as TikZ's `\\draw (A) -- (B)` — ask for one with
- * `arrowEnd: 'stealth'` (or `'->'`), or use the {@link arrow} factory.
+ * `arrowEnd: 'stealth'` (or `'->'`).
  *
  * Its ends are `'auto'` unless an anchor is named: on the node's border,
  * where the line between the two centres (or the curve, or the route)
@@ -565,109 +565,4 @@ export function edge(
   options: EdgeOptions = {}
 ): Edge {
   return new Edge(from, to, options)
-}
-
-/**
- * Create a straight edge with an arrow at the end
- */
-export function arrow(
-  from: PointLike | Anchorable,
-  to: PointLike | Anchorable,
-  options: Omit<EdgeOptions, 'arrowEnd'> = {}
-): Edge {
-  return new Edge(from, to, { ...options, arrowEnd: 'stealth' })
-}
-
-/**
- * Create a bidirectional edge
- */
-export function biEdge(
-  from: PointLike | Anchorable,
-  to: PointLike | Anchorable,
-  options: Omit<EdgeOptions, 'arrowStart' | 'arrowEnd'> = {}
-): Edge {
-  return new Edge(from, to, { ...options, arrowStart: 'stealth', arrowEnd: 'stealth' })
-}
-
-/**
- * Create a bent edge (curved path)
- */
-export function bentEdge(
-  from: PointLike | Anchorable,
-  to: PointLike | Anchorable,
-  bendAngle: number,
-  options: Omit<EdgeOptions, 'routing' | 'bendAngle'> = {}
-): Edge {
-  return new Edge(from, to, { ...options, routing: 'bezier', bendAngle })
-}
-
-/**
- * TikZ-style "to" path with out/in angles
- * Creates a curved edge leaving on the `out` side of the start and
- * arriving on the `in` side of the end
- *
- * @example
- * // Curve leaving A to the upper right, arriving at B from the upper left
- * toEdge(A, B, 315, 225)
- *
- * // Self-loop going out the top and back in from the right
- * toEdge(node, node, 270, 0, { looseness: 4 })
- */
-export function toEdge(
-  from: PointLike | Anchorable,
-  to: PointLike | Anchorable,
-  out: number,
-  inAngle: number,
-  options: Omit<EdgeOptions, 'out' | 'in' | 'routing'> = {}
-): Edge {
-  return new Edge(from, to, { ...options, out, in: inAngle })
-}
-
-/**
- * Create a "bend left" edge (TikZ style)
- * The path curves to the left of the straight line
- *
- * @param angle - Bend angle in degrees (default: 30)
- */
-export function bendLeft(
-  from: PointLike | Anchorable,
-  to: PointLike | Anchorable,
-  angle = 30,
-  options: Omit<EdgeOptions, 'routing' | 'bendAngle'> = {}
-): Edge {
-  return new Edge(from, to, { ...options, routing: 'bezier', bendAngle: angle })
-}
-
-/**
- * Create a "bend right" edge (TikZ style)
- * The path curves to the right of the straight line
- *
- * @param angle - Bend angle in degrees (default: 30)
- */
-export function bendRight(
-  from: PointLike | Anchorable,
-  to: PointLike | Anchorable,
-  angle = 30,
-  options: Omit<EdgeOptions, 'routing' | 'bendAngle'> = {}
-): Edge {
-  return new Edge(from, to, { ...options, routing: 'bezier', bendAngle: -angle })
-}
-
-/**
- * Create a self-loop edge — TikZ's `\draw (A) to[loop above] (A);`
- *
- * Sugar for `edge(node, node, { loop: direction })`. On a node the loop
- * hangs off the named side and grows with it; on a bare point its ends
- * coincide and `looseness` alone sets the size.
- *
- * @param node - The node to create a loop on
- * @param direction - Direction of the loop: 'above', 'below', 'left', 'right' (default: 'above')
- * @param options - Additional edge options
- */
-export function loopEdge(
-  node: PointLike | Anchorable,
-  direction: LoopDirection = 'above',
-  options: Omit<EdgeOptions, 'out' | 'in' | 'routing' | 'loop'> = {}
-): Edge {
-  return new Edge(node, node, { ...options, loop: direction })
 }

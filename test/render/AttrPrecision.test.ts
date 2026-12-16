@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createSVGBuilder } from '../../src/render/SVGBuilder'
+import { SVGBuilder } from '../../src/render/SVGBuilder'
 
 const LONG_DECIMAL = /-?\d+\.\d{7,}/
 
@@ -14,7 +14,7 @@ const LONG_DECIMAL = /-?\d+\.\d{7,}/
  * digits far below any visible difference.
  */
 describe('attribute precision', () => {
-  const svg = () => createSVGBuilder()
+  const svg = () => new SVGBuilder()
 
   it('rounds long decimals in numeric attributes', () => {
     const out = svg().circle(10).attr({ cx: 59.99999999999999, cy: 110 })

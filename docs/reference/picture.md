@@ -181,7 +181,7 @@ resets. Hand it `attachPanZoom` itself: importing the controller is the
 opt-in, so a drawing that never pans doesn't carry it.
 
 ```ts
-import { attachPanZoom } from '@ozan.e/jikz'
+import { attachPanZoom } from '@ozan.e/jikz/panzoom'
 
 const ctl = pic.mount(element, {
   fit: true,

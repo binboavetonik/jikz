@@ -20,7 +20,9 @@ TikZ's chains library: start somewhere, then keep `going` in a
 direction. Edges between successive nodes come for free:
 
 ```ts
-import { chain, point, picture, allShapes } from 'jikz'
+import { point, picture } from 'jikz'
+import { chain } from 'jikz/layout'
+import { allShapes } from 'jikz/shapes'
 
 const states = chain({ name: 'q', at: point(40, 50), sep: 46 })
   .node({ text: 'q0', shape: allShapes.circle, width: 40, height: 40 })
@@ -51,7 +53,9 @@ TikZ's `\matrix of nodes`: column/row separation, automatic alignment,
 gaps as `null`:
 
 ```ts
-import { matrix, point, SVGRenderer } from 'jikz'
+import { point } from 'jikz'
+import { matrix } from 'jikz/layout'
+import { SVGRenderer } from 'jikz/svg'
 
 const { cells } = matrix({ name: 'm', at: point(50, 40), columnSep: 26, rowSep: 18 })
   .rows([
@@ -67,7 +71,8 @@ In a picture the cells go by `m-1-1` to `m-3-3`: row, then column.
 ## Tree — declare hierarchy, get coordinates
 
 ```ts
-import { tree, point } from 'jikz'
+import { point } from 'jikz'
+import { tree } from 'jikz/layout'
 
 const org = tree({ name: 'org', at: point(40, 35), grow: 'down' })
   .root('CEO')
@@ -113,7 +118,9 @@ several parents (a DAG), use `layered` — nodes and edges are declared
 by name, and they line up in levels:
 
 ```ts
-import { layered, point, allShapes } from 'jikz'
+import { point } from 'jikz'
+import { layered } from 'jikz/layout'
+import { allShapes } from 'jikz/shapes'
 
 const { nodes, edges } = layered({ at: point(20, 20), grow: 'down' })
   .node('config')
@@ -139,16 +146,17 @@ Group nodes with `.cluster('backend', ['db', 'cache'], { label: 'Backend' })`:
 `add()` draws the box, and `pic.edge('web', 'backend')` stops at it. More
 in the [reference](../reference/layout.md#clusters--clustername-members-options).
 
-## Two utilities that finish the job
+## Without a builder
 
-**`nodeCircle`** — vertices evenly on a ring (the
+**On a ring** — `polar(angle, radius)` in a loop (the
 [K5 example](../../examples/complete-graph.ts) draws all 10 chords,
 boundary-clipped for free):
 
 ```ts
-for (const n of nodeCircle(point(160, 110), 90, ['v1', 'v2', 'v3', 'v4', 'v5'])) {
-  pic.node(n.text, { at: n.center, shape: allShapes.circle, ... })
-}
+['v1', 'v2', 'v3', 'v4', 'v5'].forEach((name, i) => {
+  const at = point(160, 110).add(polar(-90 + i * 72, 90))
+  pic.node(name, { at, shape: 'circle', text: name })
+})
 ```
 
 **`rectFit`** — TikZ's `\node[fit=(api)(cache)]`: the tight rectangle

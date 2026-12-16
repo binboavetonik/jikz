@@ -1,690 +1,181 @@
-// Core
+/**
+ * `@ozan.e/jikz` — pictures, and what goes into them: points, figures,
+ * nodes, edges, paths, styles and math.
+ *
+ * Every public name has one home, listed in the entry file of the
+ * subpath it is imported from:
+ *
+ * | entry | what is there |
+ * |---|---|
+ * | `@ozan.e/jikz` | this file |
+ * | `/shapes` | the node shapes beyond the basic four, and `allShapes` |
+ * | `/layout` | trees, layered graphs, chains, matrices, graphs |
+ * | `/decorations` | snake, brace, markings, text along a path, … |
+ * | `/styles` | the presets as values: `thick`, `dashed`, `red`, … |
+ * | `/panzoom` | pan and zoom for mounted pictures |
+ * | `/svg` | the SVG renderer and builder under `picture()` |
+ * | `/circuits`, `/gates`, … | the extensions in `src/ext` |
+ *
+ * What no entry lists is internal and may change at any time.
+ *
+ * @module @ozan.e/jikz
+ */
+
+// ── Picture ──────────────────────────────────────────────────────────
+// A TikZ-style scope with named nodes and the verbs `path`, `draw`,
+// `fill`, `filldraw`. It ends in `toSVG(viewBox)`, a string, or
+// `mount(container, viewBox)`, live DOM.
+export { Picture, picture } from './picture/Picture'
+export type {
+  PictureRenderer, PictureOptions, PictureViewBox, MountOptions, PanZoomAttach, PanZoomMount,
+} from './picture/Picture'
+export type {
+  ItemContainer, Scope, NodeOptionsFor, AddableItems, AddableCluster, AddOptions,
+  PictureEdgeOptions, PlacementOptions, AliasOptions, PictureEndpoint, PictureItem, PathMode,
+  PictureTextOptions, DrawOptions, ShadeOptions, ScopeOptions, GroupRenderOptions,
+} from './picture/Container'
+export type { EveryOptions, StyleChain, StyleLevel } from './picture/cascade'
+export type { Pen, PenOptions, PenPoint, ToOptions } from './picture/Pen'
+export { rel, screen, isRelative } from './picture/Frame'
+export type { Frame, FrameOptions, FrameName, RelativePoint, FrameMappable } from './picture/Frame'
+
+// ── Points, units, colours, errors ───────────────────────────────────
 export { Point, point, polar, origin } from './core/Point'
-export { JikzError, warn, setWarningHandler } from './core/errors'
-export type { JikzErrorCode, WarningHandler } from './core/errors'
-export { cm, mm, inch, pt, bp, em, ex, length, PX_PER_CM, PX_PER_MM, PX_PER_INCH, PX_PER_PT, PX_PER_BP } from './core/units'
+export type { PointLike, Matrix, AngleOptions } from './core/types'
+export { Transform, transform, fromMatrix } from './core/Transform'
+export {
+  cm, mm, inch, pt, bp, em, ex, length, PX_PER_CM, PX_PER_MM, PX_PER_INCH, PX_PER_PT, PX_PER_BP,
+} from './core/units'
 export { color, mix, parseColor, toHex, defineColor, xcolor } from './core/color'
 export type { RGB } from './core/color'
-export { Transform, transform, fromMatrix } from './core/Transform'
+export { JikzError, setWarningHandler } from './core/errors'
+export type { JikzErrorCode, WarningHandler } from './core/errors'
 
-// Types
-export type { PointLike, Styleable, Matrix, AngleOptions } from './core/types'
-
-// Utils
+// ── Figures ──────────────────────────────────────────────────────────
+export { Line, line, lineFromAngle, horizontalLine, verticalLine } from './geometry/Line'
 export {
-  EPSILON,
-  PIXEL_EPSILON,
-  degToRad,
-  radToDeg,
-  normalizeAngle,
-  approxEqual,
-  clamp,
-  lerp,
-} from './utils/math'
-
-// Text measurement (canvas in browser, font-metrics table in Node)
-export {
-  measureText,
-  setTextMeasurementBackend,
-  getTextMeasurementBackend,
-  LINE_HEIGHT,
-} from './text/measureText'
-export type {
-  TextMeasureOptions,
-  TextMetrics,
-  TextMeasurementBackend,
-} from './text/measureText'
-export { placeText, estimateLabelSize } from './text/placeText'
-export { toLabel, labelList } from './text/Label'
-export type { LabelSpec, PathPosition } from './text/Label'
-export type { RiddenLabel } from './text/rideLabel'
-export type { TextPlacement } from './text/placeText'
-
-// Geometry
-export {
-  // Line
-  Line,
-  line,
-  lineFromAngle,
-  horizontalLine,
-  verticalLine,
-  // Circle
-  Circle,
-  circle,
-  circleFromCenterAndPoint,
-  circleFromDiameter,
-  circleThrough,
-  circleEnclosing2,
+  Circle, circle, circleFromCenterAndPoint, circleFromDiameter, circleThrough, circleEnclosing2,
   circleEnclosing3,
-  // Arc
-  Arc,
-  arc,
-  arcThrough,
-  arcFromBulge,
-  arcFromRadius,
-  // Rectangle
-  Rectangle,
-  rect,
-  rectFromCenter,
-  rectFromCorners,
-  square,
-  rectFit,
-  rectFromBounds,
-  // Polygon
-  Polygon,
-  polygon,
-  regularPolygon,
-  equilateralTriangle,
-  regularSquare,
-  pentagon,
-  hexagon,
-  star,
-  // Triangle
-  Triangle,
-  triangle,
-  rightTriangle,
-  isoscelesTriangle,
-  equilateral,
-  // Intersections
-  intersect,
-  intersectLineLine,
-  intersectSegmentSegment,
-  intersectLineCircle,
-  intersectSegmentCircle,
-  intersectCircleCircle,
-  intersectLineArc,
-  intersectSegmentArc,
-  intersectArcArc,
-  intersectLineRect,
-  intersectSegmentRect,
-  intersectCircleRect,
-  // Ellipse (conic section)
-  Ellipse,
-  ellipse,
-  ellipseFromAxes,
-  ellipseFromFoci,
-  ellipseInRect,
-  // Parabola (conic section)
-  Parabola,
-  parabola,
-  parabolaFromFocus,
-  parabolaThrough,
-  parabolaBend,
-  parabolaFromCoefficient,
-  // Hyperbola (conic section)
-  Hyperbola,
-  hyperbola,
-  hyperbolaFromFoci,
-  hyperbolaFromFociAndPoint,
-  hyperbolaFromEccentricity,
-  rectangularHyperbola,
-  hyperbolaFromAsymptote,
-  // Function plotting
-  Plot,
-  plot,
-  plotParametric,
-  plotPolar,
-  plotFromCoords,
-  plotFromPoints,
-  plotSin,
-  plotCos,
-  plotPolynomial,
-  plotExp,
-  plotGaussian,
-  plotCircle,
-  plotLissajous,
-  plotSpiral,
-  plotRose,
+} from './geometry/Circle'
+export { Arc, arc, arcThrough, arcFromBulge, arcFromRadius } from './geometry/Arc'
+export {
+  Rectangle, rect, rectFromCenter, rectFromCorners, square, rectFit, rectFromBounds,
+} from './geometry/Rectangle'
+export { Diamond, diamond } from './geometry/Diamond'
+export { Polygon, polygon, regularPolygon, pentagon, hexagon } from './geometry/Polygon'
+export {
+  Triangle, triangle, rightTriangle, isoscelesTriangle, equilateralTriangle,
+} from './geometry/Triangle'
+export { Ellipse, ellipse, ellipseFromAxes, ellipseFromFoci, ellipseInRect } from './geometry/Ellipse'
+export {
+  Parabola, parabola, parabolaFromFocus, parabolaThrough, parabolaBend, parabolaFromCoefficient,
+} from './geometry/Parabola'
+export {
+  Hyperbola, hyperbola, hyperbolaFromFoci, hyperbolaFromFociAndPoint, hyperbolaFromEccentricity,
+  rectangularHyperbola, hyperbolaFromAsymptote,
+} from './geometry/Hyperbola'
+export { Rotated, rotated } from './geometry/Rotated'
+export {
+  intersect, intersectLineLine, intersectSegmentSegment, intersectLineCircle,
+  intersectSegmentCircle, intersectCircleCircle, intersectLineArc, intersectSegmentArc,
+  intersectArcArc, intersectLineRect, intersectSegmentRect, intersectCircleRect,
+} from './geometry/intersect'
+export type { IntersectionResult, IntersectableShape } from './geometry/intersect'
+
+// Plots of functions and data
+export {
+  Plot, plot, plotParametric, plotPolar, plotFromCoords, plotFromPoints, plotSin, plotCos,
+  plotPolynomial, plotExp, plotGaussian, plotCircle, plotLissajous, plotSpiral, plotRose,
   plotCardioid,
-  // Plot marks (scatter markers)
-  plotMarkPath,
-  plotMarkFilled,
-  PLOT_MARK_NAMES,
-  // Base classes for custom shapes
-  OutlineShape,
-  boxAnchors,
-  AnchoredPolygon,
-  // Shape kinds and sets
-  PortedShape,
-  intrinsicSize,
-  defineShape,
-  isShapeKind,
-  basicShapes,
-  complexShapes,
-  allShapes,
-  // Geometric rotation decorator
-  Rotated,
-  rotated,
-} from './geometry'
+} from './geometry/Plot'
+export type { PlotOptions, ParametricPlotOptions, PolarPlotOptions } from './geometry/Plot'
+export { plotMarkPath, plotMarkFilled, PLOT_MARK_NAMES } from './geometry/PlotMark'
+export type { PlotMark, PlotMarkSpec } from './geometry/PlotMark'
 
-export type {
-  IntersectionResult,
-  IntersectableShape,
-  PlotOptions,
-  ParametricPlotOptions,
-  PolarPlotOptions,
-  PlotMark,
-  PlotMarkSpec,
-  // Shape kinds and sets (what `picture({ shapes })` takes)
-  ShapeKind,
-  ShapeSet,
-  ShapeOptionsOf,
-  Drawing,
-  BorderRotateOptions,
-  DiamondOptions,
-  Size,
-} from './geometry'
-
-// Node system
+// ── Nodes and edges ──────────────────────────────────────────────────
+export { Node, node } from './node/Node'
+export type { NodeOptions, ShapeSpec, ShapeOptionsFor } from './node/Node'
+export { Edge, edge } from './node/Edge'
+export type { ArrowTip, ArrowTipSpec, ArrowSpec, EdgeRouting, EdgeAnchorSpec, EdgeOptions } from './node/Edge'
+export { straightRouter, orthogonalRouter, busRouter } from './node/routers'
+export type { EdgeRouter } from './node/routers'
 export {
-  // Anchor utilities
-  parseAnchorSpec,
-  anchorOnRect,
-  anchorOnCircle,
-  anchorOnEllipse,
-  anchorOnDiamond,
-  oppositeAnchor,
-  isTextAnchor,
+  anchorOnRect, anchorOnCircle, anchorOnEllipse, anchorOnDiamond, oppositeAnchor, isTextAnchor,
   AnchorError,
-  ANCHOR_ANGLES,
-  // Shapes — the 4 basics (Circle/Rectangle/Ellipse/Diamond) are
-  // geometry primitives implementing Shape directly; import their
-  // factories (circle/rect/ellipse/diamond) from './geometry' above.
-  // regularPolygon/pentagon/hexagon/star/isoscelesTriangle factories
-  // belong to geometry's vertex layer — the complex node shapes are
-  // available as classes, or by name from `allShapes` ('star', …).
-  Trapezium,
-  trapezium,
-  Parallelogram,
-  parallelogram,
-  RegularPolygon,
-  octagon,
-  Star,
-  IsoscelesTriangle,
-  Cylinder,
-  cylinder,
-  // Arrow shapes
-  SingleArrow,
-  singleArrow,
-  DoubleArrow,
-  doubleArrow,
-  // Callout
-  Callout,
-  callout,
-  // Symbol shapes
-  Cloud,
-  cloud,
-  Signal,
-  signal,
-  Tape,
-  tape,
-  Starburst,
-  starburst,
-  // Additional geometric shapes
-  Semicircle,
-  semicircle,
-  Kite,
-  kite,
-  Dart,
-  dart,
-  CircularSector,
-  circularSector,
-  // Misc shapes
-  RoundedRectangle,
-  roundedRectangle,
-  ChamferedRectangle,
-  chamferedRectangle,
-  CrossOut,
-  crossOut,
-  StrikeOut,
-  strikeOut,
-  // Additional symbol shapes
-  ForbiddenSign,
-  forbiddenSign,
-  MagnifyingGlass,
-  magnifyingGlass,
-  MagneticTape,
-  magneticTape,
-  // Additional callout shapes
-  EllipseCallout,
-  ellipseCallout,
-  CloudCallout,
-  cloudCallout,
-  // Arrow box
-  ArrowBox,
-  arrowBox,
-  // Multipart shapes
-  CircleSplit,
-  circleSplit,
-  RectangleSplit,
-  rectangleSplit,
-  // Node
-  Node,
-  node,
-  rectNode,
-  circleNode,
-  ellipseNode,
-  diamondNode,
-  DEFAULT_LABEL_DISTANCE,
-  DEFAULT_LABEL_FONT_SIZE,
-  DEFAULT_PIN_DISTANCE,
-  DEFAULT_PIN_EDGE_STYLE,
-  readableAngle,
-  // Edge
-  Edge,
-  edge,
-  arrow,
-  biEdge,
-  bentEdge,
-  toEdge,
-  bendLeft,
-  bendRight,
-  loopEdge,
-  // Positioning
-  DEFAULT_NODE_DISTANCE,
-  calculateRelativePosition,
-  nodeAt,
-  nodeAbove,
-  nodeBelow,
-  nodeLeft,
-  nodeRight,
-  nodeAboveLeft,
-  nodeAboveRight,
-  nodeBelowLeft,
-  nodeBelowRight,
-  nodeRow,
-  nodeColumn,
-  nodeGrid,
-  nodeCircle,
-  // Routers
-  straightRouter,
-  orthogonalRouter,
-  busRouter,
-} from './node'
+} from './core/Anchor'
+export type { CardinalAnchor, TextAnchor, StandardAnchor, AnchorSpec, Anchorable } from './core/Anchor'
 
-export type {
-  CardinalAnchor,
-  TextAnchor,
-  StandardAnchor,
-  AnchorSpec,
-  Anchorable,
-  Shape,
-  ShapeOptionsFor,
-  ShapeSpec,
-  ShapeOptions,
-  TrapeziumOptions,
-  ParallelogramOptions,
-  RegularPolygonOptions,
-  StarOptions,
-  IsoscelesTriangleOptions,
-  CylinderOptions,
-  SingleArrowOptions,
-  DoubleArrowOptions,
-  CalloutOptions,
-  PointerOptions,
-  CloudOptions,
-  SignalOptions,
-  SignalDirection,
-  TapeOptions,
-  TapeBend,
-  StarburstOptions,
-  // Additional geometric shape options
-  SemicircleOptions,
-  KiteOptions,
-  DartOptions,
-  CircularSectorOptions,
-  // Misc shape options
-  RoundedRectangleOptions,
-  ChamferedRectangleOptions,
-  CrossOutOptions,
-  StrikeOutOptions,
-  // Additional symbol shape options
-  ForbiddenSignOptions,
-  MagnifyingGlassOptions,
-  MagneticTapeOptions,
-  // Additional callout shape options
-  EllipseCalloutOptions,
-  CloudCalloutOptions,
-  // Arrow box options
-  ArrowBoxOptions,
-  ArrowBoxSide,
-  // Multipart shape options
-  CircleSplitOptions,
-  RectangleSplitOptions,
-  NodeOptions,
-  Label,
-  TextStyle,
-  Pin,
-  ArrowTip,
-  ArrowTipSpec,
-  ArrowSpec,
-  EdgeRouting,
-  EdgeRouter,
-  EdgeAnchorSpec,
-  EdgeOptions,
-  PositionDirection,
-  PositionOptions,
-} from './node'
+// Rectangle, circle, ellipse and diamond as node shapes; the others are
+// in `/shapes`. And what it takes to define your own.
+export { basicShapes } from './geometry/shapes/basic'
+export type { DiamondOptions } from './geometry/shapes/basic'
+export { defineShape, isShapeKind } from './geometry/ShapeKind'
+export type { ShapeKind, ShapeSet, ShapeOptionsOf } from './geometry/ShapeKind'
+export type { Shape, ShapeOptions, Size } from './geometry/Shape'
+export { OutlineShape, boxAnchors } from './geometry/OutlineShape'
+export type { Drawing, BorderRotateOptions } from './geometry/OutlineShape'
+export { AnchoredPolygon } from './geometry/AnchoredPolygon'
+export { PortedShape } from './geometry/PortedShape'
+export type { SymbolStandard } from './geometry/PortedShape'
 
-// Path builder
+// ── Text and math ────────────────────────────────────────────────────
+export type { Label, LabelSpec, PathPosition, Pin, TextStyle } from './text/Label'
+export type { RiddenLabel } from './text/rideLabel'
+// Text is measured by a table of font metrics, the same everywhere, or
+// by a canvas in the browser.
+export { measureText, setTextMeasurementBackend, getTextMeasurementBackend } from './text/measureText'
+export type { TextMeasureOptions, TextMetrics, TextMeasurementBackend } from './text/measureText'
 export {
-  // Path class and factories
-  Path,
-  path,
-  pathFrom,
-  rectPath,
-  circlePath,
-  ellipsePath,
-  polygonPath,
-  polylinePath,
-  // Decorations
-  arrowDecoration,
-  stealthDecoration,
-  tickDecoration,
-  barDecoration,
-  circleDecoration,
-  squareDecoration,
-  decoration,
-  // Path operations
-  offsetPath,
-  doublePath,
-  subdividePath,
-  smoothPath,
-  subPath,
-  joinPaths,
-  roundCorners,
-  shortenPath,
-  // Path decorations (snake, zigzag, coil, etc.)
-  snakePath,
-  zigzagPath,
-  coilPath,
-  bumpsPath,
-  sawPath,
-  randomStepsPath,
-  bracePath,
-  bracketPath,
-  decoratePath,
-  registerDecoration,
-  hasDecoration,
-  registeredDecorations,
-  // Markings along a path (TikZ decorations.markings)
-  MarkedPath,
-  markPath,
-  // Shapes and footprints along a path (decorations.shapes / .footprints)
-  shapesAlongPath,
-  footprints,
-  FOOT_ARTWORK,
-  // Text along a path (TikZ decorations.text)
-  TextPath,
-  textAlongPath,
-  // Path data transforms
-  rotatePathData,
-  // SVG path import (parsePathData / pathFromSVG)
-  pathFromSVG,
-  parsePathData,
-  // Guide acceptance for markPath / textAlongPath
-  toPath,
-  // Bézier control points (TikZ out/in/bend/looseness)
-  bezierControlPoints,
-} from './path'
-
+  katexAdapter, mathjaxAdapter, setDefaultMathRenderer, getDefaultMathRenderer,
+} from './render/MathRenderer'
 export type {
-  PathSegment,
-  PathSegmentType,
-  PenArcOptions,
-  PenGridOptions,
-  PenCircleOptions,
-  DecorationType,
-  DecorationPosition,
-  DecorationOptions,
-  PathDecorationOptions,
-  CoilOptions,
-  RandomStepsOptions,
-  BraceOptions,
-  PathDecorationType,
-  BezierRouteOptions,
-  PathLike,
-  MarkingSpec,
-  MarkSpec,
-  ShapesAlongPathOptions,
-  FootprintsOptions,
-  FootKind,
-  CustomMarkArtwork,
-  ResolvedPathMark,
-  ArrowMark,
-  TextPathOptions,
-} from './path'
+  MathRenderer, MathOutput, MathRendererOptions, KaTeXLike, MathJaxLike,
+} from './render/MathRenderer'
 
-// Renderer
+// ── Paths ────────────────────────────────────────────────────────────
 export {
-  // Type guards
-  isPoint,
-  isPath,
-  isMarkedPath,
-  isTextPath,
-  isLine,
-  isCircle,
-  isArc,
-  isEllipse,
-  isRectangle,
-  isPolygon,
-  isNode,
-  isEdge,
-  isPaintable,
-  // Style mapping (user-facing; the pattern/gradient/shadow registry
-  // internals stay private to the render package)
-  DEFAULT_STYLE,
-  STYLE_PRESETS,
+  Path, path, pathFrom, rectPath, circlePath, ellipsePath, polygonPath, polylinePath,
+} from './path/Path'
+export type {
+  PathSegment, PathSegmentType, PenArcOptions, PenGridOptions, PenCircleOptions,
+} from './path/Path'
+export {
+  offsetPath, subdividePath, smoothPath, subPath, joinPaths, roundCorners, shortenPath,
+} from './path/PathOperations'
+export { toPath } from './path/PathLike'
+export type { PathLike } from './path/PathLike'
+export { pathFromSVG, parsePathData } from './path/svgPath'
+export { bezierControlPoints } from './path/bezier'
+export type { BezierRouteOptions } from './path/bezier'
+
+// ── Styles ───────────────────────────────────────────────────────────
+export {
+  registerStyle, hasStyle, registeredStyleNames, resolveStyle, parseStyleString, mergeStyles,
   DASH_PATTERN_NAMES,
-  mergeStyles,
-  applyPreset,
-  applyPresets,
-  parseStyleString,
-  resolveStyle,
-  styleList,
-  registerStyle,
-  hasStyle,
-  registeredStyleNames,
-  styleToSVGAttributes,
-  styleToCSSString,
-  // Layers
-  DEFAULT_LAYERS,
-  // SVG Renderer + builder substrate
-  SVGRenderer,
-  createSVGRenderer,
-  SVGBuilder,
-  createSVGBuilder,
-  // Pan/zoom interaction for mounted pictures
-  attachPanZoom,
-  PANZOOM_VIEWPORT_CLASS,
-  IDENTITY_TRANSFORM,
-  meetFit,
-  screenToScene,
-  sceneToScreen,
-  clampScale,
-  zoomAtScreenPoint,
-  panByScreenDelta,
-  // Renderer collaborators
-  DefsManager,
-  LayerStack,
-  katexAdapter,
-  mathjaxAdapter,
-  resolveMathRenderer,
-  setDefaultMathRenderer,
-  getDefaultMathRenderer,
-  // Arrow tip + pattern registries
-  registerArrowTip,
-  getArrowTip,
-  hasArrowTip,
-  registeredArrowTips,
-  resolveArrowTipKind,
-  definePattern,
-  fillPatterns,
-  // Shadings (TikZ \shade)
-  axisShading,
-  radialShading,
-  ballShading,
-  resolveShading,
-  // Fadings (TikZ path fading)
-  normalizeFading,
-  FADING_NAMES,
-} from './render'
+} from './render/StyleMapper'
+export type {
+  StyleSpec, StyleEntry, StyleRecipe, RenderStyle, Color, LineCap, LineJoin, DashPatternName,
+  ClipSpec, DoubleLineSpec,
+} from './render/StyleMapper'
+export { registerArrowTip, hasArrowTip, registeredArrowTips } from './render/ArrowTip'
+export type { ArrowTipDefinition, ArrowTipArtwork, ArrowTipSize, ArrowTipLength } from './render/ArrowTip'
+export { definePattern } from './render/FillPattern'
+export type { FillPatternSpec, PatternDefinition, PatternKind } from './render/FillPattern'
+export { fillPatterns } from './render/patterns'
+export type { FillPatternName } from './render/patterns'
+export type { GradientStop, LinearGradientSpec, RadialGradientSpec, GradientSpec } from './render/Gradient'
+export { axisShading, radialShading, ballShading } from './render/Shadings'
+export type { ShadingName, ShadingOptions } from './render/Shadings'
+export { FADING_NAMES } from './render/Fading'
+export type { FadingSpec, FadingName, FadingStop } from './render/Fading'
+export type { DropShadowSpec } from './render/Shadow'
 
-// Picture — TikZ-style scope with a named-node registry and path-mode
-// verbs (`path` / `draw` / `fill` / `filldraw`) that mirror `\path` /
-// `\draw` / `\fill` / `\filldraw`. Terminate with `toSVG(viewBox)` for
-// a string (Node + browser) or `mount(container, viewBox)` for live DOM.
+// ── What can be drawn ────────────────────────────────────────────────
 export {
-  Picture,
-  picture,
-  PATH_MODE_STYLE,
-  mergePathMode,
-  ItemContainer,
-  Scope,
-  TransformedAnchorable,
-} from './picture'
-export { Pen, Frame, rel, screen, isRelative, isFrameMappable } from './picture'
-export type { FrameOptions, FrameName, RelativePoint, FrameMappable } from './picture'
-export type { PenOptions, PenHost, PenPoint, ToOptions } from './picture'
-export type { NodeOptionsFor, AddableItems, AddableCluster, AddOptions, EveryOptions, StyleChain, StyleLevel, PictureEdgeOptions, PlacementOptions, AliasOptions } from './picture'
+  isPoint, isPath, isMarkedPath, isTextPath, isLine, isCircle, isArc, isEllipse, isRectangle,
+  isPolygon, isNode, isEdge, isPaintable,
+} from './render/Renderer'
 export type {
-  PictureEndpoint,
-  PictureItem,
-  PathMode,
-  PictureRenderer,
-  PictureOptions,
-  PictureTextOptions,
-  PictureViewBox,
-  MountOptions,
-  PanZoomAttach,
-  PanZoomMount,
-  DrawOptions,
-  ShadeOptions,
-  ScopeOptions,
-  GroupRenderOptions,
-  ContainerRoot,
-} from './picture'
-
-export type {
-  Renderer,
-  Renderable,
-  Bounds,
-  CustomRenderable,
-  Paintable,
-  PaintContext,
-  RenderOptions,
-  TextOptions,
-  GroupOptions,
+  Renderable, CustomRenderable, Paintable, PaintContext, Bounds, RenderOptions, TextOptions,
   SVGAnimation,
-  Color,
-  LineCap,
-  LineJoin,
-  RenderStyle,
-  SVGAttributes,
-  StylePreset,
-  StyleSpec,
-  StyleEntry,
-  StyleRecipe,
-  StyleLookup,
-  DashPatternName,
-  SVGRendererOptions,
-  MathRenderer,
-  MathOutput,
-  MathJaxLike,
-  MathRendererOptions,
-  KaTeXLike,
-  ArrowTipDefinition,
-  ArrowTipArtwork,
-  ArrowTipSize,
-  ArrowTipLength,
-  FillPatternName,
-  FillPatternSpec,
-  PatternDefinition,
-  PatternKind,
-  // Gradients
-  GradientStop,
-  LinearGradientSpec,
-  RadialGradientSpec,
-  GradientSpec,
-  // Shadings
-  ShadingName,
-  ShadingOptions,
-  // Fadings
-  FadingSpec,
-  FadingName,
-  FadingStop,
-  // Shadows
-  DropShadowSpec,
-  // Clipping and double lines
-  ClipSpec,
-  DoubleLineSpec,
-  // Pan/zoom
-  ViewTransform,
-  ViewBoxRect,
-  ViewportSize,
-  PanZoomOptions,
-  PanZoomController,
-  // Layers
-  LayerName,
-  LayerConfig,
-} from './render'
-
-// Layout systems
-export {
-  // Chain
-  chain,
-  chainFrom,
-  // Matrix
-  matrix,
-  matrixFromData,
-  // Tree
-  tree,
-  treeFromSpec,
-  // Layered
-  layered,
-  // Graph (force-directed / circular)
-  graph,
-} from './layout'
-
-export type {
-  // Shared
-  LayoutGrowth,
-  LayoutNode,
-  LayoutOptions,
-  LayoutResult,
-  // Chain
-  ChainDirection,
-  ChainOptions,
-  ChainResult,
-  ChainBuilder,
-  // Matrix
-  MatrixCell,
-  MatrixOptions,
-  MatrixResult,
-  MatrixBuilder,
-  // Tree
-  TreeOptions,
-  TreeNodeSpec,
-  TreeResult,
-  TreeNodeBuilder,
-  TreeBuilder,
-  // Layered
-  ClusterOptions,
-  LayeredCluster,
-  LayeredEdgeOptions,
-  LayeredOptions,
-  LayeredResult,
-  LayeredBuilder,
-  // Graph
-  GraphBuilder,
-  GraphOptions,
-  GraphResult,
-  ForceOptions,
-  CircularOptions,
-} from './layout'
-
-// The extension vocabularies (circuits, gates, dataviz, petri) and the
-// named style presets are NOT re-exported here. Import them from their
-// own subpaths — `@ozan.e/jikz/circuits`, `/gates`, `/dataviz`,
-// `/petri`, `/styles` — so the root stays the core vocabulary and short
-// names like `red`, `double` or `wire` never collide with yours.
+} from './render/Renderer'

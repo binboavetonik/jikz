@@ -213,7 +213,7 @@ Results are plain `Point`s — draw them, label them, compute with them.
 | `\matrix of nodes` | `matrix({ name: 'm', at, columnSep, rowSep }).rows([...]).build()`, with `m-1-1`, …; `nodes={anchor=base}` is `nodeOptions: { anchor: 'base' }` |
 | trees (`child { node {...} }`) | `pic.add(tree({ name: 't', at, grow: 'down' }).root('A').child('B').build())` — `t`, `t-1`, …; `levelSep` and `siblingSep` are gaps, where `level distance` is from centre to centre |
 | `\node[fit=(a)(b)]` | `rectFit(corners)` — tight bbox + padding |
-| nodes on a circle | `nodeCircle(center, radius, names)` |
+| nodes on a circle | `graph({ … }).circular()`, or a loop over `center.add(polar(angle, radius))` |
 
 ## Scopes & layers
 

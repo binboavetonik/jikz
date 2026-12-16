@@ -7,7 +7,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { point } from '../../src/core/Point'
 import { Transform } from '../../src/core/Transform'
 import { circle } from '../../src/geometry/Circle'
-import { createSVGBuilder } from '../../src/render/SVGBuilder'
+import { SVGBuilder } from '../../src/render/SVGBuilder'
 import { DefsManager } from '../../src/render/DefsManager'
 import { LayerStack } from '../../src/render/LayerStack'
 import { SVGRenderer } from '../../src/render/SVGRenderer'
@@ -20,7 +20,7 @@ afterEach(() => {
 
 describe('DefsManager', () => {
   it('adds a definition once, named by all that is in it', () => {
-    const builder = createSVGBuilder()
+    const builder = new SVGBuilder()
     const defs = new DefsManager(builder)
     const dot = (r: number) => defs.define('dot', 'marker', { refX: 1 }, (m) => m.circle(r))
 
@@ -35,12 +35,12 @@ describe('DefsManager', () => {
   })
 
   it('makes an id of any kind and prefix', () => {
-    const defs = new DefsManager(createSVGBuilder(), 'Fig. 1: ')
+    const defs = new DefsManager(new SVGBuilder(), 'Fig. 1: ')
     expect(defs.define('my dots (a)', 'marker', {})).toMatch(/^Fig-1-my-dots-a-[0-9a-z]+$/)
   })
 
   it('clear() forgets what has been added, so that it is added again', () => {
-    const builder = createSVGBuilder()
+    const builder = new SVGBuilder()
     const defs = new DefsManager(builder)
     const id = defs.define('x', 'marker', {})
     defs.clear()
@@ -52,7 +52,7 @@ describe('DefsManager', () => {
 
 describe('LayerStack', () => {
   it('defines layers in paint order and routes the current layer', () => {
-    const builder = createSVGBuilder()
+    const builder = new SVGBuilder()
     const layers = new LayerStack(builder)
     layers.define(['background', 'main', 'foreground'])
 
@@ -65,7 +65,7 @@ describe('LayerStack', () => {
   })
 
   it('onLayer restores the previous layer', () => {
-    const builder = createSVGBuilder()
+    const builder = new SVGBuilder()
     const layers = new LayerStack(builder)
     layers.define(['background', 'main'])
 
@@ -76,7 +76,7 @@ describe('LayerStack', () => {
   })
 
   it('throws on unknown layer names', () => {
-    const layers = new LayerStack(createSVGBuilder())
+    const layers = new LayerStack(new SVGBuilder())
     layers.define(['main'])
     expect(() => layers.set('nope')).toThrow('Unknown layer: nope')
   })

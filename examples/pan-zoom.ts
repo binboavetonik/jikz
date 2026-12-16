@@ -1,4 +1,6 @@
-import { attachPanZoom, picture, tree } from 'jikz'
+import { picture } from 'jikz'
+import { tree } from 'jikz/layout'
+import { attachPanZoom } from 'jikz/panzoom'
 
 export default function render(container: HTMLElement) {
   // mount({ panZoom: attachPanZoom }): the wheel zooms to the cursor, drag pans,

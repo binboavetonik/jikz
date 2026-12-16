@@ -24,10 +24,12 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 
-async function bundle(named: string): Promise<{ bytes: number; code: string }> {
+async function bundle(named: string, from: Record<string, string> = {}): Promise<{ bytes: number; code: string }> {
+  const imports = Object.entries({ 'index.ts': named, ...from })
   const result = await build({
     stdin: {
-      contents: `import { ${named} } from './src/index.ts'\nconsole.log(${named})\n`,
+      contents: `${imports.map(([file, names]) => `import { ${names} } from './src/${file}'`).join('\n')}
+console.log(${imports.map(([, names]) => names).join(', ')})\n`,
       resolveDir: ROOT,
       loader: 'ts',
     },
@@ -69,8 +71,14 @@ describe('package is tree-shakeable', () => {
     const small = await bundle('picture, basicShapes')
     expect(small.code).not.toContain('circle split')
 
-    const full = await bundle('picture, allShapes')
+    const full = await bundle('picture', { 'shapes.ts': 'allShapes' })
     expect(full.code).toContain('circle split')
     expect(full.bytes).toBeGreaterThan(small.bytes)
+  })
+
+  it('a decoration brings its own code and not the renderer', async () => {
+    const { bytes, code } = await bundle('line', { 'decorations.ts': 'snakePath' })
+    expect(bytes, `bundle is ${bytes} bytes`).toBeLessThan(45_000)
+    expect(code).not.toContain('foreignObject')
   })
 })

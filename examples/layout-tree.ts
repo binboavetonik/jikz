@@ -1,4 +1,5 @@
-import { tree, point, picture } from 'jikz'
+import { point, picture } from 'jikz'
+import { tree } from 'jikz/layout'
 
 export default function render(container: HTMLElement) {
   // A layout joins the picture with add(). The tree's name names its

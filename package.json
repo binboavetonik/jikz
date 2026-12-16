@@ -3,11 +3,31 @@
   "version": "0.10.2",
   "description": "TikZ-inspired coordinate and drawing library for JavaScript/TypeScript",
   "type": "module",
-  "main": "./dist/jikz.umd.cjs",
+  "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "unpkg": "./dist/jikz.umd.cjs",
+  "jsdelivr": "./dist/jikz.umd.cjs",
   "typesVersions": {
     "*": {
+      "shapes": [
+        "./dist/shapes.d.ts"
+      ],
+      "layout": [
+        "./dist/layout/index.d.ts"
+      ],
+      "decorations": [
+        "./dist/decorations.d.ts"
+      ],
+      "styles": [
+        "./dist/render/presets.d.ts"
+      ],
+      "panzoom": [
+        "./dist/panzoom.d.ts"
+      ],
+      "svg": [
+        "./dist/svg.d.ts"
+      ],
       "circuits": [
         "./dist/ext/circuits/index.d.ts"
       ],
@@ -19,12 +39,6 @@
       ],
       "petri": [
         "./dist/ext/petri/index.d.ts"
-      ],
-      "layout": [
-        "./dist/layout/index.d.ts"
-      ],
-      "styles": [
-        "./dist/render/presets.d.ts"
       ],
       "angles": [
         "./dist/ext/angles/index.d.ts"
@@ -57,7 +71,67 @@
       },
       "require": {
         "types": "./dist/index.d.cts",
-        "default": "./dist/jikz.umd.cjs"
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./shapes": {
+      "import": {
+        "types": "./dist/shapes.d.ts",
+        "default": "./dist/shapes.js"
+      },
+      "require": {
+        "types": "./dist/shapes.d.cts",
+        "default": "./dist/shapes.cjs"
+      }
+    },
+    "./layout": {
+      "import": {
+        "types": "./dist/layout/index.d.ts",
+        "default": "./dist/layout/index.js"
+      },
+      "require": {
+        "types": "./dist/layout/index.d.cts",
+        "default": "./dist/layout/index.cjs"
+      }
+    },
+    "./decorations": {
+      "import": {
+        "types": "./dist/decorations.d.ts",
+        "default": "./dist/decorations.js"
+      },
+      "require": {
+        "types": "./dist/decorations.d.cts",
+        "default": "./dist/decorations.cjs"
+      }
+    },
+    "./styles": {
+      "import": {
+        "types": "./dist/render/presets.d.ts",
+        "default": "./dist/render/presets.js"
+      },
+      "require": {
+        "types": "./dist/render/presets.d.cts",
+        "default": "./dist/render/presets.cjs"
+      }
+    },
+    "./panzoom": {
+      "import": {
+        "types": "./dist/panzoom.d.ts",
+        "default": "./dist/panzoom.js"
+      },
+      "require": {
+        "types": "./dist/panzoom.d.cts",
+        "default": "./dist/panzoom.cjs"
+      }
+    },
+    "./svg": {
+      "import": {
+        "types": "./dist/svg.d.ts",
+        "default": "./dist/svg.js"
+      },
+      "require": {
+        "types": "./dist/svg.d.cts",
+        "default": "./dist/svg.cjs"
       }
     },
     "./circuits": {
@@ -98,26 +172,6 @@
       "require": {
         "types": "./dist/ext/petri/index.d.cts",
         "default": "./dist/ext/petri/index.cjs"
-      }
-    },
-    "./layout": {
-      "import": {
-        "types": "./dist/layout/index.d.ts",
-        "default": "./dist/layout/index.js"
-      },
-      "require": {
-        "types": "./dist/layout/index.d.cts",
-        "default": "./dist/layout/index.cjs"
-      }
-    },
-    "./styles": {
-      "import": {
-        "types": "./dist/render/presets.d.ts",
-        "default": "./dist/render/presets.js"
-      },
-      "require": {
-        "types": "./dist/render/presets.d.cts",
-        "default": "./dist/render/presets.cjs"
       }
     },
     "./angles": {

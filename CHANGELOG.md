@@ -4,6 +4,45 @@
 
 ### Upgrading to 0.11
 
+**Imports first.** Every name now has one place it is imported from.
+TypeScript names each import that has to change, and most need only the
+other path:
+
+| From `@ozan.e/jikz` to | What moved |
+|---|---|
+| `@ozan.e/jikz/shapes` | `allShapes`, `complexShapes`, `star()`, `cloud()`, `callout()` and the other factories, their classes and options. `basicShapes`, `node`, `rect`, `circle`, `ellipse` and `diamond` stay |
+| `@ozan.e/jikz/layout` | `chain`, `matrix`, `tree`, `layered`, `graph`, `chainFrom`, `treeFromSpec`, `matrixFromData` and their types, which were there too |
+| `@ozan.e/jikz/decorations` | `snakePath`, `zigzagPath`, `bracePath` and the others, `decoratePath`, `registerDecoration`, `markPath`, `shapesAlongPath`, `footprints`, `textAlongPath` and their types. `pathFromSVG`, `offsetPath`, `smoothPath`, `roundCorners` and their kind stay |
+| `@ozan.e/jikz/svg` | `SVGRenderer`, `SVGBuilder`, `DefsManager`, `LayerStack`, `DEFAULT_LAYERS`, `styleToSVGAttributes`, `styleToCSSString` |
+| `@ozan.e/jikz/panzoom` | `attachPanZoom` and the functions on views, `zoomAtScreenPoint`, `meetFit`, … |
+
+`point` is no longer in `/automata` and `/spy` as well, nor `RenderStyle`
+in `/styles`: both are in `@ozan.e/jikz`. In a `<script>` tag the moved
+names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
+`Jikz.svg` and `Jikz.panzoom`.
+
+**Names that are gone**, each a second way to write something:
+
+| 0.10 | 0.11 |
+|---|---|
+| `nodeRight(a, 40, opts)`, `nodeLeft`, `nodeAbove`, `nodeBelow`, `nodeAt` | `a.rightOf(40, opts)`, `leftOf`, `above`, `below`; in a picture `{ rightOf: 'A', distance: 40 }` |
+| `nodeAboveLeft`, `nodeAboveRight`, `nodeBelowLeft`, `nodeBelowRight` | `{ aboveLeft: 'A' }` and so on, in a picture |
+| `nodeRow`, `nodeColumn`, `nodeGrid` | `chain()` and `matrix()` from `/layout` |
+| `nodeCircle(center, 90, names)` | `graph().circular()`, or `center.add(polar(angle, 90))` in a loop |
+| `circleNode(opts)`, `rectNode`, `ellipseNode`, `diamondNode` | `node({ ...opts, shape: basicShapes.circle })` |
+| `arrow(a, b)`, `biEdge`, `bentEdge`, `bendLeft`, `bendRight`, `toEdge`, `loopEdge` | `edge(a, b, { arrowEnd: 'stealth' })` with `arrowStart`, `bendAngle: 30` (left) or `-30`, `out` and `in`, `loop: 'above'` |
+| `arrowDecoration(path)`, `stealthDecoration`, `tickDecoration`, `barDecoration`, `circleDecoration`, `squareDecoration`, `decoration` | `markPath(path, { mark: 'stealth', at: 1 })` from `/decorations` |
+| `doublePath(path, 8)` | `offsetPath(path, 4)` and `offsetPath(path, -4)`, or the style `doubleLine` |
+| `star(center, 40, 16, 5)`, a polygon | `star({ center, width: 80, pointRatio: 2.5, points: 5 })` from `/shapes` |
+| `equilateral(c, r)` | `equilateralTriangle(c, r)`, a `Triangle` now, where it was a `Polygon` |
+| `regularSquare(c, r)` | `regularPolygon(c, r, 4, -45)`, or `square(c, side)` |
+| `octagon()`, a node shape | `regularPolygon({ sides: 8 })` from `/shapes` |
+| `new Star(options)` and the classes of the other shapes in `/shapes`, `new Pen()`, `Frame`, `Scope`, `ItemContainer` | the factories, `pic.pen()`, `pic.scope()`; the classes are there as types |
+| `createSVGRenderer()`, `createSVGBuilder()` | `new SVGRenderer()`, `new SVGBuilder()` |
+| `applyPreset`, `applyPresets`, `STYLE_PRESETS`, `getArrowTip`, `estimateLabelSize`, `placeText`, `LINE_HEIGHT`, `EPSILON`, `degToRad`, `clamp`, `lerp`, `warn`, `resolveShading`, `normalizeFading`, `parseAnchorSpec`, `DEFAULT_STYLE`, `DEFAULT_LABEL_DISTANCE`, … and their types | nothing: they were the library's own tools. `resolveStyle`, `pic.text()` and `measureText` do what drawings need of them |
+
+**Then what drawings do:**
+
 | 0.10 | 0.11 |
 |---|---|
 | `arc(c, r, 300, 60)` wrapped through east | angles are taken as written, so that goes 240° back; write `300, 420` (or `-60, 60`) |
@@ -15,7 +54,7 @@
 | `arcFromBulge(a, b, bulge)` drew the larger arc for a `bulge` below 1 | the arc that turns by 4·atan(bulge); `null` for 0 |
 | `pic.resolve('A')` gave screen px in a `frame: 'math'` picture | coordinates in the frame; `pic.point('A')` gives screen px |
 | a `frame: 'math'` scope's `transform` and `clip`, a `clip` style, `text({ rotate })` and `pen.label({ at: 90 })` were in screen px and angles | in the frame: units, y up, counter-clockwise |
-| `in` was the direction of travel into the target: `out: 315, in: 45` | the side the path arrives on, seen from the target: `out: 315, in: 225`. Add 180° to every `in` — on edges, `toEdge`, `pen.to` and `bezierControlPoints`. `bendAngle` and `loop: 'above'` are unchanged |
+| `in` was the direction of travel into the target: `out: 315, in: 45` | the side the path arrives on, seen from the target: `out: 315, in: 225`. Add 180° to every `in` — on edges, `pen.to` and `bezierControlPoints`. `bendAngle` and `loop: 'above'` are unchanged |
 | `frame: 'math'` alone was 1px per unit | `cm(1)` per unit; write `unit: 1` for the old size |
 | `scope({ transform, scale })` scaled strokes, arrow tips, text and nodes too | it moves coordinates only; `scope({ canvas })` is the old behaviour (`scale: 2` → `canvas: Transform.scaling(2)`) |
 | `picture({ transform, scale })` scaled strokes, text and nodes too | it moves coordinates only, like a scope's; `picture({ canvas })` is the old behaviour |
@@ -92,7 +131,7 @@
 | `plot.toSVGPathSmooth()` | `smoothPath(plot)`, a path |
 | `subdividePath()`, `offsetPath()` gave a polyline of samples | `offsetPath()` gives a line for a line and an arc for an arc; `subdividePath()` as before |
 | `path.currentPoint` after `close()` was the last corner | where the piece began, as in SVG; a verb after it starts a new piece there |
-| the types `BumpsOptions`, `RandomOptions`, `PathOptions` | `PathDecorationOptions`, `RandomStepsOptions`; nothing used the last |
+| the types `BumpsOptions`, `RandomOptions`, `PathOptions` | `DecorationOptions`, `RandomStepsOptions`; nothing used the last |
 | `at` was the root's centre in a tree, the first node's in a chain, the ring's in a circular graph, and in a layered graph the left end of the line through the middle of the first level | the top left corner of the whole layout, as in a matrix. For the old place: `anchor: 'root'` for a tree, the first node's name for a chain, `anchor: 'ring'` for a circular graph |
 | `pic.add()` read a layout's `at` as px in a `frame: 'math'` picture | as a coordinate of the picture |
 | layouts named a node after its text: `tree().root('CEO')` was `'CEO'` | after its place: `tree({ name: 'org' })` has `org`, `org-1`, `org-1-2`, a chain `c-1`, a matrix `m-1-2`. Or name it: `.root({ name: 'CEO' })`, whose text is then `CEO` too |
@@ -121,6 +160,13 @@
 
 ### Changed
 
+- **The package has an entry for each job**: `/shapes`, `/decorations`,
+  `/svg` and `/panzoom` are new next to `/layout`, `/styles` and the
+  extensions. The main one went from 589 names to 326, those a drawing
+  needs, and no name is in two of them.
+- **`main` and `require('@ozan.e/jikz')` are the CommonJS modules**, not
+  the one-file build for `<script>` tags, which is
+  `dist/jikz.umd.cjs` as before and what unpkg and jsDelivr serve.
 - **An arc goes where its angles say**, as TikZ's `arc (start:end:r)`
   does: `0 → 90` and `90 → 0` are the same quarter in opposite
   directions, and an arc may run past 360°. The old model folded both
@@ -253,6 +299,9 @@
 
 ### Added
 
+- `diamond()` and `Diamond`, which were missing next to `circle()` and
+  `ellipse()`, and the types `DecorationFn`, `Attrs`, `SVGNode`,
+  `SVGChild` and `ViewBoxSpec`.
 - `canvas`, on a scope or a picture, TikZ's `transform canvas`:
   transforms the finished drawing, strokes and text included.
 - The colour `'inherit'`: paint in the colour the scopes around have
@@ -326,6 +375,10 @@
 
 ### Fixed
 
+- **CommonJS had the library twice**: `require('@ozan.e/jikz')` was one
+  bundle and its subpaths another. An arrow tip registered in one was
+  unknown to the other, and a `Node` of one no `instanceof Node` in the
+  other.
 - **Full circles drawn as arcs were invisible**: `arc(c, r, 0, 360)`
   and the pen's `arc(0, 360, r)` end where they start, which SVG
   draws as nothing. They are drawn as half-turns. The pen also drew
