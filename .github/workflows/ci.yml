@@ -28,8 +28,11 @@ jobs:
       - run: npm run lint
       # tsc (src + examples) + vite build + declaration post-processing
       - run: npm run build
-      # unit, snapshot, example-gallery and tree-shaking suites
+      # unit, snapshot, example-gallery, pixel and tree-shaking suites
       - run: npm test
+      # in the runner's own Chrome, through Playwright: every example
+      # mounted, pan and zoom, text measurement, KaTeX on the baseline
+      - run: npm run test:browser
       # the committed API report must match the source (api-report/)
       - run: npm run api:check
       # publint + arethetypeswrong against the packed tarball

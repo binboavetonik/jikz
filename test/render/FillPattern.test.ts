@@ -165,5 +165,11 @@ describe('FillPattern', () => {
       const result = normalizePatternSpec(spec)
       expect(result).toEqual({ pattern: fillPatterns['grid'] })
     })
+
+    it('points a pattern given by its TikZ name to the value', () => {
+      expect(() => normalizePatternSpec('north east lines' as never)).toThrow(
+        /fillPattern takes a pattern, not "north east lines": fillPatterns\["north east lines"\] from '@ozan.e\/jikz'/
+      )
+    })
   })
 })

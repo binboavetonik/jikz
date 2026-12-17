@@ -12,7 +12,8 @@ export default defineConfig({
     environment: 'node',
     // Claude Code keeps sibling worktrees under .claude/; their tests
     // are not this checkout's.
-    exclude: ['**/node_modules/**', '**/dist/**', '.claude/**'],
+    // Browser tests run in Chrome, by vitest.browser.config.ts.
+    exclude: ['**/node_modules/**', '**/dist/**', '.claude/**', 'test/browser/**'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts', 'packages/*/src/**/*.ts'],

@@ -508,6 +508,9 @@ what came from `@ozan.e/jikz/dataviz`. The names are the same.
   The run after `$x$` in `'$x$ in m'` begins with a space, kept by
   `white-space: pre`, which browsers read and resvg, librsvg and
   Inkscape do not. Those runs carry `xml:space="preserve"` as well.
+- **A fill pattern given by its TikZ name** (`fillPattern: 'north east
+  lines'`, from JavaScript) failed with a bare `TypeError`. It names
+  the value to use now: `fillPatterns['north east lines']`.
 - **`pathFromSVG` read on past an error** in the data, skipping what it
   could not read, and took an arc flag other than `0` or `1` for `0`. It
   stops where a browser stops, after the last segment written in full,

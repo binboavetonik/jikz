@@ -1,3 +1,5 @@
+import { JikzError } from '../core/errors'
+
 /**
  * Fill patterns as values.
  *
@@ -68,5 +70,11 @@ export function definePattern(
 export function normalizePatternSpec(
   input: PatternKind | FillPatternSpec
 ): FillPatternSpec {
+  // TikZ names a pattern; here a pattern is a value, which keeps the
+  // tiles a picture does not use out of its bundle.
+  if (typeof input !== 'object' || input === null) {
+    throw new JikzError('invalid-argument',
+      `fillPattern takes a pattern, not ${JSON.stringify(input)}: fillPatterns[${JSON.stringify(input)}] from '@ozan.e/jikz', or one made by definePattern.`)
+  }
   return 'pattern' in input ? input : { pattern: input }
 }
