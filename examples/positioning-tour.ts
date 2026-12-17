@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { allShapes } from 'jikz/shapes'
+import { picture, point } from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 // TikZ's positioning library: place nodes relative to other nodes —
 // no coordinates past the seed. rightOf, below, … are TikZ's right=of,

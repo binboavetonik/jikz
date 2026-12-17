@@ -1,5 +1,7 @@
 # TikZ → jikz mapping
 
+<!-- snippets assume: function myEngine(tex: string, display?: boolean): string -->
+
 You already know the mental model — this page is the translation
 table. Every jikz snippet below is real, tested code (mirrored from
 `examples/`, which the test suite type-checks and snapshot-renders).
@@ -236,7 +238,7 @@ you; hand it to the picture:
 import katex from 'katex'
 import { picture, katexAdapter } from '@ozan.e/jikz'
 
-const pic = picture({ shapes, mathRenderer: katexAdapter(katex) })
+const pic = picture({ mathRenderer: katexAdapter(katex) })
 ```
 
 `toSVG()` and `mount()` take a `mathRenderer` too, for a one-off

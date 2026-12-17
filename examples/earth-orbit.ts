@@ -1,5 +1,5 @@
-import { ellipse, picture, point } from 'jikz'
-import { allShapes } from 'jikz/shapes'
+import { ellipse, picture, point } from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 export default function render(container: HTMLElement) {
   const pic = picture({ shapes: allShapes })

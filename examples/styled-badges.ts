@@ -1,5 +1,5 @@
-import { picture, point, rect } from 'jikz'
-import { allShapes } from 'jikz/shapes'
+import { picture, point, rect } from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 // The styling vocabulary applied to nodes as "UI badges": round ends
 // via the 'rounded rectangle' shape, rounded corners via the

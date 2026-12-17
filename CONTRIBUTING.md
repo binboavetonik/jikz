@@ -21,6 +21,7 @@ Useful scripts:
 |---|---|
 | `npm run dev` | The docs site — gallery first — with the examples rendered against the live `src/` |
 | `npm test` / `npm run test:watch` | Vitest, once or in watch mode |
+| `npm run test:browser` | The tests in `test/browser/`, in headless Chrome |
 | `npm run lint` | ESLint (correctness rules only; see below) |
 | `npm run typecheck` | `tsc` over `src/` + `examples/`, then over `test/` (so `@ts-expect-error` assertions in tests are real) |
 | `npm run build` | `npm run typecheck`, Vite library build, declaration post-processing |
@@ -28,10 +29,13 @@ Useful scripts:
 | `npm run docs:cookbook` | Regenerate `docs/cookbook/` from `examples/manifest.ts` |
 | `npm run check:examples` | Measure every rendered example for label collisions and viewBox clipping |
 | `npm run preview:examples` | Contact sheets of the gallery in `.preview/`, for eyeballing |
+| `npm run docs:check` | Type-check every TypeScript block in the docs and the READMEs (see below) |
+| `npm run docs:api` | The API reference, by TypeDoc; a warning is an error |
 | `npm run docs:build` | Build the VitePress site |
 
-CI (`.github/workflows/ci.yml`) runs lint, build, test, `check:pkg`, the
-dist smoke test and the docs build on Node 24, and build + smoke test on
+CI (`.github/workflows/ci.yml`) runs lint, build, test, the browser
+tests, `check:pkg`, the dist smoke test, the docs check and the docs
+build on Node 24, and build + smoke test on
 Node 20.19 and 22.12 (the `engines` floor — jsdom, which the vitest
 suite needs, does not run there) with TypeScript 5.0, the oldest the
 declarations are for.
@@ -189,6 +193,19 @@ their own.
   survives a font change, a longer string or a moved vertex. A text
   item at `p.add(point(12, -8))` does not, and is how most of them
   ended up on top of something.
+
+## Code in the docs
+
+Every ```` ```ts ```` block in `docs/` and the READMEs is compiled
+against the live source by `npm run docs:check`, by the published names:
+`@ozan.e/jikz`, never a bare `jikz`, which a reader cannot import. A
+block may use what the blocks above it on the page import and declare,
+any name a jikz entry exports, and `pic`, a picture with every shape.
+Data a page does not build goes in a comment the reader does not see,
+`<!-- snippets assume: const series: [number, number][] -->`; a block
+that is an outline or a signature, not code, says so on the line above
+its fence, `<!-- not type-checked: a signature -->`. The examples import
+by the published names too, since the gallery shows their source.
 
 ## README links
 

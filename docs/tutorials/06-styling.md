@@ -1,5 +1,7 @@
 # Tutorial 6: Styling
 
+<!-- snippets assume: const g: Circle -->
+
 In which `style` learns TikZ's vocabulary: dash names, fill patterns,
 line widths as constants, gradients, shadows, and double lines.
 
@@ -28,7 +30,7 @@ TikZ's `[thick, red]` option list becomes a **typed array** — later
 entries win:
 
 ```ts
-import { thick } from 'jikz/styles'
+import { thick } from '@ozan.e/jikz/styles'
 
 const edgeStyle = [thick, { stroke: '#111827' }]
 
@@ -39,6 +41,7 @@ pic.edge('input', 'transform', { arrowEnd: 'stealth', style: edgeStyle })
 
 The full TikZ set, as names — not dash-array arithmetic:
 
+<!-- not type-checked: a type -->
 ```ts
 dash: 'dashed' | 'dotted' | 'dashdotted'
     | 'densely dashed'  | 'loosely dashed'
@@ -59,7 +62,7 @@ All 12 TikZ patterns — hatching, grids, dots, bricks, checkerboard,
 stars:
 
 ```ts
-pic.filldraw(rect(x, y, 120, 70), {
+pic.filldraw(rect(20, 20, 120, 70), {
   style: { stroke: '#334155', fillPattern: fillPatterns['north east lines'] },
 })
 ```
@@ -70,6 +73,7 @@ Also: `'crosshatch'`, `'grid'`, `'dots'`, `'bricks'`,
 
 ## Gradients, shadows, double lines
 
+<!-- not type-checked: style keys, each on its own -->
 ```ts
 // linear gradient at an angle
 gradient: {
@@ -101,7 +105,7 @@ A node's own text takes `textStyle`; a label, an edge label and
 sets the default for all of them:
 
 ```ts
-pic.node('A', { ..., text: 'CLOSED', style: { stroke: '#334155', fill: '#f1f5f9' }, textStyle: { fontSize: 11, fontWeight: 'bold' } })
+pic.node('A', { at: point(60, 40), text: 'CLOSED', style: { stroke: '#334155', fill: '#f1f5f9' }, textStyle: { fontSize: 11, fontWeight: 'bold' } })
 ```
 
 ## What to notice

@@ -1,5 +1,5 @@
-import { picture, point, rect, circle, path } from 'jikz'
-import { footprints, shapesAlongPath } from 'jikz/decorations'
+import { picture, point, rect, circle, path } from '@ozan.e/jikz'
+import { footprints, shapesAlongPath } from '@ozan.e/jikz/decorations'
 
 // Three TikZ libraries on one card. fadings: `path fading=west` and
 // `fade out` as opacity masks on a fill. decorations.footprints: prints

@@ -1,5 +1,7 @@
 # Reference: core
 
+<!-- snippets assume: const t: Transform; const other: Transform -->
+
 The value layer everything stands on. Full API: <a href="../api/index.html" target="_blank">generated reference</a> (`npm run docs:api`).
 
 ## Point

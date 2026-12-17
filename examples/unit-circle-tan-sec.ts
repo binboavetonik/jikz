@@ -1,4 +1,4 @@
-import { picture, polar, circle, line, arc, point } from 'jikz'
+import { picture, polar, circle, line, arc, point } from '@ozan.e/jikz'
 
 // Companion to the derivative-of-sine card: tan and sec as lengths on
 // the unit circle. tan θ is where the ray meets the vertical tangent

@@ -1,4 +1,4 @@
-import { picture, point, circle, line, Transform } from 'jikz'
+import { picture, point, circle, line, Transform } from '@ozan.e/jikz'
 
 export default function render(container: HTMLElement) {
   // Declarative SMIL: `animate` on any render call emits <animate> /

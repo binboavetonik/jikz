@@ -1,5 +1,7 @@
 # Reference: layout
 
+<!-- snippets assume: const g: LayeredResult -->
+
 The builders are in `jikz/layout`. Structure in, coordinates out. Every builder's `build()` returns a
 layout: `{ nodes, edges, bounds, getNode(), toRenderables(), … }`. Give
 it to a picture whole, with `pic.add(layout)`, or draw its parts
@@ -15,7 +17,7 @@ const org = tree({ name: 'org', at: point(40, 30) })
   .build()
 
 picture()
-  .add(org, { nodes: { style: green }, edges: { style: grey } })
+  .add(org, { nodes: { style: green }, edges: { style: gray } })
   .edge('org-1', 'org-2', { bend: 40 })
 ```
 
@@ -70,9 +72,9 @@ and edges, which it draws in the order given, in px.
 ```ts
 chain({ name: 'q', at: point(40, 50), sep: 46 })
   .node({ text: 'q0', shape: allShapes.circle, width: 40, height: 40 })
-  .node({ text: 'q1', ... })
+  .node({ text: 'q1', shape: allShapes.circle, width: 40, height: 40 })
   .going('below')          // redirect the chain
-  .node({ text: 'q2', ... })
+  .node({ text: 'q2', shape: allShapes.circle, width: 40, height: 40 })
   .build()
 ```
 
@@ -302,6 +304,7 @@ The boxes count as part of the layout, so they are inside its `bounds`.
 An edge endpoint may name a cluster instead of a node, and the drawn edge
 stops at the box:
 
+<!-- not type-checked: a part of a layered() chain -->
 ```ts
 .cluster('svc', ['a', 'b'])
 .edge('client', 'svc')     // arrives on the box border
@@ -320,6 +323,7 @@ it, and one nested cluster to another.
 
 #### `grow` — a cluster with its own direction
 
+<!-- not type-checked: a part of a layered() chain -->
 ```ts
 .cluster('stage', ['a', 'b', 'c'], { grow: 'right' })   // inside a 'down' layout
 ```

@@ -1,4 +1,4 @@
-import { picture, polygon, point, type Point } from 'jikz'
+import { picture, polygon, point, type Point } from '@ozan.e/jikz'
 
 // The Pythagoras tree: a square sprouts two child squares on the legs
 // of a right triangle built on its top edge — recurse. Pure derived

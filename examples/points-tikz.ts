@@ -1,4 +1,4 @@
-import { picture, line, point } from 'jikz'
+import { picture, line, point } from '@ozan.e/jikz'
 
 // TikZ's coordinate operators, as Point methods. The dashed diagonal is
 // the direct route from A to B; the two solid L-paths are the orthogonal

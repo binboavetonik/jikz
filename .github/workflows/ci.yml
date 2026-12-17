@@ -38,6 +38,8 @@ jobs:
       # publint + arethetypeswrong against the packed tarball
       - run: npm run check:pkg
       - run: npm run smoke:dist
+      # every TypeScript block in the docs compiles, by the published names
+      - run: npm run docs:check
       - run: npm run docs:build
       # informational: coverage summary in the job log, never a gate
       - run: npm run test:coverage

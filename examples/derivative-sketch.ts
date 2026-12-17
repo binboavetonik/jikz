@@ -1,4 +1,4 @@
-import { picture, plot, line, circle, point, polar } from 'jikz'
+import { picture, plot, line, circle, point, polar } from '@ozan.e/jikz'
 
 // f and f' on the same axes, with the tangent at one point computed
 // from the derivative. The plot is drawn y-flipped (screen y grows

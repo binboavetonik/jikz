@@ -1,4 +1,4 @@
-import { picture, circle, point, type Point } from 'jikz'
+import { picture, circle, point, type Point } from '@ozan.e/jikz'
 
 // The git-graph every branching-model blog post draws: main across
 // the bottom, a feature branch that forks, gets two commits, and

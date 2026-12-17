@@ -145,7 +145,8 @@ const UNMEASURED_FORMULA = { width: 200, height: 50 } as const
 export interface SVGRendererOptions {
   /**
    * Math renderer for LaTeX labels (e.g. `katexAdapter(katex)`).
-   * Falls back to a global `katex` binding when omitted (deprecated).
+   * Without one, the default from `setDefaultMathRenderer`; a global
+   * `katex` is never read.
    */
   mathRenderer?: MathRenderer
   /**

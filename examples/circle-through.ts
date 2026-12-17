@@ -1,4 +1,4 @@
-import { picture, circleThrough, line, point } from 'jikz'
+import { picture, circleThrough, line, point } from '@ozan.e/jikz'
 
 // circleThrough: the unique circle through three non-collinear points
 // (null when they ARE collinear). Vertex labels point away from the

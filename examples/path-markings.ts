@@ -1,5 +1,5 @@
-import { picture, point, pathFrom } from 'jikz'
-import { markPath } from 'jikz/decorations'
+import { picture, point, pathFrom } from '@ozan.e/jikz'
+import { markPath } from '@ozan.e/jikz/decorations'
 
 // TikZ's decorations.markings: arrow tips and plot marks placed at
 // positions along a path, rotated with the tangent — no markers, no

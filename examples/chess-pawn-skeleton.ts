@@ -1,4 +1,4 @@
-import { picture, point, circle, type Point } from 'jikz'
+import { picture, point, circle, type Point } from '@ozan.e/jikz'
 
 export default function render(container: HTMLElement) {
   const pic = picture()

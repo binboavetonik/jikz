@@ -441,7 +441,7 @@ export type NodeOptionsFor<S extends ShapeSet, K> = Omit<
 > & {
   shape?: K
   shapeOptions?: ShapeOptionsFor<K extends keyof S ? S[K] : K>
-} & RenderOptions &
+} & Omit<RenderOptions, 'textStyle'> &
   PlacementOptions &
   AliasOptions
 
@@ -451,7 +451,7 @@ export type NodeOptionsFor<S extends ShapeSet, K> = Omit<
  * which is what they are there for.
  */
 export type BuilderOptions = Omit<NodeOptions, 'shape' | 'shapeOptions'> &
-  RenderOptions &
+  Omit<RenderOptions, 'textStyle'> &
   PlacementOptions &
   AliasOptions
 

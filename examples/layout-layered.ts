@@ -1,6 +1,6 @@
-import { picture } from 'jikz'
-import { layered } from 'jikz/layout'
-import { allShapes } from 'jikz/shapes'
+import { picture } from '@ozan.e/jikz'
+import { layered } from '@ozan.e/jikz/layout'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 export default function render(container: HTMLElement) {
   // Layered (Sugiyama) layout for DAGs: unlike tree(), a node may have

@@ -13,7 +13,7 @@ jikz builds those operators into `Point` itself.
 ## The operators
 
 ```ts
-import { point, polar } from 'jikz'
+import { point, polar } from '@ozan.e/jikz'
 
 const A = point(40, 130)
 const B = point(260, 40)
@@ -40,7 +40,7 @@ The orthogonal-completion operators draw right-angle constructions
 without a single computed coordinate:
 
 ```ts
-import { picture, line, point } from 'jikz'
+import { picture, line, point } from '@ozan.e/jikz'
 
 const pic = picture()
 const A = point(40, 130)

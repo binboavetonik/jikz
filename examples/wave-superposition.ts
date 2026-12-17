@@ -1,4 +1,4 @@
-import { picture, plot, line, point } from 'jikz'
+import { picture, plot, line, point } from '@ozan.e/jikz'
 
 // Wave superposition: two traveling waves and their sum, sharing one
 // axis system. The sum is computed pointwise — the dashed components

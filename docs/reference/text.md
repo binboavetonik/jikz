@@ -64,10 +64,10 @@ loading one on the page is not enough:
 import katex from 'katex'
 import { picture, katexAdapter, setDefaultMathRenderer } from '@ozan.e/jikz'
 
-picture({ shapes, mathRenderer: katexAdapter(katex) })   // this picture
-pic.toSVG({ width, height, mathRenderer })                // this render
-setDefaultMathRenderer(katexAdapter(katex))               // every picture in the process
-new SVGRenderer(undefined, undefined, { mathRenderer: katexAdapter(katex) })  // renderer level, from jikz/svg
+picture({ mathRenderer: katexAdapter(katex) })                           // this picture
+pic.toSVG({ fit: true, mathRenderer: katexAdapter(katex) })              // this render
+setDefaultMathRenderer(katexAdapter(katex))                              // every picture in the process
+new SVGRenderer(undefined, undefined, { mathRenderer: katexAdapter(katex) })  // renderer level, from @ozan.e/jikz/svg
 ```
 
 `katexAdapter` puts KaTeX's HTML in a `foreignObject` — right for a

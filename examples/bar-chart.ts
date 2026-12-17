@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { chart } from 'jikz-dataviz'
+import { picture, point } from '@ozan.e/jikz'
+import { chart } from '@ozan.e/jikz-dataviz'
 
 // The chart-library staple on ext/dataviz. The x axis is a band axis —
 // one equal band per quarter, string samples resolve to their band —

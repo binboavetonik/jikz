@@ -1,5 +1,5 @@
-import { picture, polar, point } from 'jikz'
-import { angle, rightAngle } from 'jikz/angles'
+import { picture, polar, point } from '@ozan.e/jikz'
+import { angle, rightAngle } from '@ozan.e/jikz/angles'
 
 // TikZ's angles library: \pic [draw, fill=blue!20, "$\alpha$"] {angle = A--O--B}.
 // angle() is one value — the wedge takes the verb's fill, the arc its

@@ -1,5 +1,7 @@
 # jikz
 
+<!-- snippets assume: function myTransform(path: Path, options: unknown): Path -->
+
 [![CI](https://github.com/binboavetonik/jikz/actions/workflows/ci.yml/badge.svg)](https://github.com/binboavetonik/jikz/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/%40ozan.e%2Fjikz)](https://www.npmjs.com/package/@ozan.e/jikz)
 
@@ -62,7 +64,7 @@ jsDelivr serve by default) it is the global `Jikz`: `Jikz.picture`, and
 ## Documentation
 
 **https://binboavetonik.github.io/jikz/** — the site opens on the
-**gallery**: 100 examples rendered live, each with its source one click
+**gallery**: every example rendered live, each with its source one click
 away. The documentation lives in the sidebar next to it:
 
 - **[TikZ → jikz mapping](https://binboavetonik.github.io/jikz/concepts/tikz-mapping)** —
@@ -231,19 +233,21 @@ describe the default screen frame, and what every geometry object holds.
 One `style` key, four ways to fill it — all typed, all mixable:
 
 ```ts
+const segment = line(point(0, 0), point(120, 40))
+
 // 1. Inline object (the canonical form)
-pic.draw(edge, { style: { stroke: '#2563eb', strokeWidth: 2 } })
+pic.draw(segment, { style: { stroke: '#2563eb', strokeWidth: 2 } })
 
 // 2. TikZ's option list — names and objects, merged left-to-right
 //    (later wins):
-pic.draw(edge, { style: ['thick', 'dashed', { stroke: '#2563eb' }] })
+pic.draw(segment, { style: ['thick', 'dashed', { stroke: '#2563eb' }] })
 
 // 3. The same presets as frozen objects, for autocomplete and imports:
 import { thick, dashed, red } from '@ozan.e/jikz/styles'
-pic.draw(edge, { style: [thick, dashed, red] })
+pic.draw(segment, { style: [thick, dashed, red] })
 
 // 4. TikZ string syntax, for data-driven code
-pic.draw(edge, { style: parseStyleString('thick, dashed, red') })
+pic.draw(segment, { style: parseStyleString('thick, dashed, red') })
 ```
 
 An unknown name throws a `JikzError` (`code: 'unknown-name'`) that
@@ -254,7 +258,7 @@ libraries can never disagree about a name:
 
 ```ts
 picture({ styles: { brand: { stroke: '#2563eb', strokeWidth: 2 }, soft: ['brand', 'dashed'] } })
-  .draw(edge, { style: 'soft' })
+  .draw(segment, { style: 'soft' })
 ```
 
 or globally, for every picture in the process:
@@ -262,7 +266,7 @@ or globally, for every picture in the process:
 ```ts
 import { registerStyle } from '@ozan.e/jikz'
 const brand = registerStyle('brand', { stroke: '#2563eb', strokeWidth: 2 })
-pic.draw(edge, { style: [brand, 'dashed'] })
+pic.draw(segment, { style: [brand, 'dashed'] })
 ```
 
 **Kind-scoped defaults** — `every node`, `every edge`, `every path`,
@@ -270,7 +274,7 @@ pic.draw(edge, { style: [brand, 'dashed'] })
 
 ```ts
 picture({ every: { node: { fill: '#f8fafc' }, edge: 'thick', text: { fontSize: 12 } } })
-pic.scope({ every: { edge: { stroke: '#dc2626' } } }, (s) => …)
+pic.scope({ every: { edge: { stroke: '#dc2626' } } }, (s) => s.edge('A', 'B'))
 ```
 
 Precedence, weakest first: path-mode baseline → `every.<kind>` →
@@ -303,12 +307,14 @@ const renderer = new SVGRenderer(undefined, undefined, {
 ```
 
 ```ts
-pic.node('E', { at: point(100, 60), shape: 'circle', text: '$e^{i\\pi}+1=0$' })
+picture({ shapes: basicShapes, mathRenderer: katexAdapter(katex) })
+  .node('E', { at: point(100, 60), shape: 'circle', text: '$e^{i\\pi}+1=0$' })
 ```
 
-Reading KaTeX from a global `<script>` tag or `globalThis.katex` still
-works but is deprecated (one-time warning). Without a math renderer,
-math text falls back to plain italic.
+jikz never reads a global `katex`, from a `<script>` tag or
+`globalThis`: inject the renderer, per picture or with
+`setDefaultMathRenderer`. Without one, math text is drawn as its TeX
+in italics.
 
 ## Extending jikz
 
@@ -323,6 +329,7 @@ import {
   registerArrowTip,
   picture,
   point,
+  type ShapeOptions,
 } from '@ozan.e/jikz'
 import { registerDecoration } from '@ozan.e/jikz/decorations'
 
@@ -345,7 +352,7 @@ class House extends AnchoredPolygon {
 // A shape kind: the factory, and how large it has to be for a box of
 // text to fit. No registration and no module augmentation — the name
 // lives in whatever set you build.
-const house = defineShape('house', (o) => new House(o), {
+const house = defineShape('house', (o: ShapeOptions) => new House(o), {
   fit: ({ width, height }) => ({ width: 2 * width, height: 2 * height }),
 })
 
@@ -436,10 +443,11 @@ autocomplete for every option and variant, compile errors for typos:
 
 ```ts
 // circuit.* builders return ordinary NodeOptions (typed variants)
-pic.node('R1', circuit.resistor({ at: p, rotate: 90 }))
-pic.node('D1', circuit.diode({ at: q, variant: 'led' }))
+pic.node('R1', circuit.resistor({ at: point(40, 60), rotate: 90 }))
+pic.node('D1', circuit.diode({ at: point(120, 60), variant: 'led' }))
 
 // symbol instances expose typed port Points — no strings at all
+const r1 = resistor({ center: point(40, 120) })
 const u1 = opAmp({ center: point(200, 120) })
 pic.node('U1', { shape: u1 })
 pic.edge(r1.out, u1.minus, { arrowEnd: 'none' })

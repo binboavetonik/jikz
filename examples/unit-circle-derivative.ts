@@ -1,4 +1,4 @@
-import { picture, point, origin, polar, circle, line, arc } from 'jikz'
+import { picture, point, origin, polar, circle, line, arc } from '@ozan.e/jikz'
 
 export default function render(container: HTMLElement) {
   const THETA = 50              // 	hetaVal

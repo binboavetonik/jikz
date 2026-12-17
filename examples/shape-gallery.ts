@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { allShapes } from 'jikz/shapes'
+import { picture, point } from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 // Every shape with its own name in it. None is given a size: each is as
 // large as it has to be for the text to fit inside.

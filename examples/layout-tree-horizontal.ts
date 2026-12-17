@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { tree } from 'jikz/layout'
+import { picture, point } from '@ozan.e/jikz'
+import { tree } from '@ozan.e/jikz/layout'
 
 export default function render(container: HTMLElement) {
   // Size-aware horizontal tree: each parent pushes its children past its

@@ -1,4 +1,4 @@
-import { picture, path, point } from 'jikz'
+import { picture, path, point } from '@ozan.e/jikz'
 
 export default function render(container: HTMLElement) {
   const hill = path()

@@ -1,5 +1,7 @@
 # Node, SSR & browser
 
+<!-- snippets assume: const el: HTMLElement; const res: { setHeader(name: string, value: string): void; end(body: string): void } -->
+
 jikz is **string-first**: rendering compiles a picture to an SVG
 string through its own `SVGBuilder`. The DOM is only involved when you
 explicitly ask for it.
@@ -115,7 +117,7 @@ import { picture, katexAdapter, setDefaultMathRenderer } from '@ozan.e/jikz'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'   // the foreignObject needs it
 
-const pic = picture({ shapes, mathRenderer: katexAdapter(katex) })
+const pic = picture({ mathRenderer: katexAdapter(katex) })
 // or once, for every picture on the page:
 setDefaultMathRenderer(katexAdapter(katex))
 ```

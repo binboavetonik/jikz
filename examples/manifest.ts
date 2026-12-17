@@ -3,7 +3,7 @@
  * docs, and the snapshot test suite.
  *
  * Each sibling file is a self-contained example: real, type-checked,
- * snapshot-tested TypeScript that imports from 'jikz' (aliased to
+ * snapshot-tested TypeScript that imports from '@ozan.e/jikz' (aliased to
  * src/ in dev/test) and default-exports render(container). The raw
  * source is loaded alongside so the demo page's Code tab shows
  * exactly what ran — nothing is hidden in a harness.

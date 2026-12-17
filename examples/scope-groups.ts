@@ -1,5 +1,5 @@
-import { Transform, circle, picture, point, rect, type Picture } from 'jikz'
-import { allShapes } from 'jikz/shapes'
+import { Transform, circle, picture, point, rect, type Picture } from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 /**
  * One sub-assembly, drawn three times at three places — the thing a

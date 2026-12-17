@@ -19,7 +19,7 @@ Everything starts with `picture()` — the named registry that collects
 what you want drawn:
 
 ```ts
-import { picture, circle, rect, line, point } from 'jikz'
+import { picture, circle, rect, line, point } from '@ozan.e/jikz'
 
 const pic = picture()
 ```

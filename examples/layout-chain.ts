@@ -1,7 +1,7 @@
-import { point } from 'jikz'
-import { chain } from 'jikz/layout'
-import { allShapes } from 'jikz/shapes'
-import { SVGRenderer } from 'jikz/svg'
+import { point } from '@ozan.e/jikz'
+import { chain } from '@ozan.e/jikz/layout'
+import { allShapes } from '@ozan.e/jikz/shapes'
+import { SVGRenderer } from '@ozan.e/jikz/svg'
 
 export default function render(container: HTMLElement) {
   const { nodes, edges } = chain({ at: point(40, 50), sep: 46, edgeOptions: { arrowEnd: 'stealth' } })

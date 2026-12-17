@@ -72,6 +72,7 @@ apart there and in `graph()`. In a picture you bend them yourself:
 
 ## Arrow tips
 
+<!-- not type-checked: option objects, one per line -->
 ```ts
 { arrowEnd: 'stealth' }   // also: 'latex', 'to', 'bar', 'circle', …
 { arrowEnd: '->' }        // TikZ spellings work: ->, <-, <->, '|'

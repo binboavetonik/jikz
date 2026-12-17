@@ -1,5 +1,7 @@
 # ViewBox, sizing & fit
 
+<!-- snippets assume: const res: { setHeader(name: string, value: string): void; end(body: string): void } -->
+
 TikZ auto-sizes every picture to its content. SVG normally can't —
 you declare a `viewBox` up front and anything outside it is clipped.
 jikz offers both models on both output paths (`toSVG` and `mount`

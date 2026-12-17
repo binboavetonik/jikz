@@ -17,7 +17,7 @@ export default defineConfig({
   // theme (theme/math.ts) — jikz takes a renderer, never a global, so
   // a CDN <script> tag here would load KaTeX and render nothing.
   // The gallery renders examples/ against the live library source, exactly
-  // as the examples import it (`from 'jikz'`).
+  // as the examples import it, by its published name (`from '@ozan.e/jikz'`).
   vite: {
     resolve: {
       alias: jikzAliases(resolve(__dirname, '../..')),
@@ -70,6 +70,7 @@ export default defineConfig({
         items: [
           { text: 'TikZ → jikz mapping', link: '/concepts/tikz-mapping' },
           { text: 'TikZ support matrix', link: '/concepts/tikz-support' },
+          { text: 'Where jikz differs from TikZ', link: '/concepts/differences' },
           { text: 'Coordinate system', link: '/concepts/coordinate-system' },
           { text: 'Two API levels', link: '/concepts/two-api-levels' },
           { text: 'ViewBox, sizing & fit', link: '/concepts/viewbox-and-fit' },

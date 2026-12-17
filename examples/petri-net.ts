@@ -1,5 +1,5 @@
-import { circle, picture, point } from 'jikz'
-import { petriShapes, petri, petriArcs, tokens } from 'jikz/petri'
+import { circle, picture, point } from '@ozan.e/jikz'
+import { petriShapes, petri, petriArcs, tokens } from '@ozan.e/jikz/petri'
 
 // The Petri net classic on ext/petri — places, transitions, a marking,
 // and t1 enabled (one token in each of its input places) so its arcs

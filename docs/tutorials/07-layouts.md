@@ -20,9 +20,9 @@ TikZ's chains library: start somewhere, then keep `going` in a
 direction. Edges between successive nodes come for free:
 
 ```ts
-import { point, picture } from 'jikz'
-import { chain } from 'jikz/layout'
-import { allShapes } from 'jikz/shapes'
+import { point, picture } from '@ozan.e/jikz'
+import { chain } from '@ozan.e/jikz/layout'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 const states = chain({ name: 'q', at: point(40, 50), sep: 46 })
   .node({ text: 'q0', shape: allShapes.circle, width: 40, height: 40 })
@@ -53,9 +53,9 @@ TikZ's `\matrix of nodes`: column/row separation, automatic alignment,
 gaps as `null`:
 
 ```ts
-import { point } from 'jikz'
-import { matrix } from 'jikz/layout'
-import { SVGRenderer } from 'jikz/svg'
+import { point } from '@ozan.e/jikz'
+import { matrix } from '@ozan.e/jikz/layout'
+import { SVGRenderer } from '@ozan.e/jikz/svg'
 
 const { cells } = matrix({ name: 'm', at: point(50, 40), columnSep: 26, rowSep: 18 })
   .rows([
@@ -71,8 +71,8 @@ In a picture the cells go by `m-1-1` to `m-3-3`: row, then column.
 ## Tree — declare hierarchy, get coordinates
 
 ```ts
-import { point } from 'jikz'
-import { tree } from 'jikz/layout'
+import { point } from '@ozan.e/jikz'
+import { tree } from '@ozan.e/jikz/layout'
 
 const org = tree({ name: 'org', at: point(40, 35), grow: 'down' })
   .root('CEO')
@@ -118,9 +118,9 @@ several parents (a DAG), use `layered` — nodes and edges are declared
 by name, and they line up in levels:
 
 ```ts
-import { point } from 'jikz'
-import { layered } from 'jikz/layout'
-import { allShapes } from 'jikz/shapes'
+import { point } from '@ozan.e/jikz'
+import { layered } from '@ozan.e/jikz/layout'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 const { nodes, edges } = layered({ at: point(20, 20), grow: 'down' })
   .node('config')
@@ -168,6 +168,7 @@ const corners = ['api', 'cache'].flatMap((name) => {
   return [point(x0, y0), point(x1, y1)]
 })
 const fit = rectFit(corners)!          // null only for an empty set
+const pad = 8
 pic.draw(rect(fit.x - pad, fit.y - pad, fit.width + 2 * pad, fit.height + 2 * pad),
   { style: { stroke: '#7c3aed', dash: 'dashed' } })
 ```
@@ -191,6 +192,7 @@ You've seen the whole vocabulary. From here:
 
 - [TikZ → jikz mapping](../concepts/tikz-mapping.md) — the full
   idiom table, for translating something specific.
-- The [cookbook gallery](../../examples/) — 50 tested examples by
+- The [cookbook gallery](../../examples/) — tested examples by
   domain: geometry, physics, graphs, chess, circuits.
-- Reference docs *(coming in Phase 3)* — exhaustive per-module API.
+- The reference pages, one a module, beginning with
+  [picture](../reference/picture.md).

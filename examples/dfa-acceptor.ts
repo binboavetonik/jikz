@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { automataShapes, automata, initialArrow } from 'jikz/automata'
+import { picture, point } from '@ozan.e/jikz'
+import { automataShapes, automata, initialArrow } from '@ozan.e/jikz/automata'
 
 // The automata-textbook DFA: accepts binary strings ending in "01".
 // TikZ's automata library, verbatim: `state` circles at their 2.5em

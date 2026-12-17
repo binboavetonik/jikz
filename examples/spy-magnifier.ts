@@ -1,5 +1,5 @@
-import { picture, point, circle } from 'jikz'
-import { spy } from 'jikz/spy'
+import { picture, point, circle } from '@ozan.e/jikz'
+import { spy } from '@ozan.e/jikz/spy'
 
 // TikZ's spy library: \spy [circle, size=2cm, magnification=4] on (p)
 // in node at (q). Everything drawn before spy() is replayed into a

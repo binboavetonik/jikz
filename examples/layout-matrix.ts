@@ -1,6 +1,6 @@
-import { point } from 'jikz'
-import { matrix } from 'jikz/layout'
-import { SVGRenderer } from 'jikz/svg'
+import { point } from '@ozan.e/jikz'
+import { matrix } from '@ozan.e/jikz/layout'
+import { SVGRenderer } from '@ozan.e/jikz/svg'
 
 export default function render(container: HTMLElement) {
   const { cells } = matrix({ at: point(50, 40), columnSep: 26, rowSep: 18 })

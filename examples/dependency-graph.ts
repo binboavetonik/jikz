@@ -1,6 +1,6 @@
-import { point } from 'jikz'
-import { layered } from 'jikz/layout'
-import { SVGRenderer } from 'jikz/svg'
+import { point } from '@ozan.e/jikz'
+import { layered } from '@ozan.e/jikz/layout'
+import { SVGRenderer } from '@ozan.e/jikz/svg'
 
 export default function render(container: HTMLElement) {
   // Build-pipeline dependency graph. `config → publish` spans four

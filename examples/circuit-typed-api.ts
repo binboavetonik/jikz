@@ -1,6 +1,6 @@
-import { picture, point } from 'jikz'
-import { allShapes } from 'jikz/shapes'
-import { circuit, circuitShapes, resistor, wire } from 'jikz/circuits'
+import { picture, point } from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
+import { circuit, circuitShapes, resistor, wire } from '@ozan.e/jikz/circuits'
 
 export default function render(container: HTMLElement) {
   const sym = { stroke: '#0f172a', strokeWidth: 1.6 }

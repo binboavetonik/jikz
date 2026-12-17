@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { allShapes } from 'jikz/shapes'
+import { picture, point } from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 // The neural-net diagram every ML slide needs: layered nodes with
 // dense inter-layer edges. Layers come from arrays of y-positions;

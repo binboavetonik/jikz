@@ -1,4 +1,4 @@
-import { picture, point } from 'jikz'
+import { picture, point } from '@ozan.e/jikz'
 
 // hvTo stairs: a step-function outline as ONE pen statement. hvTo is
 // TikZ's -| (horizontal then vertical), so a histogram silhouette is

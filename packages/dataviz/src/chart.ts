@@ -152,7 +152,7 @@ export type LegendPlacement =
 /** Legend options inside {@link ChartOptions} — placement optional. */
 export type ChartLegendOptions = Omit<LegendOptions, 'at' | 'entries'> & {
   /**
-   * North west corner. Overrides {@link place}.
+   * North west corner. Overrides `place`.
    */
   at?: PointLike
   /**

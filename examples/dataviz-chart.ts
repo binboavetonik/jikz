@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { chart } from 'jikz-dataviz'
+import { picture, point } from '@ozan.e/jikz'
+import { chart } from '@ozan.e/jikz-dataviz'
 
 // ext/dataviz — jikz's datavisualization analogue: chart() infers
 // domains from the series (nice ticks included), draws axes with

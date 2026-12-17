@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { allShapes } from 'jikz/shapes'
+import { picture, point } from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 // The arrow-tip vocabulary, one edge per tip. Each row's name is a
 // LABEL on the target node (`label=right:…`), so it is measured and

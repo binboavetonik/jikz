@@ -1,4 +1,4 @@
-import { picture, line, rect, arc, polar, point } from 'jikz'
+import { picture, line, rect, arc, polar, point } from '@ozan.e/jikz'
 
 export default function render(container: HTMLElement) {
   // UI above the drawing — the card is fully self-contained

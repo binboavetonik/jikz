@@ -1,5 +1,5 @@
-import { picture, point, rect, rectFit } from 'jikz'
-import { allShapes } from 'jikz/shapes'
+import { picture, point, rect, rectFit } from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 // The Bayesian-network plate diagram — a texample staple. Latent and
 // observed variables as nodes (the observed one shaded), a dashed

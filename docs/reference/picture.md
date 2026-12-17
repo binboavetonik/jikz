@@ -1,5 +1,7 @@
 # Reference: picture
 
+<!-- snippets assume: const axis: Line; const a: Circle; const b: Rectangle; const c: Path; const element: HTMLElement; const clientX: number; const clientY: number -->
+
 `picture()` — the declarative registry that is jikz's main API.
 Collects statements, resolves names, compiles to SVG. Full API:
 <a href="../api/index.html" target="_blank">generated reference</a> (`npm run docs:api`).
@@ -60,7 +62,7 @@ set.)
      .filldraw(b)                              // blue outline, light fill
      .draw(c, { style: { fill: 'inherit' } })  // the same, TikZ's \draw[fill]
   })
-  pic.scope({ every: { node: { fill: '#dbeafe' } } }, …)   // fills every node
+  pic.scope({ every: { node: { fill: '#dbeafe' } } }, (s) => s.node('A', { at: point(0, 0), text: 'A' }))   // fills every node
   ```
 
 - **Text is not restyled.** A scope setting `fill` for its shapes would
@@ -104,6 +106,7 @@ throws rather than silently dropping them.
 
 ## Construction
 
+<!-- not type-checked: a signature -->
 ```ts
 picture(options?: {
   shapes?: ShapeSet       // the names node({ shape }) may use — see below
@@ -162,8 +165,8 @@ Endpoint strings: `'A'` (auto-boundary), `'A.north'`, `'A.ne'`,
 ## Output
 
 ```ts
-pic.toSVG({ width, height })        // or { fit: true, padding }
-pic.mount(element, sameOptions)     // browser: live DOM tree
+pic.toSVG({ width: 400, height: 300 })   // or { fit: true, padding: 8 }
+pic.mount(element, { fit: true })        // browser: live DOM tree
 ```
 
 Both are lazy: statements compile at output time, in registration

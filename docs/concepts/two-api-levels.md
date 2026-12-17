@@ -9,7 +9,7 @@ The API you want 95% of the time. A picture is a **named registry**
 plus TikZ's path verbs:
 
 ```ts
-import { picture, point, basicShapes } from 'jikz'
+import { picture, point, basicShapes } from '@ozan.e/jikz'
 
 const pic = picture({ shapes: basicShapes })
   .node('A', { at: point(60, 60),  shape: 'circle',    width: 60, height: 60, text: 'A' })
@@ -39,8 +39,8 @@ custom layer stacks, or incremental rendering into an existing tree —
 drop to the renderer, which has an entry of its own:
 
 ```ts
-import { line, circle, point } from 'jikz'
-import { SVGRenderer } from 'jikz/svg'
+import { line, circle, point } from '@ozan.e/jikz'
+import { SVGRenderer } from '@ozan.e/jikz/svg'
 
 const r = new SVGRenderer()
 r.defineLayers(['background', 'main', 'foreground'])

@@ -1,4 +1,4 @@
-import { picture, polygon, rectFromCenter, rotated, arc, point, polar } from 'jikz'
+import { picture, polygon, rectFromCenter, rotated, arc, point, polar } from '@ozan.e/jikz'
 
 // The mechanics textbook figure: a block resting on a 20° incline,
 // with weight, normal force and friction drawn from its center as

@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { pie, legend } from 'jikz-dataviz'
+import { picture, point } from '@ozan.e/jikz'
+import { pie, legend } from '@ozan.e/jikz-dataviz'
 
 // A donut with the style sheet's colours, a 2px canvas gap between
 // slices, percentages inside the slices that have room and outside

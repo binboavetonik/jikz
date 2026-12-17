@@ -1,5 +1,7 @@
 # Reference: path
 
+<!-- snippets assume: const p: Point; const c1: Point; const c2: Point; const c: Point; const a: Point; const b: Point; const radius: number -->
+
 Paths are jikz's compound geometry: multi-segment, multi-subpath
 curves. Two construction styles — the builder (`path()`) for paths as
 *data*, the pen (`pic.pen()`) for paths as *statements*. Full API:
@@ -53,7 +55,7 @@ They work on every piece of a path drawn in several. Demoed in [`examples/path-o
 TikZ's `decorate`: a path, a shape or a line drawn as something else.
 
 ```ts
-import { bracePath, snakePath, zigzagPath } from 'jikz/decorations'
+import { bracePath, snakePath, zigzagPath } from '@ozan.e/jikz/decorations'
 
 pic.draw(snakePath(line(a, b)))
 pic.draw(zigzagPath(circle(c, 40), { amplitude: 4 }))

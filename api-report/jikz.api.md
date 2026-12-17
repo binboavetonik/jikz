@@ -119,7 +119,7 @@ interface BorderRotateOptions extends ShapeOptions
 type Bounds = readonly [ number, number, number, number ]
 function boxAnchors(width: number, height: number): Record<string, Point>;
 const bp: (v: number) => number
-type BuilderOptions = Omit<NodeOptions, 'shape' | 'shapeOptions'> & RenderOptions & PlacementOptions & AliasOptions
+type BuilderOptions = Omit<NodeOptions, 'shape' | 'shapeOptions'> & Omit<RenderOptions, 'textStyle'> & PlacementOptions & AliasOptions
 type BuiltNode = BuilderOptions & { shape: ShapeKind; }
 function busRouter(bus: { x: number; } | { y: number; }): EdgeRouter;
 type CardinalAnchor = 'center' | 'north' | 'south' | 'east' | 'west' | 'north east' | 'north west' | 'south east' | 'south west'
@@ -613,7 +613,7 @@ interface NodeOptions<S extends ShapeSpec = ShapeSpec>
   anchor?: AnchorSpec
   labels?: readonly Label[]
   labelDistance?: number
-type NodeOptionsFor<S extends ShapeSet, K> = Omit<NodeOptions, 'name' | 'shape' | 'shapeOptions'> & { shape?: K; shapeOptions?: ShapeOptionsFor<K extends keyof S ? S[K] : K>; } & RenderOptions & PlacementOptions & AliasOptions
+type NodeOptionsFor<S extends ShapeSet, K> = Omit<NodeOptions, 'name' | 'shape' | 'shapeOptions'> & { shape?: K; shapeOptions?: ShapeOptionsFor<K extends keyof S ? S[K] : K>; } & Omit<RenderOptions, 'textStyle'> & PlacementOptions & AliasOptions
 function offsetPath(p: Path, distance: number): Path;
 function oppositeAnchor(spec: AnchorSpec): AnchorSpec;
 const origin: Readonly<Point>

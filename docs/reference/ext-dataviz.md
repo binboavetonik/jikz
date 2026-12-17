@@ -1,5 +1,7 @@
 # Reference: charts (@ozan.e/jikz-dataviz)
 
+<!-- snippets assume: const series: [number, number][]; const samples: [number, number][]; const a: [number, number][]; const data: [number, number][]; const rows: { week: number; tickets: number; day: string; hits: number }[]; const at: Point; const cursor: Point; const el: HTMLElement; const spec: ChartOptions; const newSeries: ChartOptions["series"]; const BRAND: string[]; const AMBER: StyleSpec -->
+
 Charts for jikz — its `\usetikzlibrary{datavisualization}`. Scaled
 axes with nice ticks and gridlines, a legend, and line/scatter/bar
 series builders. Nothing to register — it is pure drawing on the
@@ -223,6 +225,7 @@ that gaps and rings are cut in — and the interactive layer's tooltip,
 crosshair, brush and zoom box, because the frame carries its theme to
 `attachChart` and `chartView`.
 
+<!-- not type-checked: options in outline, the rest of the chart left out -->
 ```ts
 chart(pic, { ..., theme: 'dark' })
 chart(pic, { ..., theme: { base: 'dark', surface: '#101418', accent: '#f59e0b' } })
@@ -416,6 +419,7 @@ No series has to name a colour. Series drawn without a `style` take
 their paint from the frame's **style sheet** — TikZ's `style sheet`
 mechanism, with TikZ's names:
 
+<!-- not type-checked: options in outline, the rest of the chart left out -->
 ```ts
 chart(pic, { ..., styleSheet: 'varyHue' })                  // the default
 chart(pic, { ..., styleSheet: ['varyHue', 'crossMarks'] })  // composed: colours + marks
@@ -481,6 +485,7 @@ with several charts, `chart: frame` ties a legend to one of them, as
 `chart()` places the legend by name — TikZ's `north east inside`,
 `east outside`, `below`:
 
+<!-- not type-checked: options in outline, the rest of the chart left out -->
 ```ts
 chart(pic, { ..., legend: { place: 'below' } })          // one row under the axes
 chart(pic, { ..., legend: { place: 'eastOutside' } })
@@ -502,6 +507,7 @@ Above and below the axes the entries lay out in one row unless
 `enter` makes a series draw itself in, grow, or fade — recharts'
 `isAnimationActive`, as declarative SMIL:
 
+<!-- not type-checked: options in outline, the rest of the chart left out -->
 ```ts
 chart(pic, { ..., enter: 'draw' })                                     // every series, staggered
 chart(pic, { ..., enter: { enter: 'grow', dur: '600ms', stagger: '120ms' } })
@@ -593,7 +599,7 @@ the x domain changes, the container resizes, or new data arrives:
 ```ts
 const view = chartView(el, spec, { zoom: 'x', brush: true, responsive: true })
 view.update({ ...spec, series: newSeries })   // zoom, hidden series, cursor and hover persist
-view.setCursor(ply); view.setDomain([a, b]); view.resetZoom()
+view.setCursor(3); view.setDomain([2, 6]); view.resetZoom()
 view.destroy()
 ```
 

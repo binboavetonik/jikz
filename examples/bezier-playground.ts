@@ -1,4 +1,4 @@
-import { picture, path, point } from 'jikz'
+import { picture, path, point } from '@ozan.e/jikz'
 
 // Quadratic vs cubic Bézier with the same endpoints: the quadratic's
 // single control point pulls the whole curve; the cubic's two let the

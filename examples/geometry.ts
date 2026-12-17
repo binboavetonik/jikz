@@ -1,4 +1,4 @@
-import { picture, circle, line, rect, point } from 'jikz'
+import { picture, circle, line, rect, point } from '@ozan.e/jikz'
 
 export default function render(container: HTMLElement) {
   const pic = picture()

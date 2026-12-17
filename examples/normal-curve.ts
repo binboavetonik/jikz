@@ -1,4 +1,4 @@
-import { picture, plot, line, point } from 'jikz'
+import { picture, plot, line, point } from '@ozan.e/jikz'
 
 // The statistics textbook figure: a normal curve with the right tail
 // shaded — P(X > 1.5). The tail is a CLOSED plot: sample the density

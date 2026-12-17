@@ -1,4 +1,4 @@
-import { fillPatterns, picture, rect, point } from 'jikz'
+import { fillPatterns, picture, rect, point } from '@ozan.e/jikz'
 
 export default function render(container: HTMLElement) {
   const pic = picture()

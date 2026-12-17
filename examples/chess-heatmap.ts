@@ -1,4 +1,4 @@
-import { picture, rect, point } from 'jikz'
+import { picture, rect, point } from '@ozan.e/jikz'
 
 // Chess-app card: an 8×8 heatmap of where your tactics puzzles go
 // wrong — one rect per square, fill-opacity from the miss frequency.

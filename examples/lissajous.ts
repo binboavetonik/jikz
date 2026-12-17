@@ -1,4 +1,4 @@
-import { picture, plotParametric, point } from 'jikz'
+import { picture, plotParametric, point } from '@ozan.e/jikz'
 
 // Lissajous figures x = sin(a·t + δ), y = sin(b·t) — one parametric
 // plot per frequency pair. plotParametric maps t → [x, y] through one

@@ -1,5 +1,5 @@
-import { picture, point, circlePath, arc } from 'jikz'
-import { textAlongPath } from 'jikz/decorations'
+import { picture, point, circlePath, arc } from '@ozan.e/jikz'
+import { textAlongPath } from '@ozan.e/jikz/decorations'
 
 // TikZ's decorations.text: text rides a path via SVG <textPath>, so it
 // stays selectable, crisp type. anchor: 'middle' centers on the path

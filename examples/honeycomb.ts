@@ -1,4 +1,4 @@
-import { picture, hexagon, point } from 'jikz'
+import { picture, hexagon, point } from '@ozan.e/jikz'
 
 // A honeycomb: regular hexagons tile the plane with zero hand-placed
 // coordinates — the grid derives from the hexagon's own geometry.

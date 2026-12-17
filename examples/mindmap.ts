@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { mindmap } from 'jikz/mindmap'
+import { picture, point } from '@ozan.e/jikz'
+import { mindmap } from '@ozan.e/jikz/mindmap'
 
 // TikZ's mindmap library: the manual's "Computational Complexity" map.
 // Concepts are circles sized by level (4cm root, 2.25cm level 1, …),

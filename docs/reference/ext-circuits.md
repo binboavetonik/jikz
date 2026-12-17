@@ -1,5 +1,7 @@
 # Reference: ext/circuits
 
+<!-- snippets assume: const p: Point; const u1: ReturnType<typeof opAmp> -->
+
 The circuits extension — jikz's `\usetikzlibrary{circuits.ee}`. Ships
 in the package as a shape set you hand to `picture`; nothing registers. Full API: <a href="../api/index.html" target="_blank">generated reference</a> (`npm run docs:api`).
 

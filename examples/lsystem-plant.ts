@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { lsystem, LSYSTEMS, turtle } from 'jikz/turtle'
+import { picture, point } from '@ozan.e/jikz'
+import { lsystem, LSYSTEMS, turtle } from '@ozan.e/jikz/turtle'
 
 // Two path generators from TikZ's turtle and lindenmayersystems
 // libraries. Left: the bracketed L-system plant (X → F+[[X]-X]-F[-FX]+X,

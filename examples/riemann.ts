@@ -1,4 +1,4 @@
-import { picture, plot, rect, point } from 'jikz'
+import { picture, plot, rect, point } from '@ozan.e/jikz'
 
 export default function render(container: HTMLElement) {
   const pic = picture()

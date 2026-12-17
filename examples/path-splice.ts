@@ -1,4 +1,4 @@
-import { picture, path, joinPaths, point } from 'jikz'
+import { picture, path, joinPaths, point } from '@ozan.e/jikz'
 
 // Path splicing: two open curves become one closed outline via
 // joinPaths(…, { close: true }) — a leaf built from a top arc and a

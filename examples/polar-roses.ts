@@ -1,4 +1,4 @@
-import { picture, plotRose, circle, point } from 'jikz'
+import { picture, plotRose, circle, point } from '@ozan.e/jikz'
 
 // Polar roses r = cos(k·θ) for k = 3, 5, 7. `plotRose` is the ready
 // helper — it knows an odd k closes after 180° and an even one needs

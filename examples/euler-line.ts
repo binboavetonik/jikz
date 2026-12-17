@@ -1,5 +1,5 @@
-import { circle, line, picture, point, polar, triangle } from 'jikz'
-import { allShapes } from 'jikz/shapes'
+import { circle, line, picture, point, polar, triangle } from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 // The Euler line: centroid, circumcenter, and orthocenter of any
 // (non-equilateral) triangle are collinear. All three centers come

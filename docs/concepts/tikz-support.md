@@ -6,7 +6,8 @@ list per statement, styles that cascade by kind — rendered as SVG with
 screen coordinates. This page is the honest inventory: what carries
 over one-to-one, what carries over with a different spelling, what is
 partial, and what is not there. For the spelling itself, see the
-[TikZ → jikz mapping](./tikz-mapping.md).
+[TikZ → jikz mapping](./tikz-mapping.md); for what jikz does otherwise
+on purpose, [where jikz differs](./differences.md).
 
 Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 ❌ not supported (with where it sits on the roadmap, if anywhere).
@@ -50,7 +51,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | TikZ | jikz | |
 |---|---|---|
 | `\node[shape, draw, fill] (A) at (p) {text}` | `pic.node('A', { at, shape, text, style })` — one option bag | ✅ |
-| `\usetikzlibrary{shapes.*}` | `picture({ shapes: allShapes })` — [33 shapes](../reference/shapes.md) with TikZ's anchors; not `diamond split`, `ellipse split`, `circle solidus` | ✅ |
+| `\usetikzlibrary{shapes.*}` | `picture({ shapes: allShapes })` — [33 shapes](../reference/shapes.md) with TikZ's anchors; not `diamond split`, `ellipse split`, `circle solidus` | 🟡 |
 | `shape border rotate` | `shapeOptions: { borderRotate }` | ✅ |
 | `callout absolute pointer=(A.north)` | `shapeOptions: { pointer: 'A.north' }`, or `'A'` up to its border | ✅ |
 | `minimum width/height/size`, `inner sep`, `outer sep` | `minWidth`, `minHeight`, `innerSep`, `outerSep` | ✅ |
@@ -131,7 +132,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 
 | TikZ | jikz | |
 |---|---|---|
-| `decorations.pathmorphing`: `snake`, `zigzag`, `saw`, `coil`, `bumps`, `random steps` | `snakePath()`, `zigzagPath()`, … and `decoratePath(path, name)`, with TikZ's options; register your own. Not `bent`, `straight zigzag`; waves are fitted to the path, see [decorations](../reference/path.md) | ✅ |
+| `decorations.pathmorphing`: `snake`, `zigzag`, `saw`, `coil`, `bumps`, `random steps` | `snakePath()`, `zigzagPath()`, … and `decoratePath(path, name)`, with TikZ's options; register your own. Not `bent`, `straight zigzag`; waves are fitted to the path, see [decorations](../reference/path.md) | 🟡 |
 | `decorations.pathreplacing` | `brace` is `bracePath()`; not `ticks`, `border`, `waves`, `expanding waves`, `show path construction` | 🟡 |
 | `decorations.markings` | `markPath(path, marks)` | ✅ |
 | `decorations.text` | `textAlongPath()` | ✅ |
@@ -150,7 +151,8 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `datavisualization.sparklines`, `.barcharts` (`candle stick plot`) | `@ozan.e/jikz-dataviz` — `sparkline()`, `candlestick()` | ✅ |
 | `datavisualization.polar` | — | 🔴 planned |
 | *(beyond TikZ)* tooltips, crosshair, legend toggles, zoom, brush, responsive, enter animations | `@ozan.e/jikz-dataviz` — `attachChart()`, `chartView()`, `enter` | ✅ |
-| `intersections`, `calc`, `through`, `positioning`, `fit`, `patterns`, `shadings`, `shadows`, `arrows` (legacy set), `svg.path`, `plotmarks` | core | ✅ |
+| `calc`, `through`, `positioning`, `fit`, `patterns`, `shadings`, `shadows`, `arrows` (legacy set), `svg.path`, `plotmarks` | core | ✅ |
+| `intersections` (`name path`, `name intersections`) | `intersect(a, b)` and the `intersect*()` pairs, in core: lines, segments, circles, arcs and rectangles. Not any two paths, curves and node borders among them; planned after 1.0 | 🟡 |
 | `angles` | `@ozan.e/jikz/angles` — `angle()`, `rightAngle()` as one paintable value | ✅ |
 | `automata` | `@ozan.e/jikz/automata` — `state`, `accepting`, `state with output`, `initialArrow()` | ✅ |
 | `er` | `@ozan.e/jikz/er` — `entity`, `relationship`, `attribute`, `key attribute` | ✅ |

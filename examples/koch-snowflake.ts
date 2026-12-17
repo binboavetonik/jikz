@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { lsystem, LSYSTEMS } from 'jikz/turtle'
+import { picture, point } from '@ozan.e/jikz'
+import { lsystem, LSYSTEMS } from '@ozan.e/jikz/turtle'
 
 // The texample classic fractal as TikZ's lindenmayersystems library
 // writes it: axiom F--F--F, rule F → F+F--F+F, angle 60, order 4. The

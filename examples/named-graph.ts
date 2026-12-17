@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { allShapes } from 'jikz/shapes'
+import { picture, point } from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 export default function render(container: HTMLElement) {
   picture({ shapes: allShapes })

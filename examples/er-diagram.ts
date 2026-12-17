@@ -1,5 +1,5 @@
-import { picture } from 'jikz'
-import { erShapes, er } from 'jikz/er'
+import { picture } from '@ozan.e/jikz'
+import { erShapes, er } from '@ozan.e/jikz/er'
 
 // TikZ's er library: entity rectangles (4×2 baselineskips), diamond
 // relationships, ellipse attributes, and the italic key attribute —

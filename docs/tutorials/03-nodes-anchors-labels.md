@@ -35,7 +35,7 @@ Every shape exposes the TikZ compass — and the string form works
 everywhere an endpoint is expected:
 
 ```ts
-const n = pic.getNode('A')
+const n = pic.getNode('A')!   // undefined if there is no A
 
 n.anchor('north')       // top center
 n.anchor('south east')  // corner

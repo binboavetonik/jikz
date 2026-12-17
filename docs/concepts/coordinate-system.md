@@ -1,5 +1,7 @@
 # Coordinate system
 
+<!-- snippets assume: const cx: number; const cy: number -->
+
 Read this once. Every surprising behavior in jikz traces back to one
 decision: **jikz draws in SVG screen space, natively.**
 
@@ -14,7 +16,7 @@ decision: **jikz draws in SVG screen space, natively.**
   **clockwise** — matching `Math.atan2(dy, dx)` and SVG `rotate()`.
 
 ```ts
-import { point, polar } from 'jikz'
+import { point, polar } from '@ozan.e/jikz'
 
 const O = point(100, 100)
 O.add(polar(0, 40))    // 40px to the RIGHT

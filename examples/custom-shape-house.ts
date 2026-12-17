@@ -6,8 +6,8 @@ import {
   type Point,
   type ShapeOptions,
   type Size,
-} from 'jikz'
-import { allShapes } from 'jikz/shapes'
+} from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 // A custom shape, the full TikZ-library workflow: declare the corners,
 // and AnchoredPolygon derives anchors, bounds, hit-testing and SVG.

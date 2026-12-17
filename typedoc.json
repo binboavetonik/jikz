@@ -26,6 +26,7 @@
   "disableSources": true,
   "excludePrivate": true,
   "excludeInternal": true,
+  "treatWarningsAsErrors": true,
   "navigation": {
     "includeCategories": true
   },

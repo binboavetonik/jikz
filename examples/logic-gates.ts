@@ -1,6 +1,6 @@
-import { picture, point } from 'jikz'
-import { gates, iecGates } from 'jikz/gates'
-import { junctionDot, wire } from 'jikz/circuits'
+import { picture, point } from '@ozan.e/jikz'
+import { gates, iecGates } from '@ozan.e/jikz/gates'
+import { junctionDot, wire } from '@ozan.e/jikz/circuits'
 
 export default function render(container: HTMLElement) {
   // Half adder: Sum = A XOR B, Carry = A AND B. Drawn twice, from the

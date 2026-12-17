@@ -1,4 +1,4 @@
-import { picture, circle, line, arc, polar, point } from 'jikz'
+import { picture, circle, line, arc, polar, point } from '@ozan.e/jikz'
 
 // A pendulum at displacement θ: pivot, rod, bob, the vertical
 // reference dashed, and the angle arc between them — every element

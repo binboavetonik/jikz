@@ -1,4 +1,4 @@
-import { picture, triangle, circle, line, point, polar } from 'jikz'
+import { picture, triangle, circle, line, point, polar } from '@ozan.e/jikz'
 
 // The incircle: tangent to all three sides, centered where the angle
 // bisectors meet. Bisectors are derived (vertex + unit vectors along

@@ -1,4 +1,4 @@
-import { definePattern, fillPatterns, picture, rect, point } from 'jikz'
+import { definePattern, fillPatterns, picture, rect, point } from '@ozan.e/jikz'
 
 // A custom fill pattern: definePattern() names an SVG tile fragment and
 // a tile size — the builder compiles it to a <defs> pattern, so it works

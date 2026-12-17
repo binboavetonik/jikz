@@ -1,5 +1,7 @@
 # Reference: ext/angles
 
+<!-- snippets assume: const A: Point; const O: Point; const B: Point; const C: Point; const D: Point -->
+
 Angle marks — jikz's `\usetikzlibrary{angles}`. Full API:
 <a href="../api/index.html" target="_blank">generated reference</a>.
 

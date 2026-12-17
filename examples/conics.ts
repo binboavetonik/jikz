@@ -1,4 +1,4 @@
-import { picture, ellipse, parabola, hyperbola, point } from 'jikz'
+import { picture, ellipse, parabola, hyperbola, point } from '@ozan.e/jikz'
 
 // The three conic sections as first-class shapes. Each caption is
 // placed with `at: 'south'` from a point below the curve, so the text

@@ -1,4 +1,4 @@
-import { picture, triangle, line, circle, point, intersectLineLine, type Point } from 'jikz'
+import { picture, triangle, line, circle, point, intersectLineLine, type Point } from '@ozan.e/jikz'
 
 export default function render(container: HTMLElement) {
   const pic = picture()

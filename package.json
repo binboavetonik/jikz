@@ -147,6 +147,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "docs:api": "typedoc",
+    "docs:check": "vite-node scripts/check-doc-snippets.ts",
     "docs:cookbook": "vite-node scripts/build-cookbook.ts",
     "check:examples": "vite-node scripts/check-examples.ts",
     "preview:examples": "vite-node scripts/preview-examples.ts",

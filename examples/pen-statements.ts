@@ -1,4 +1,4 @@
-import { picture } from 'jikz'
+import { picture } from '@ozan.e/jikz'
 
 export default function render(container: HTMLElement) {
   const pic = picture()

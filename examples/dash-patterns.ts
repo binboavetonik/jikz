@@ -1,5 +1,5 @@
-import { line, picture, point, type DashPatternName } from 'jikz'
-import { allShapes } from 'jikz/shapes'
+import { line, picture, point, type DashPatternName } from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 export default function render(container: HTMLElement) {
   const pic = picture({ shapes: allShapes })

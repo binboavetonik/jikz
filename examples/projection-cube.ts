@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { tdplot } from 'jikz/projection'
+import { picture, point } from '@ozan.e/jikz'
+import { tdplot } from '@ozan.e/jikz/projection'
 
 // tikz-3dplot's \tdplotsetmaincoords{70}{110}, as jikz's projection
 // stage: every 3D point becomes a 2D one and the picture draws that.

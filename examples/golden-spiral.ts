@@ -1,4 +1,4 @@
-import { picture, path, rect, point, type Point } from 'jikz'
+import { picture, path, rect, point, type Point } from '@ozan.e/jikz'
 
 // The golden spiral: quarter-circle arcs with Fibonacci radii,
 // inscribed in the nested Fibonacci squares. Construction: walk the

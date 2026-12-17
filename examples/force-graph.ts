@@ -1,6 +1,6 @@
-import { picture } from 'jikz'
-import { graph } from 'jikz/layout'
-import { allShapes } from 'jikz/shapes'
+import { picture } from '@ozan.e/jikz'
+import { graph } from '@ozan.e/jikz/layout'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 export default function render(container: HTMLElement) {
   const g = graph()

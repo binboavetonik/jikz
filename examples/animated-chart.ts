@@ -1,5 +1,5 @@
-import { picture, point } from 'jikz'
-import { chart } from 'jikz-dataviz'
+import { picture, point } from '@ozan.e/jikz'
+import { chart } from '@ozan.e/jikz-dataviz'
 
 // Enter animations as declarative SMIL: `enter: 'draw'` on the chart
 // makes each line draw itself in (pathLength 1, a unit dash, offset

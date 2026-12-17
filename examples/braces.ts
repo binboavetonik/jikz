@@ -1,5 +1,5 @@
-import { picture, line, point } from 'jikz'
-import { bracePath, bracketPath } from 'jikz/decorations'
+import { picture, line, point } from '@ozan.e/jikz'
+import { bracePath, bracketPath } from '@ozan.e/jikz/decorations'
 
 // TikZ's `decoration=brace`, and a square bracket. Both follow a path
 // and stand on its left — for a line drawn from left to right, above

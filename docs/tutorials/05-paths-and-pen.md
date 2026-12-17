@@ -8,7 +8,7 @@ idiom, with labels riding the pen.
 **The builder** — assemble geometry, then hand it to a verb:
 
 ```ts
-import { picture, path, point } from 'jikz'
+import { picture, path, point } from '@ozan.e/jikz'
 
 const hill = path()
   .moveTo(point(30, 150))

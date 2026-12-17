@@ -1,6 +1,6 @@
-import { picture, point } from 'jikz'
-import { allShapes } from 'jikz/shapes'
-import { circuit, circuitShapes, junctionDot, opAmp, resistor, wire } from 'jikz/circuits'
+import { picture, point } from '@ozan.e/jikz'
+import { allShapes } from '@ozan.e/jikz/shapes'
+import { circuit, circuitShapes, junctionDot, opAmp, resistor, wire } from '@ozan.e/jikz/circuits'
 
 export default function render(container: HTMLElement) {
   const pic = picture({ shapes: { ...allShapes, ...circuitShapes } })

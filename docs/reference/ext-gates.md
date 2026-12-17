@@ -1,5 +1,7 @@
 # Reference: ext/gates
 
+<!-- snippets assume: const p: Point -->
+
 The logic-gate extension — jikz's
 `\usetikzlibrary{shapes.gates.logic.US}` and `.IEC`. Eight gate shapes
 with named input/output ports and any number of inputs, drawn in either

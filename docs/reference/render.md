@@ -1,5 +1,7 @@
 # Reference: render
 
+<!-- snippets assume: const e: Line; const p: Point; const r: SVGRenderer -->
+
 The render layer: `SVGRenderer` (imperative, geometry → SVG) and
 `SVGBuilder` (DOM-free element tree → string or live DOM), both from
 `jikz/svg`, and the complete style system. Full API: <a href="../api/index.html" target="_blank">generated reference</a>
@@ -51,7 +53,7 @@ around.
 `style` accepts an array of partials; **later entries win**:
 
 ```ts
-import { thick, dashed, red } from 'jikz/styles'
+import { thick, dashed, red } from '@ozan.e/jikz/styles'
 
 pic.draw(e, { style: [thick, dashed, red] })
 pic.draw(e, { style: [thick, { stroke: '#2563eb' }] })   // override
@@ -197,6 +199,7 @@ curve. The line's colour and opacity are the tip's.
 For more control pass a spec, or a list for several tips, the outermost
 first:
 
+<!-- not type-checked: option objects, one per line -->
 ```ts
 { arrowEnd: { tip: 'stealth', length: 12, width: 8 } }  // or scale: 1.5
 { arrowEnd: { tip: 'circle', open: true } }             // or fill: 'white', color: 'red'
@@ -229,7 +232,7 @@ A name nobody registered throws, listing those that exist.
 ```ts
 r.defineLayers(['background', 'main', 'foreground'])
 r.setLayer('background')
-r.onLayer('foreground', () => { ... })
+r.onLayer('foreground', () => r.renderCircle(circle(point(0, 0), 4)))
 ```
 
 Layers compile to ordered `<g>` groups. See

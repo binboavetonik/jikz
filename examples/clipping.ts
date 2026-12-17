@@ -1,5 +1,5 @@
-import { circle, picture, point, type GradientSpec } from 'jikz'
-import { star } from 'jikz/shapes'
+import { circle, picture, point, type GradientSpec } from '@ozan.e/jikz'
+import { star } from '@ozan.e/jikz/shapes'
 
 // Clipping: a gradient burst clipped to a star silhouette, next to the
 // unclipped pair. The clip spec is plain data on the style — it

@@ -1,5 +1,5 @@
-import { picture, point, type NodeOptions } from 'jikz'
-import { circuit, iecCircuit } from 'jikz/circuits'
+import { picture, point, type NodeOptions } from '@ozan.e/jikz'
+import { circuit, iecCircuit } from '@ozan.e/jikz/circuits'
 
 export default function render(container: HTMLElement) {
   const pic = picture({ every: { node: { stroke: '#0f172a', strokeWidth: 1.6 }, text: { fontSize: 10 } } })

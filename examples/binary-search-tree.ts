@@ -1,6 +1,6 @@
-import { picture, point } from 'jikz'
-import { tree } from 'jikz/layout'
-import { allShapes } from 'jikz/shapes'
+import { picture, point } from '@ozan.e/jikz'
+import { tree } from '@ozan.e/jikz/layout'
+import { allShapes } from '@ozan.e/jikz/shapes'
 
 // A BST built from an insertion sequence — the tree layout computes
 // positions from structure. The search path for one key is highlighted

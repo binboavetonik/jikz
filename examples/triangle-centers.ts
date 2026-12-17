@@ -1,4 +1,4 @@
-import { picture, triangle, line, point } from 'jikz'
+import { picture, triangle, line, point } from '@ozan.e/jikz'
 
 // Triangle's computed properties do the geometry: `circumcircle` is
 // the circle through all three vertices, `centroid` the point where

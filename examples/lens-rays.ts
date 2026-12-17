@@ -1,4 +1,4 @@
-import { picture, ellipse, line, point, intersectLineLine } from 'jikz'
+import { picture, ellipse, line, point, intersectLineLine } from '@ozan.e/jikz'
 
 // Thin-lens ray diagram: the three principal rays from the arrow tip —
 // parallel-then-through-far-focus, through-the-center-straight, and
