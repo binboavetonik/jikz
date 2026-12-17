@@ -271,7 +271,9 @@
     "test:coverage": "vitest run --coverage",
     "api:report": "vite-node scripts/api-report.ts",
     "api:check": "vite-node scripts/api-report.ts --check",
-    "api:update": "vite-node scripts/api-report.ts --update"
+    "api:update": "vite-node scripts/api-report.ts --update",
+    "size": "vite-node scripts/bundle-sizes.ts",
+    "size:update": "vite-node scripts/bundle-sizes.ts --update"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",

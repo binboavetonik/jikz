@@ -131,6 +131,14 @@ docs/         Concepts, tutorials, reference, generated cookbook
   that was a straight line) passed the snapshot suite. Run
   `npm run check:examples` for the measurable half and
   `npm run preview:examples` for the rest.
+- **Bundle size.** `test/build/bundle-size.test.ts` builds small
+  programs against the source (`scripts/bundles.ts`) and fails when one
+  is more than 2% larger or smaller than recorded in
+  `test/build/bundle-sizes.json`. If yours grew, look for savings first:
+  `npm run size` shows the sizes. If the growth is worth it, run
+  `npm run size:update` and say in the commit message what grew and
+  why. Record a saving the same way. No size is promised to users, but
+  every growth is seen.
 - **Prefer `label` over a hand-placed `pic.text`.** `pic.draw(obj,
   { label })`, `node({ labels })` and `pic.text(p, s, { at })` all
   measure the text and place it off the shape's own border, so the gap

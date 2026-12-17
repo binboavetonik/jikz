@@ -1,0 +1,26 @@
+{
+  "point": {
+    "minified": 1867,
+    "gzip": 779
+  },
+  "geometry": {
+    "minified": 5627,
+    "gzip": 2134
+  },
+  "picture": {
+    "minified": 136772,
+    "gzip": 47133
+  },
+  "picture with allShapes": {
+    "minified": 162595,
+    "gzip": 56169
+  },
+  "decoration": {
+    "minified": 27056,
+    "gzip": 9898
+  },
+  "everything in jikz": {
+    "minified": 180264,
+    "gzip": 61038
+  }
+}

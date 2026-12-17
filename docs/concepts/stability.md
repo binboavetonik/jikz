@@ -78,3 +78,9 @@ of what replaces it, and works until the next major one.
 | browsers | ES2020 | a newer one is asked for only by a major version |
 
 Both the Node and the TypeScript version are tried with every change.
+
+## Size
+
+How many bytes jikz adds to your bundle is not promised, and any
+version may change it. We measure it with every change and work to keep
+it down.

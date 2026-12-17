@@ -9,10 +9,9 @@ patterns, decorations — with a fluent API modeled on TikZ's mental
 model, not on a scene graph.
 
 - **Zero runtime dependencies.** Rendering is string-first through jikz's
-  own `SVGBuilder`; KaTeX is an *optional* peer for math labels.
-  Tree-shakeable: `import { point }` costs under 1 kB gzipped, a
-  `picture()` about 41 kB plus only the shape sets you hand it
-  (`allShapes` adds 14 kB).
+  own `SVGBuilder`; for formulas you hand it KaTeX or MathJax.
+  Tree-shakeable: your bundle carries what you import, and a picture
+  only the shape sets you hand it.
 - **Runs anywhere.** `toSVG()` works in Node, workers, and SSR with no
   DOM; `mount()` attaches a live tree in the browser.
 - **Write it in TikZ's frame.** `picture({ frame: 'math' })`
