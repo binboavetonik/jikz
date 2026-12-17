@@ -1,0 +1,47 @@
+{
+  "name": "@ozan.e/jikz-dataviz",
+  "version": "0.1.0",
+  "description": "Charts for jikz: axes, series, legends, pies and sparklines, drawn into a jikz picture",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "@ozan.e/jikz": "^0.11.0"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "license": "MIT",
+  "author": "ozan.erdemir <erdemirozan@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/binboavetonik/jikz.git",
+    "directory": "packages/dataviz"
+  },
+  "homepage": "https://binboavetonik.github.io/jikz/reference/ext-dataviz",
+  "bugs": "https://github.com/binboavetonik/jikz/issues",
+  "keywords": [
+    "jikz",
+    "tikz",
+    "chart",
+    "plot",
+    "dataviz",
+    "svg"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

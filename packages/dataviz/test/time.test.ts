@@ -4,8 +4,7 @@
  * multi-scale formatter, and the axis wiring.
  */
 import { describe, it, expect } from 'vitest'
-import { point } from '../../../src/core/Point'
-import { picture } from '../../../src/picture/Picture'
+import { picture, point } from '@ozan.e/jikz'
 import {
   chooseInterval,
   floorTime,
@@ -14,9 +13,9 @@ import {
   formatTime,
   timeScale,
   intervalMs,
-} from '../../../src/ext/dataviz/time'
-import { axes } from '../../../src/ext/dataviz/frame'
-import { chart } from '../../../src/ext/dataviz/chart'
+} from '../src/time'
+import { axes } from '../src/frame'
+import { chart } from '../src/chart'
 
 const at = point(50, 200)
 const D = (y: number, mo: number, d: number, h = 0, mi = 0, s = 0) => Date.UTC(y, mo - 1, d, h, mi, s)

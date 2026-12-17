@@ -1,5 +1,5 @@
 import { point } from 'jikz'
-import { chartView } from 'jikz/dataviz'
+import { chartView } from 'jikz-dataviz'
 
 // An engine-evaluation ribbon, the way a game viewer draws one — and
 // with nothing drawn by hand:

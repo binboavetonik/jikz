@@ -1,5 +1,5 @@
 import { picture, point } from 'jikz'
-import { sparkline } from 'jikz/dataviz'
+import { sparkline } from 'jikz-dataviz'
 
 // Sparklines — TikZ's `datavisualization.sparklines`: word-sized lines
 // with no axes, in a stat-tile row. Each has a normal band, a light

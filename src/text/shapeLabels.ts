@@ -16,7 +16,7 @@ import { Rotated } from '../geometry/Rotated'
 import type { Renderable } from '../render/Renderer'
 import type { MathRenderer } from '../render/MathRenderer'
 import type { Label } from './Label'
-import { estimateLabelSize, measureFont } from './labelLines'
+import { measureLabel, measureFont } from './labelLines'
 import { beside, DEFAULT_LABEL_DISTANCE, heading } from './placeText'
 
 /**
@@ -94,6 +94,6 @@ export function shapeLabelPoint(
     base = obj.base.anchor(spec).rotateAround(obj.center, obj.angle)
     dir = dir.rotate(obj.angle)
   }
-  const size = estimateLabelSize(label.text, measureFont(label.style), math)
+  const size = measureLabel(label.text, measureFont(label.style), math)
   return beside(base, dir, label.distance ?? DEFAULT_LABEL_DISTANCE, size)
 }

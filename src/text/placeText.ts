@@ -4,10 +4,9 @@ import type { PointLike } from '../core/types'
 import { parseAnchorSpec, isTextAnchor, type AnchorSpec } from '../core/Anchor'
 import { degToRad } from '../utils/math'
 import { DEFAULT_FONT_SIZE } from './measureText'
-import { estimateLabelSize } from './labelLines'
+import { measureLabel } from './labelLines'
 import type { MathRenderer } from '../render/MathRenderer'
 
-export { estimateLabelSize } from './labelLines'
 
 /**
  * Default gap between a reference (node boundary, shape anchor) and a
@@ -101,6 +100,6 @@ export function placeText(
   const angle = parseAnchorSpec(spec)
   if (angle === null) return point(reference.x, reference.y)
   const { fontSize, fontFamily } = placement
-  const size = estimateLabelSize(text, { fontSize, fontFamily }, math)
+  const size = measureLabel(text, { fontSize, fontFamily }, math)
   return beside(reference, heading(angle), placement.distance ?? DEFAULT_LABEL_DISTANCE, size)
 }

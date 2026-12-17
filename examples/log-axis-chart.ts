@@ -1,5 +1,5 @@
 import { picture, point } from 'jikz'
-import { chart } from 'jikz/dataviz'
+import { chart } from 'jikz-dataviz'
 
 // A logarithmic y axis — TikZ's `logarithmic` with `exponential
 // steps`: positions are linear in log10, major ticks at the decades

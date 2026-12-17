@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { splitLabelRuns, isLaTeX, isMixedLabel, labelBody } from '../../src/render/MathRenderer'
-import { estimateLabelSize } from '../../src/text/placeText'
+import { measureLabel } from '../../src/text/labelLines'
 import { labelLines } from '../../src/text/labelLines'
 import { measureText } from '../../src/text/measureText'
 import { Node } from '../../src/node/Node'
@@ -110,8 +110,8 @@ describe('splitLabelRuns', () => {
     expect(labelBody('$x^2$')).toBe('x^2')
     expect(labelBody('plain')).toBe('plain')
     // A mixed label measures as wide as its body, not its source.
-    expect(estimateLabelSize('CuSO$_4$').width).toBeLessThan(estimateLabelSize('CuSO$_4$x').width)
-    expect(estimateLabelSize('CuSO$_4$').width).toBe(estimateLabelSize('CuSO_4').width)
+    expect(measureLabel('CuSO$_4$').width).toBeLessThan(measureLabel('CuSO$_4$x').width)
+    expect(measureLabel('CuSO$_4$').width).toBe(measureLabel('CuSO_4').width)
   })
 })
 

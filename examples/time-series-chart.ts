@@ -1,5 +1,5 @@
 import { picture, point } from 'jikz'
-import { chart } from 'jikz/dataviz'
+import { chart } from 'jikz-dataviz'
 
 // A time axis: samples are Dates, ticks land on calendar boundaries
 // — here the Mondays of a quarter — and each label says only what

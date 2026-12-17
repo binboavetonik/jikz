@@ -54,9 +54,22 @@ src/
               The entries of the package: what they export is public, and
               nothing else is
 test/         Mirrors src/ one-to-one
+packages/
+  dataviz/    @ozan.e/jikz-dataviz, the charts: a package of its own, with
+              src/, test/, its API report, README and CHANGELOG
 examples/     One self-contained module per gallery card, registered in manifest.ts
 docs/         Concepts, tutorials, reference, generated cookbook
 ```
+
+A package under `packages/` imports jikz by its published name,
+`@ozan.e/jikz`, and only what jikz exports. Here that name is the live
+source (`scripts/aliases.ts` gives it to Vite, Vitest and TypeScript);
+its build leaves it an import of the jikz the user installs, and its
+declarations are compiled against jikz's own, so an `@internal` name
+fails the build. `npm run build` builds jikz and then the packages;
+`npm test`, `npm run api:check`, `check:pkg` and `smoke:dist` take them
+in too. There are no npm workspaces: the packages install nothing of
+their own.
 
 ## Conventions
 

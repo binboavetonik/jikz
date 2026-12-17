@@ -19,7 +19,8 @@ It takes four steps, and the first one before you install anything.
    and prints the places where you have to decide.
 
 2. **Install 0.11**: `npm i @ozan.e/jikz@0.11`, on Node 20.19+ or
-   22.12+.
+   22.12+, and `npm i @ozan.e/jikz-dataviz` if you draw charts: they
+   are a package of their own now.
 
 3. **Let TypeScript say what is left.** A name that is gone is in the
    second table below, with what to write for it.

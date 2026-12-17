@@ -15,10 +15,7 @@
  * view.destroy()
  * ```
  */
-import { point } from '../../core/Point'
-import type { Picture, PictureOptions } from '../../picture/Picture'
-import { picture } from '../../picture/Picture'
-import { rect } from '../../geometry/Rectangle'
+import { picture, type Picture, type PictureOptions, point, rect } from '@ozan.e/jikz'
 import { attachChart, type ChartController, type ChartInteractionOptions } from './interact'
 import { chart, chartDomains, type ChartOptions } from './chart'
 import { axes, type ChartFrame, type AxisOptions, type Candle } from './frame'

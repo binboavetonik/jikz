@@ -4,11 +4,10 @@
  * layer builds on. Pure: no DOM anywhere.
  */
 import { describe, it, expect } from 'vitest'
-import { point } from '../../../src/core/Point'
-import { picture } from '../../../src/picture/Picture'
-import { linearScale, toSeries } from '../../../src/ext/dataviz/scale'
-import { axes } from '../../../src/ext/dataviz/frame'
-import { chart } from '../../../src/ext/dataviz/chart'
+import { picture, point } from '@ozan.e/jikz'
+import { linearScale, toSeries } from '../src/scale'
+import { axes } from '../src/frame'
+import { chart } from '../src/chart'
 
 const at = point(50, 200)
 

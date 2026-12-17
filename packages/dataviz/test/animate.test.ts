@@ -5,12 +5,11 @@
  */
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest'
-import { point } from '../../../src/core/Point'
-import { picture } from '../../../src/picture/Picture'
-import { parseDuration, enterKeyframe, staggered, normalizeEnter } from '../../../src/ext/dataviz/animate'
-import { axes } from '../../../src/ext/dataviz/frame'
-import { chart, type ChartOptions } from '../../../src/ext/dataviz/chart'
-import { chartView } from '../../../src/ext/dataviz/view'
+import { picture, point } from '@ozan.e/jikz'
+import { parseDuration, enterKeyframe, staggered, normalizeEnter } from '../src/animate'
+import { axes } from '../src/frame'
+import { chart, type ChartOptions } from '../src/chart'
+import { chartView } from '../src/view'
 
 const at = point(50, 200)
 const frame10 = (pic: ReturnType<typeof picture>) =>

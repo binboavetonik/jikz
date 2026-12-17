@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { point } from '../../../src/core/Point'
-import { picture } from '../../../src/picture/Picture'
+import { picture, point } from '@ozan.e/jikz'
 import {
   linearScale,
   niceNumber,
@@ -8,10 +7,10 @@ import {
   dataDomain,
   includeInDomain,
   formatTick,
-} from '../../../src/ext/dataviz/scale'
-import { axes, ChartFrame } from '../../../src/ext/dataviz/frame'
-import { legend, legendSize } from '../../../src/ext/dataviz/legend'
-import { chart } from '../../../src/ext/dataviz/chart'
+} from '../src/scale'
+import { axes, ChartFrame } from '../src/frame'
+import { legend, legendSize } from '../src/legend'
+import { chart } from '../src/chart'
 
 describe('linearScale', () => {
   it('maps domain to range linearly', () => {

@@ -1,5 +1,5 @@
 import { picture, point } from 'jikz'
-import { chart } from 'jikz/dataviz'
+import { chart } from 'jikz-dataviz'
 
 // Candlesticks — TikZ's `candle stick plot` from the barcharts
 // sub-library: a wick from low to high and a body from open to close,

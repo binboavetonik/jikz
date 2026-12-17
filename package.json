@@ -34,9 +34,6 @@
       "gates": [
         "./dist/ext/gates/index.d.ts"
       ],
-      "dataviz": [
-        "./dist/ext/dataviz/index.d.ts"
-      ],
       "petri": [
         "./dist/ext/petri/index.d.ts"
       ],
@@ -100,10 +97,6 @@
       "types": "./dist/ext/gates/index.d.ts",
       "default": "./dist/ext/gates/index.js"
     },
-    "./dataviz": {
-      "types": "./dist/ext/dataviz/index.d.ts",
-      "default": "./dist/ext/dataviz/index.js"
-    },
     "./petri": {
       "types": "./dist/ext/petri/index.d.ts",
       "default": "./dist/ext/petri/index.js"
@@ -146,7 +139,8 @@
   "scripts": {
     "dev": "vitepress dev docs",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json && tsc -p tsconfig.scripts.json",
-    "build": "npm run typecheck && vite build && vite build -c vite.config.umd.ts && node scripts/postbuild-dts.mjs",
+    "build": "npm run typecheck && vite build && vite build -c vite.config.umd.ts && node scripts/postbuild-dts.mjs && npm run -s build:dataviz",
+    "build:dataviz": "vite build -c packages/dataviz/vite.config.ts && tsc -p packages/dataviz/tsconfig.build.json && node scripts/postbuild-dts.mjs packages/dataviz/dist",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
@@ -158,8 +152,8 @@
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "prepublishOnly": "npm run lint && npm run test && npm run build && npm run check:pkg",
-    "check:pkg": "publint && attw --pack . --profile esm-only",
-    "smoke:dist": "node scripts/smoke-dist.mjs",
+    "check:pkg": "publint && attw --pack . --profile esm-only && publint packages/dataviz && attw --pack packages/dataviz --profile esm-only",
+    "smoke:dist": "node scripts/smoke-dist.mjs && node scripts/smoke-dataviz.mjs",
     "test:coverage": "vitest run --coverage",
     "api:report": "vite-node scripts/api-report.ts",
     "api:check": "vite-node scripts/api-report.ts --check",

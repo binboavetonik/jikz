@@ -7,13 +7,16 @@
  * sparkline(pic, [4, 6, 3, 8, 9, 5, 11], { at: point(10, 30), width: 80, height: 20, endMark: true })
  * ```
  */
-import { point, type Point } from '../../core/Point'
-import type { PointLike } from '../../core/types'
-import type { ShapeSet } from '../../geometry/ShapeKind'
-import type { ItemContainer } from '../../picture/Container'
-import type { StyleSpec } from '../../render/StyleMapper'
-import { rect } from '../../geometry/Rectangle'
-import { pathFromSVG } from '../../path/svgPath'
+import {
+  type ItemContainer,
+  pathFromSVG,
+  point,
+  type Point,
+  type PointLike,
+  rect,
+  type ShapeSet,
+  type StyleSpec,
+} from '@ozan.e/jikz'
 import { drawMarks } from './frame'
 import { interpolatePath, type Interpolation } from './interpolate'
 import { linearScale, dataDomain, toSeries, type DataInput, type Scale, type DataSeries } from './scale'

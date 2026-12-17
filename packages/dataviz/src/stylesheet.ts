@@ -18,10 +18,8 @@
  * series wraps to slot one with the next dash pattern and a warning —
  * the honest fix is fewer series or small multiples.
  */
-import { JikzError, warn } from '../../core/errors'
-import { freeze } from '../../core/freeze'
-import type { DashPatternName } from '../../render/StyleMapper'
-import type { PlotMark } from '../../geometry/PlotMark'
+import { type DashPatternName, JikzError, type PlotMark, warn } from '@ozan.e/jikz'
+import { freeze } from './freeze'
 
 /**
  * What a style sheet varies per series slot. Absent fields leave the

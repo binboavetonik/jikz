@@ -1,5 +1,7 @@
 /**
- * The public API, as one deterministic text file — `api-report/jikz.api.md`.
+ * The public API, as deterministic text files: `api-report/jikz.api.md`
+ * for jikz, and one for each package of its own that lives here
+ * (`packages/dataviz/api-report/jikz-dataviz.api.md`).
  *
  * Every export of the root entry and of each subpath is listed with
  * its kind and its declaration text (signatures for functions and
@@ -30,15 +32,46 @@ import ts from 'typescript'
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { SUBPATHS } from './aliases'
+import { PACKAGES, sourceNames, SUBPATHS } from './aliases'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const REPORT = resolve(ROOT, 'api-report/jikz.api.md')
 
-const ENTRIES: Record<string, string> = {
+interface Report {
+  title: string
+  /** The report file. */
+  file: string
+  /** Entry name → its source file. */
+  entries: Record<string, string>
+  /** What its signatures may mention besides its own exports: jikz's. */
+  leansOn: Record<string, string>
+}
+
+const CORE: Record<string, string> = {
   '@ozan.e/jikz': 'src/index.ts',
   ...Object.fromEntries(Object.entries(SUBPATHS).map(([sub, file]) => [`@ozan.e/jikz/${sub}`, file])),
 }
+const REPORTS: Report[] = [
+  { title: '@ozan.e/jikz', file: 'api-report/jikz.api.md', entries: CORE, leansOn: {} },
+  ...Object.entries(PACKAGES).map(([name, file]) => ({
+    title: name,
+    file: file.replace(/src\/index\.ts$/, `api-report/${name.replace(/^@ozan\.e\//, '')}.api.md`),
+    entries: { [name]: file },
+    leansOn: CORE,
+  })),
+]
+const ALL_FILES = [...new Set(REPORTS.flatMap((r) => Object.values(r.entries)))]
+
+/** Where the declarations would go; nothing is written. */
+const PUBLISHED = resolve(ROOT, '.api-report')
+const published = (file: string) => resolve(PUBLISHED, file.replace(/\.ts$/, '.d.ts'))
+
+/** jikz by its published name, as the packages import it: its source, or its declarations. */
+const jikzPaths = (to: (file: string) => string) =>
+  Object.fromEntries(
+    Object.entries(sourceNames())
+      .filter(([name]) => name.startsWith('@ozan.e/jikz') && !(name in PACKAGES))
+      .map(([name, file]) => [name, [to(file)]])
+  )
 
 const OPTIONS: ts.CompilerOptions = {
   target: ts.ScriptTarget.ES2020,
@@ -48,13 +81,16 @@ const OPTIONS: ts.CompilerOptions = {
   skipLibCheck: true,
   types: [],
 }
-/** Where the declarations would go; nothing is written. */
-const PUBLISHED = resolve(ROOT, '.api-report')
 
-const program = ts.createProgram(
-  Object.values(ENTRIES).map((f) => resolve(ROOT, f)),
-  { ...OPTIONS, declaration: true, emitDeclarationOnly: true, stripInternal: true, rootDir: resolve(ROOT, 'src'), declarationDir: PUBLISHED }
-)
+const program = ts.createProgram(ALL_FILES.map((f) => resolve(ROOT, f)), {
+  ...OPTIONS,
+  paths: jikzPaths((file) => resolve(ROOT, file)),
+  declaration: true,
+  emitDeclarationOnly: true,
+  stripInternal: true,
+  rootDir: ROOT,
+  declarationDir: PUBLISHED,
+})
 const checker = program.getTypeChecker()
 const FLAGS = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope
 
@@ -171,22 +207,28 @@ function describe(symbol: ts.Symbol): string[] {
  * mention and that no entry exports. The declarations are read, not the
  * source, as they have the inferred types written out.
  */
-function forgottenTypes(): string[] {
+function forgottenTypes(r: Report): string[] {
   const files = new Map<string, string>()
   program.emit(undefined, (file, text) => files.set(file, text), undefined, true)
-  const host = ts.createCompilerHost(OPTIONS)
+  // jikz as a package sees it: its published declarations.
+  const options = { ...OPTIONS, paths: jikzPaths(published) }
+  const host = ts.createCompilerHost(options)
   const { fileExists, readFile, directoryExists } = host
   host.fileExists = (f) => files.has(f) || fileExists(f)
   host.readFile = (f) => files.get(f) ?? readFile(f)
   host.directoryExists = (d) => [...files.keys()].some((f) => f.startsWith(`${d}/`)) || !!directoryExists?.(d)
-  const published = (file: string) => resolve(PUBLISHED, file.replace(/^src\//, '').replace(/\.ts$/, '.d.ts'))
-  const dts = ts.createProgram(Object.values(ENTRIES).map(published), OPTIONS, host)
+  const reachable = { ...r.leansOn, ...r.entries }
+  const dts = ts.createProgram(Object.values(reachable).map(published), options, host)
   const types = dts.getTypeChecker()
   const own = (s: ts.Symbol) => (s.flags & ts.SymbolFlags.Alias ? types.getAliasedSymbol(s) : s)
   const exported = new Set<ts.Symbol>()
-  for (const file of Object.values(ENTRIES)) {
+  const mine = new Set<ts.Symbol>()
+  for (const [name, file] of Object.entries(reachable)) {
     const module = types.getSymbolAtLocation(dts.getSourceFile(published(file))!)!
-    for (const s of types.getExportsOfModule(module)) exported.add(own(s))
+    for (const s of types.getExportsOfModule(module)) {
+      exported.add(own(s))
+      if (name in r.entries) mine.add(own(s))
+    }
   }
   const forgotten = new Map<ts.Symbol, Set<string>>()
   const visit = (node: ts.Node, by: string): void => {
@@ -209,7 +251,7 @@ function forgottenTypes(): string[] {
     }
     ts.forEachChild(node, (child) => visit(child, by))
   }
-  for (const s of exported) for (const d of s.declarations ?? []) visit(d, s.name)
+  for (const s of mine) for (const d of s.declarations ?? []) visit(d, s.name)
   return [...forgotten].map(
     ([s, by]) => `${s.name} (${s.declarations![0]!.getSourceFile().fileName.slice(PUBLISHED.length + 1)}), in ${[...by].slice(0, 6).join(', ')}`
   )
@@ -251,12 +293,12 @@ function unstable(stable: readonly ts.Symbol[], experimental: ReadonlySet<ts.Dec
   return [...out]
 }
 
-function report(): string {
+function report(r: Report): string {
   const entries = new Map<string, ts.Symbol[]>()
   const stable: ts.Symbol[] = []
   const experimental = new Set<ts.Declaration>()
-  const out: string[] = ['# API report — @ozan.e/jikz', '', 'Generated by `scripts/api-report.ts`; do not edit. `npm run api:update` after an intended change.', '']
-  for (const [name, file] of Object.entries(ENTRIES)) {
+  const out: string[] = [`# API report — ${r.title}`, '', 'Generated by `scripts/api-report.ts`; do not edit. `npm run api:update` after an intended change.', '']
+  for (const [name, file] of Object.entries(r.entries)) {
     const sf = program.getSourceFile(resolve(ROOT, file))
     if (!sf) throw new Error(`missing entry ${file}`)
     const moduleSymbol = checker.getSymbolAtLocation(sf)
@@ -277,31 +319,36 @@ function report(): string {
   if (shared.length) throw new Error(`api-report: exported from two entries — pick one:\n  ${shared.join('\n  ')}`)
   const leaning = unstable(stable, experimental)
   if (leaning.length) throw new Error(`api-report: stable, and mentions something @experimental — mark it too:\n  ${leaning.join('\n  ')}`)
-  const forgotten = forgottenTypes()
+  const forgotten = forgottenTypes(r)
   if (forgotten.length) {
     throw new Error(`api-report: mentioned by what is exported and not exported — export it, or mark its user @internal:\n  ${forgotten.sort().join('\n  ')}`)
   }
   return out.join('\n')
 }
 
-const text = report()
 const mode = process.argv[2]
-if (mode === '--update') {
-  mkdirSync(dirname(REPORT), { recursive: true })
-  writeFileSync(REPORT, text)
-  console.log(`api-report: wrote ${REPORT}`)
-} else if (mode === '--check') {
-  const current = existsSync(REPORT) ? readFileSync(REPORT, 'utf8') : ''
-  if (current !== text) {
-    const a = current.split('\n'), b = text.split('\n')
-    const removed = a.filter((l) => !b.includes(l)).slice(0, 20)
-    const added = b.filter((l) => !a.includes(l)).slice(0, 20)
-    console.error('api-report: the public API changed. Review, then `npm run api:update`.')
-    for (const l of removed) console.error(`  - ${l}`)
-    for (const l of added) console.error(`  + ${l}`)
-    process.exit(1)
+let changed = 0
+for (const r of REPORTS) {
+  const text = report(r)
+  const file = resolve(ROOT, r.file)
+  if (mode === '--update') {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, text)
+    console.log(`api-report: wrote ${r.file}`)
+  } else if (mode === '--check') {
+    const current = existsSync(file) ? readFileSync(file, 'utf8') : ''
+    if (current !== text) {
+      const a = current.split('\n'), b = text.split('\n')
+      const removed = a.filter((l) => !b.includes(l)).slice(0, 20)
+      const added = b.filter((l) => !a.includes(l)).slice(0, 20)
+      console.error(`api-report: the public API of ${r.title} changed. Review, then \`npm run api:update\`.`)
+      for (const l of removed) console.error(`  - ${l}`)
+      for (const l of added) console.error(`  + ${l}`)
+      changed++
+    }
+  } else {
+    process.stdout.write(text + '\n')
   }
-  console.log('api-report: OK, matches the committed report')
-} else {
-  process.stdout.write(text)
 }
+if (changed) process.exit(1)
+if (mode === '--check') console.log(`api-report: OK, ${REPORTS.length} reports match the committed ones`)

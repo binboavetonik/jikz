@@ -9,20 +9,25 @@
 # cannot approve — that human step is the point. A direct `npm publish`
 # from here is rejected with "OIDC permission denied for this action".
 #
-# One-time setup on npmjs.com → package @ozan.e/jikz → Settings →
-# Trusted publishers: add GitHub Actions with
-#   repository: binboavetonik/jikz, workflow: release.yml.
+# One-time setup on npmjs.com, for each package (@ozan.e/jikz and
+# @ozan.e/jikz-dataviz) → Settings → Trusted publishers: add GitHub
+# Actions with repository: binboavetonik/jikz, workflow: release.yml.
 #
-# Release procedure:
+# Release procedure, jikz (tag vx.y.z):
 #   1. move the Unreleased section of CHANGELOG.md under the new version
 #   2. npm version <x.y.z> --no-git-tag-version, commit "release: x.y.z"
 #   3. git tag vx.y.z && git push origin master vx.y.z
 #   4. approve the staged version on npmjs.com (stage queue) with 2FA
+#
+# The charts, @ozan.e/jikz-dataviz (tag dataviz-vx.y.z): the same, with
+# packages/dataviz/CHANGELOG.md, `npm version` run in packages/dataviz,
+# a commit "release: jikz-dataviz x.y.z" and the tag dataviz-vx.y.z. Its
+# peer range must take the jikz that is on npm.
 name: Release
 
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', 'dataviz-v*']
 
 permissions:
   contents: read
@@ -38,13 +43,25 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
           cache: npm
-      - name: Tag must match package.json version
+      - name: Which package, and the tag must match its package.json version
+        id: which
         run: |
-          tag="${GITHUB_REF_NAME#v}"
-          pkg="$(node -p "require('./package.json').version")"
-          test "$tag" = "$pkg" || { echo "tag v$tag != package.json $pkg"; exit 1; }
+          case "$GITHUB_REF_NAME" in
+            dataviz-v*) dir=packages/dataviz; tag="${GITHUB_REF_NAME#dataviz-v}" ;;
+            *)          dir=.;                tag="${GITHUB_REF_NAME#v}" ;;
+          esac
+          pkg="$(node -p "require('./$dir/package.json').version")"
+          test "$tag" = "$pkg" || { echo "tag $GITHUB_REF_NAME != $dir/package.json $pkg"; exit 1; }
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
       # staged publishing needs npm >= 11.15; the runner's bundled npm may lag
       - run: npm install -g npm@latest && npm --version
       - run: npm ci --no-audit --no-fund
-      # prepublishOnly runs lint, test, build and check:pkg before staging
-      - run: npm stage publish --provenance --access public
+      # jikz: prepublishOnly runs lint, test, build and check:pkg before staging
+      - if: steps.which.outputs.dir == '.'
+        run: npm stage publish --provenance --access public
+      # the charts have no scripts of their own: the same gates, from the root
+      - if: steps.which.outputs.dir != '.'
+        run: npm run lint && npm test && npm run build && npm run check:pkg && npm run smoke:dist
+      - if: steps.which.outputs.dir != '.'
+        working-directory: packages/dataviz
+        run: npm stage publish --provenance --access public

@@ -2,8 +2,7 @@
  * Scales and tick math for data visualization — the numeric core of
  * jikz's `datavisualization` analogue. Pure functions, no drawing.
  */
-import { JikzError } from '../../core/errors'
-import type { PointLike } from '../../core/types'
+import { JikzError, type PointLike } from '@ozan.e/jikz'
 
 /** What a {@link Scale} maps: the axis families dataviz knows. */
 export type ScaleKind = 'linear' | 'log' | 'time' | 'band' | 'function'

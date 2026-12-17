@@ -39,9 +39,6 @@
       "jikz/gates": [
         "./src/ext/gates/index.ts"
       ],
-      "jikz/dataviz": [
-        "./src/ext/dataviz/index.ts"
-      ],
       "jikz/petri": [
         "./src/ext/petri/index.ts"
       ],
@@ -65,6 +62,63 @@
       ],
       "jikz/mindmap": [
         "./src/ext/mindmap/index.ts"
+      ],
+      "jikz-dataviz": [
+        "./packages/dataviz/src/index.ts"
+      ],
+      "@ozan.e/jikz": [
+        "./src/index.ts"
+      ],
+      "@ozan.e/jikz/shapes": [
+        "./src/shapes.ts"
+      ],
+      "@ozan.e/jikz/layout": [
+        "./src/layout/index.ts"
+      ],
+      "@ozan.e/jikz/decorations": [
+        "./src/decorations.ts"
+      ],
+      "@ozan.e/jikz/styles": [
+        "./src/render/presets.ts"
+      ],
+      "@ozan.e/jikz/panzoom": [
+        "./src/panzoom.ts"
+      ],
+      "@ozan.e/jikz/svg": [
+        "./src/svg.ts"
+      ],
+      "@ozan.e/jikz/circuits": [
+        "./src/ext/circuits/index.ts"
+      ],
+      "@ozan.e/jikz/gates": [
+        "./src/ext/gates/index.ts"
+      ],
+      "@ozan.e/jikz/petri": [
+        "./src/ext/petri/index.ts"
+      ],
+      "@ozan.e/jikz/angles": [
+        "./src/ext/angles/index.ts"
+      ],
+      "@ozan.e/jikz/automata": [
+        "./src/ext/automata/index.ts"
+      ],
+      "@ozan.e/jikz/er": [
+        "./src/ext/er/index.ts"
+      ],
+      "@ozan.e/jikz/turtle": [
+        "./src/ext/turtle/index.ts"
+      ],
+      "@ozan.e/jikz/spy": [
+        "./src/ext/spy/index.ts"
+      ],
+      "@ozan.e/jikz/projection": [
+        "./src/ext/projection/index.ts"
+      ],
+      "@ozan.e/jikz/mindmap": [
+        "./src/ext/mindmap/index.ts"
+      ],
+      "@ozan.e/jikz-dataviz": [
+        "./packages/dataviz/src/index.ts"
       ]
     },
     "types": [
@@ -86,6 +140,7 @@
   },
   "include": [
     "src",
-    "examples"
+    "examples",
+    "packages/dataviz/src"
   ]
 }

@@ -1,0 +1,69 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@ozan.e/jikz": [
+        "../../dist/index.d.ts"
+      ],
+      "@ozan.e/jikz/shapes": [
+        "../../dist/shapes.d.ts"
+      ],
+      "@ozan.e/jikz/layout": [
+        "../../dist/layout/index.d.ts"
+      ],
+      "@ozan.e/jikz/decorations": [
+        "../../dist/decorations.d.ts"
+      ],
+      "@ozan.e/jikz/styles": [
+        "../../dist/render/presets.d.ts"
+      ],
+      "@ozan.e/jikz/panzoom": [
+        "../../dist/panzoom.d.ts"
+      ],
+      "@ozan.e/jikz/svg": [
+        "../../dist/svg.d.ts"
+      ],
+      "@ozan.e/jikz/circuits": [
+        "../../dist/ext/circuits/index.d.ts"
+      ],
+      "@ozan.e/jikz/gates": [
+        "../../dist/ext/gates/index.d.ts"
+      ],
+      "@ozan.e/jikz/petri": [
+        "../../dist/ext/petri/index.d.ts"
+      ],
+      "@ozan.e/jikz/angles": [
+        "../../dist/ext/angles/index.d.ts"
+      ],
+      "@ozan.e/jikz/automata": [
+        "../../dist/ext/automata/index.d.ts"
+      ],
+      "@ozan.e/jikz/er": [
+        "../../dist/ext/er/index.d.ts"
+      ],
+      "@ozan.e/jikz/turtle": [
+        "../../dist/ext/turtle/index.d.ts"
+      ],
+      "@ozan.e/jikz/spy": [
+        "../../dist/ext/spy/index.d.ts"
+      ],
+      "@ozan.e/jikz/projection": [
+        "../../dist/ext/projection/index.d.ts"
+      ],
+      "@ozan.e/jikz/mindmap": [
+        "../../dist/ext/mindmap/index.d.ts"
+      ]
+    },
+    "rootDir": "src",
+    "outDir": "dist",
+    "noEmit": false,
+    "declaration": true,
+    "declarationMap": true,
+    "emitDeclarationOnly": true,
+    "types": []
+  },
+  "include": [
+    "src"
+  ]
+}

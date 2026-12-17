@@ -48,7 +48,11 @@ Every name is imported from one place:
 | `/styles` | the style presets as objects: `thick`, `dashed`, `red` |
 | `/panzoom` | `attachPanZoom`, for the browser |
 | `/svg` | `SVGRenderer` and `SVGBuilder`, the level below `picture` |
-| `/circuits`, `/gates`, `/dataviz`, `/petri`, `/angles`, `/automata`, `/er`, `/turtle`, `/spy`, `/projection`, `/mindmap` | the extensions |
+| `/circuits`, `/gates`, `/petri`, `/angles`, `/automata`, `/er`, `/turtle`, `/spy`, `/projection`, `/mindmap` | the extensions |
+
+Charts are a package of their own, at 0.x:
+`npm install @ozan.e/jikz-dataviz`, then `import { chart } from
+'@ozan.e/jikz-dataviz'` ([reference](https://binboavetonik.github.io/jikz/reference/ext-dataviz)).
 
 With a `<script>` tag instead (`dist/jikz.umd.cjs`, which unpkg and
 jsDelivr serve by default) it is the global `Jikz`: `Jikz.picture`, and

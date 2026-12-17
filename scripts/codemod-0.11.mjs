@@ -165,7 +165,7 @@ if (version && !version.startsWith('0.10.')) {
   console.error(`codemod-0.11: reads the types of 0.10, and ${version} is installed. Run it before the upgrade.`)
   process.exit(1)
 }
-if (files.some((f) => f.statements.some((st) => ts.isImportDeclaration(st) && /jikz\/(shapes|decorations|svg|panzoom)$/.test(st.moduleSpecifier.text)))) {
+if (files.some((f) => f.statements.some((st) => ts.isImportDeclaration(st) && /jikz(\/(shapes|decorations|svg|panzoom)|-dataviz)$/.test(st.moduleSpecifier.text)))) {
   console.error('codemod-0.11: has been run here already: there are imports from entries that are new in 0.11.')
   process.exit(1)
 }
@@ -210,6 +210,7 @@ const string = (e) => (e && ts.isStringLiteralLike(e) ? e.text : undefined)
 
 let changed = 0
 let notes = 0
+let charts = false
 /** What to look at in the file at hand: lines by message. */
 const places = new Map()
 
@@ -570,15 +571,18 @@ function migrate(sf) {
     const quote = p.st.moduleSpecifier.getText(sf)[0]
     const semi = src[p.st.getEnd() - 1] === ';' ? ';' : ''
     const kw = p.st.importClause.isTypeOnly ? 'import type' : 'import'
-    const same = homes.size === 1 && homes.has(entry) && [...homes.get(entry).values()].join() === p.st.importClause.namedBindings.elements.map((e) => e.getText(sf)).join()
+    const same = entry !== 'dataviz' && homes.size === 1 && homes.has(entry) && [...homes.get(entry).values()].join() === p.st.importClause.namedBindings.elements.map((e) => e.getText(sf)).join()
+    // Charts are a package of their own: @ozan.e/jikz-dataviz.
+    const spec = (to) => (to === 'dataviz' ? `${from}-dataviz` : `${from}${to && `/${to}`}`)
+    if (entry === 'dataviz') charts = true
     if (same) return src.slice(p.st.getStart(sf), p.st.getEnd())
     return [...homes]
       .filter(([, names]) => names.size)
       .sort(([x], [y]) => (x === entry ? -1 : y === entry ? 1 : x < y ? -1 : 1))
       .map(([to, names]) => {
         const all = [...names.values()]
-        const line = `${kw} { ${all.join(', ')} } from ${quote}${from}${to && `/${to}`}${quote}${semi}`
-        return line.length <= 100 ? line : `${kw} {\n${wrap(all)}\n} from ${quote}${from}${to && `/${to}`}${quote}${semi}`
+        const line = `${kw} { ${all.join(', ')} } from ${quote}${spec(to)}${quote}${semi}`
+        return line.length <= 100 ? line : `${kw} {\n${wrap(all)}\n} from ${quote}${spec(to)}${quote}${semi}`
       })
       .join('\n')
   })
@@ -620,3 +624,4 @@ for (const sf of files) {
   }
 }
 console.log(`codemod-0.11: ${changed} files${dry ? ' would be' : ''} changed, ${notes} places to look at (line numbers as before the change).`)
+if (charts) console.log('Charts are a package of their own now: npm i @ozan.e/jikz-dataviz')

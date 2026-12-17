@@ -5,15 +5,14 @@
  * and pies.
  */
 import { describe, it, expect } from 'vitest'
-import { point } from '../../../src/core/Point'
-import { picture } from '../../../src/picture/Picture'
-import { bandScale, toSeries, stackedDomain } from '../../../src/ext/dataviz/scale'
-import { interpolatePath, stepPoints } from '../../../src/ext/dataviz/interpolate'
-import { axes } from '../../../src/ext/dataviz/frame'
-import { chart } from '../../../src/ext/dataviz/chart'
-import { sparkline } from '../../../src/ext/dataviz/sparkline'
-import { pie } from '../../../src/ext/dataviz/pie'
-import { VARY_HUE } from '../../../src/ext/dataviz/stylesheet'
+import { picture, point } from '@ozan.e/jikz'
+import { bandScale, toSeries, stackedDomain } from '../src/scale'
+import { interpolatePath, stepPoints } from '../src/interpolate'
+import { axes } from '../src/frame'
+import { chart } from '../src/chart'
+import { sparkline } from '../src/sparkline'
+import { pie } from '../src/pie'
+import { VARY_HUE } from '../src/stylesheet'
 
 const at = point(50, 200)
 const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4']

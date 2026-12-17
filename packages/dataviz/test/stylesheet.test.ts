@@ -4,19 +4,17 @@
  * named placements; entries and rows carry the series id.
  */
 import { describe, it, expect, afterEach } from 'vitest'
-import { point } from '../../../src/core/Point'
-import { picture } from '../../../src/picture/Picture'
-import { setWarningHandler } from '../../../src/core/errors'
+import { picture, point, setWarningHandler } from '@ozan.e/jikz'
 import {
   styleSheets,
   resolveStyleSheet,
   slotOf,
   VARY_HUE,
   VARY_HUE_DARK,
-} from '../../../src/ext/dataviz/stylesheet'
-import { axes } from '../../../src/ext/dataviz/frame'
-import { chart, type LegendPlacement } from '../../../src/ext/dataviz/chart'
-import { legend, legendSize } from '../../../src/ext/dataviz/legend'
+} from '../src/stylesheet'
+import { axes } from '../src/frame'
+import { chart, type LegendPlacement } from '../src/chart'
+import { legend, legendSize } from '../src/legend'
 
 const at = point(50, 200)
 const frame10 = (pic: ReturnType<typeof picture>, styleSheet?: Parameters<typeof axes>[1]['styleSheet']) =>

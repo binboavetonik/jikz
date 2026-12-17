@@ -47,11 +47,14 @@ export function formulaSize(
 }
 
 /**
- * The box a label takes up, px. Formulas count at the size the math
- * renderer sets them — `math`, else the page's default — and as their
- * TeX source when there is none, since that is what gets painted.
+ * The box a label takes up, px: {@link measureText} for text that may
+ * hold `$…$` formulas, line breaks and all. Formulas count at the size
+ * the math renderer sets them — `math`, else the page's default — and as
+ * their TeX source when there is none, since that is what gets painted.
+ * For an extension that lays out text of its own, as a chart does its
+ * tick labels.
  */
-export function estimateLabelSize(
+export function measureLabel(
   text: string,
   options: TextMeasureOptions = {},
   math?: MathRenderer

@@ -8,7 +8,7 @@
  * Pure calendar math on `Date` in UTC or local time — no dependency,
  * deterministic in node with `timeZone: 'utc'`.
  */
-import { JikzError } from '../../core/errors'
+import { JikzError } from '@ozan.e/jikz'
 import { niceNumber, type Scale, type Tick } from './scale'
 
 /** Which clock the calendar boundaries follow. */

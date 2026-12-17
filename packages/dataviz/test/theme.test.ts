@@ -4,17 +4,16 @@
  * interactive layer alike, from one option the frame carries.
  */
 import { describe, it, expect, beforeEach } from 'vitest'
-import { point } from '../../../src/core/Point'
-import { picture } from '../../../src/picture/Picture'
-import { lightTheme, darkTheme, resolveTheme } from '../../../src/ext/dataviz/theme'
-import { VARY_HUE, VARY_HUE_DARK } from '../../../src/ext/dataviz/stylesheet'
-import { axes } from '../../../src/ext/dataviz/frame'
-import { chart, type ChartOptions } from '../../../src/ext/dataviz/chart'
-import { legend } from '../../../src/ext/dataviz/legend'
-import { pie } from '../../../src/ext/dataviz/pie'
-import { sparkline } from '../../../src/ext/dataviz/sparkline'
-import { attachChart } from '../../../src/ext/dataviz/interact'
-import { chartView } from '../../../src/ext/dataviz/view'
+import { picture, point } from '@ozan.e/jikz'
+import { lightTheme, darkTheme, resolveTheme } from '../src/theme'
+import { VARY_HUE, VARY_HUE_DARK } from '../src/stylesheet'
+import { axes } from '../src/frame'
+import { chart, type ChartOptions } from '../src/chart'
+import { legend } from '../src/legend'
+import { pie } from '../src/pie'
+import { sparkline } from '../src/sparkline'
+import { attachChart } from '../src/interact'
+import { chartView } from '../src/view'
 
 const at = point(50, 200)
 const SPEC: ChartOptions = {

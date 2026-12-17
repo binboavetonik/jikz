@@ -52,8 +52,12 @@ beforeAll(() => {
   mkdirSync(pkg, { recursive: true })
   symlinkSync(join(ROOT, 'node_modules/typescript'), join(dir, 'node_modules/typescript'))
   writeFileSync(join(dir, 'package.json'), '{"type":"module"}')
-  writeFileSync(join(pkg, 'package.json'), '{"name":"@ozan.e/jikz","version":"0.10.2","types":"index.d.ts","main":"index.js"}')
+  writeFileSync(
+    join(pkg, 'package.json'),
+    '{"name":"@ozan.e/jikz","version":"0.10.2","types":"index.d.ts","main":"index.js","exports":{".":{"types":"./index.d.ts"},"./dataviz":{"types":"./dataviz.d.ts"}}}'
+  )
   writeFileSync(join(pkg, 'index.d.ts'), TYPES)
+  writeFileSync(join(pkg, 'dataviz.d.ts'), 'export declare function chart(pic: unknown, options: object): void\n')
 })
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
@@ -63,6 +67,12 @@ describe('codemod-0.11', () => {
     expect(code).toBe(
       `// first\nimport fs from 'fs'\nimport { picture, registerColor } from '@ozan.e/jikz'\nimport { snakePath as wave } from '@ozan.e/jikz/decorations'\n\npicture(); wave; fs; registerColor('a', 'red') // last\n`
     )
+  })
+
+  test('charts come from a package of their own', () => {
+    const { code, log } = run(`import { picture } from '@ozan.e/jikz'\nimport { chart } from '@ozan.e/jikz/dataviz'\n\nchart(picture(), {})\n`)
+    expect(code).toBe(`import { picture } from '@ozan.e/jikz'\nimport { chart } from '@ozan.e/jikz-dataviz'\n\nchart(picture(), {})\n`)
+    expect(log).toContain('npm i @ozan.e/jikz-dataviz')
   })
 
   test('a member is renamed by the type it is read from', () => {

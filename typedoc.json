@@ -10,7 +10,7 @@
     "src/svg.ts",
     "src/ext/circuits/index.ts",
     "src/ext/gates/index.ts",
-    "src/ext/dataviz/index.ts",
+    "packages/dataviz/src/index.ts",
     "src/ext/petri/index.ts",
     "src/ext/angles/index.ts",
     "src/ext/automata/index.ts",

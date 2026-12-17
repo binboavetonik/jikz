@@ -11,13 +11,15 @@
  * })
  * ```
  */
-import { point } from '../../core/Point'
-import type { PointLike } from '../../core/types'
-import type { ShapeSet } from '../../geometry/ShapeKind'
-import type { ItemContainer } from '../../picture/Container'
-import type { StyleSpec } from '../../render/StyleMapper'
-import type { TextStyle } from '../../text/Label'
-import { pathFromSVG } from '../../path/svgPath'
+import {
+  type ItemContainer,
+  pathFromSVG,
+  point,
+  type PointLike,
+  type ShapeSet,
+  type StyleSpec,
+  type TextStyle,
+} from '@ozan.e/jikz'
 import { resolveStyleSheet, slotOf, type StyleSheetSpec } from './stylesheet'
 import { resolveTheme, type ThemeSpec } from './theme'
 import { formatTick } from './scale'

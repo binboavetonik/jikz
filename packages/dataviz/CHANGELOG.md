@@ -1,0 +1,13 @@
+# Changelog — @ozan.e/jikz-dataviz
+
+## Unreleased: 0.1.0
+
+The charts of jikz as a package of their own. They were
+`@ozan.e/jikz/dataviz` in jikz 0.10; what changed since then, in names
+and in drawings, is in
+[jikz's changelog for 0.11](https://github.com/binboavetonik/jikz/blob/master/CHANGELOG.md).
+
+- Needs `@ozan.e/jikz` 0.11, as a peer dependency.
+- Imports: `@ozan.e/jikz/dataviz` → `@ozan.e/jikz-dataviz`, with the
+  same names. jikz's upgrade script (`codemod-0.11.mjs`) rewrites them.
+- ES modules only, on Node 20.19+ or 22.12+, as jikz.

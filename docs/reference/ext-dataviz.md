@@ -1,17 +1,26 @@
-# Reference: ext/dataviz
+# Reference: charts (@ozan.e/jikz-dataviz)
 
-The data-visualization extension — jikz's
-`\usetikzlibrary{datavisualization}`. Scaled axes with nice ticks and
-gridlines, a legend, and line/scatter/bar series builders. Ships in
-the package; nothing to register — it is pure drawing on the public
-container verbs, so it composes with any shape set. Full API:
+Charts for jikz — its `\usetikzlibrary{datavisualization}`. Scaled
+axes with nice ticks and gridlines, a legend, and line/scatter/bar
+series builders. Nothing to register — it is pure drawing on the
+public container verbs, so it composes with any shape set. Full API:
 <a href="../api/index.html" target="_blank">generated reference</a> (`npm run docs:api`).
+
+Charts are a package of their own, next to jikz, which it draws with:
+
+```sh
+npm install @ozan.e/jikz @ozan.e/jikz-dataviz
+```
+
+It is at 0.x: until its 1.0, a minor version may change what a chart
+draws or takes, and its changelog says how. What jikz promises
+([What you can count on](../concepts/stability.md)) is not about it.
 
 ## Setup
 
 ```ts
 import { picture, point } from '@ozan.e/jikz'
-import { chart, axes, legend } from '@ozan.e/jikz/dataviz'
+import { chart, axes, legend } from '@ozan.e/jikz-dataviz'
 
 const pic = picture()
 ```

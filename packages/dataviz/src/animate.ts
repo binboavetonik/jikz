@@ -12,7 +12,7 @@
  * frame.bars(data, { enter: { enter: 'grow', dur: '600ms' } })
  * ```
  */
-import type { SVGAnimation } from '../../render/Renderer'
+import type { SVGAnimation } from '@ozan.e/jikz'
 
 /** How a series enters. */
 export type EnterKind = 'draw' | 'grow' | 'fade'

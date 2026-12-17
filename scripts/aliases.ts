@@ -16,7 +16,6 @@ export const SUBPATHS: Record<string, string> = {
   svg: 'src/svg.ts',
   circuits: 'src/ext/circuits/index.ts',
   gates: 'src/ext/gates/index.ts',
-  dataviz: 'src/ext/dataviz/index.ts',
   petri: 'src/ext/petri/index.ts',
   angles: 'src/ext/angles/index.ts',
   automata: 'src/ext/automata/index.ts',
@@ -30,13 +29,32 @@ export const SUBPATHS: Record<string, string> = {
 /** Where the build puts an entry, without the extension: `src/shapes.ts` → `shapes`. */
 export const outputOf = (file: string): string => file.replace(/^src\//, '').replace(/\.ts$/, '')
 
-/** Vite/Vitest `resolve.alias` entries, most specific first. */
+/**
+ * Packages of their own that live in this repository: name → entry. Each
+ * imports jikz by its published name, `@ozan.e/jikz`, which in this
+ * repository is the live source too.
+ */
+export const PACKAGES: Record<string, string> = {
+  '@ozan.e/jikz-dataviz': 'packages/dataviz/src/index.ts',
+}
+
+/**
+ * Every name the live source answers to here, → its file: `jikz`,
+ * `jikz/<subpath>` and `jikz-dataviz` as the examples write them, and
+ * the published names, `@ozan.e/jikz` and so on.
+ */
+export function sourceNames(): Record<string, string> {
+  const names: Record<string, string> = { jikz: 'src/index.ts' }
+  for (const [sub, file] of Object.entries(SUBPATHS)) names[`jikz/${sub}`] = file
+  for (const [name, file] of Object.entries(PACKAGES)) names[name.replace(/^@ozan\.e\//, '')] = file
+  for (const [name, file] of Object.entries({ ...names })) names[`@ozan.e/${name}`] = file
+  return names
+}
+
+/** Vite/Vitest `resolve.alias` entries, one exact match per name. */
 export function jikzAliases(root: string): { find: RegExp; replacement: string }[] {
-  return [
-    ...Object.entries(SUBPATHS).map(([sub, file]) => ({
-      find: new RegExp(`^jikz/${sub}$`),
-      replacement: resolve(root, file),
-    })),
-    { find: /^jikz$/, replacement: resolve(root, 'src/index.ts') },
-  ]
+  return Object.entries(sourceNames()).map(([name, file]) => ({
+    find: new RegExp(`^${name.replace(/[.]/g, '\\.')}$`),
+    replacement: resolve(root, file),
+  }))
 }

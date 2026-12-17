@@ -6,7 +6,7 @@ import { JikzError } from '../core/errors'
 import { isTextAnchor, parseAnchorSpec } from '../core/Anchor'
 import type { Point } from '../core/Point'
 import type { MathRenderer } from '../render/MathRenderer'
-import { estimateLabelSize, measureFont } from './labelLines'
+import { measureLabel, measureFont } from './labelLines'
 import { readableAngle, type Label, type PathPosition } from './Label'
 import { beside, DEFAULT_LABEL_DISTANCE, heading } from './placeText'
 
@@ -51,7 +51,7 @@ export function rideLabel(line: unknown, label: Label, math?: MathRenderer): Rid
   const f = fraction(line, label.pos ?? 0.5)
   const p = line.pointAt(f)
   const travel = line.tangentAt?.(f) ?? line.pointAt(Math.max(0, f - 1e-3)).angleTo(line.pointAt(Math.min(1, f + 1e-3)))
-  const size = estimateLabelSize(label.text, measureFont(label.style), math)
+  const size = measureLabel(label.text, measureFont(label.style), math)
   const gap = label.distance ?? DEFAULT_LABEL_DISTANCE
   const turn = label.sloped ? readableAngle(travel) : 0
   const out = { ...size, ...(label.sloped ? { rotate: turn } : {}) }

@@ -48,7 +48,7 @@ export {
 } from './core/units'
 export { color, mix, parseColor, toHex, registerColor, unregisterColor, registeredColors, definePalette, xcolor } from './core/color'
 export type { RGB } from './core/color'
-export { JikzError, setWarningHandler } from './core/errors'
+export { JikzError, setWarningHandler, warn } from './core/errors'
 export type { JikzErrorCode, WarningHandler } from './core/errors'
 
 // ── Figures ──────────────────────────────────────────────────────────
@@ -126,6 +126,7 @@ export type { RiddenLabel } from './text/rideLabel'
 // Text is measured by a table of font metrics, the same everywhere, or
 // by a canvas in the browser.
 export { measureText, setTextMeasurementBackend, getTextMeasurementBackend } from './text/measureText'
+export { measureLabel } from './text/labelLines'
 export type { TextMeasureOptions, TextMetrics, TextMeasurementBackend } from './text/measureText'
 export {
   katexAdapter, mathjaxAdapter, setDefaultMathRenderer, getDefaultMathRenderer,

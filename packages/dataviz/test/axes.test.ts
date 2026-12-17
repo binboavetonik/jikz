@@ -5,8 +5,7 @@
  * staggered tick labels, and clipping.
  */
 import { describe, it, expect } from 'vitest'
-import { point } from '../../../src/core/Point'
-import { picture } from '../../../src/picture/Picture'
+import { picture, point } from '@ozan.e/jikz'
 import {
   logScale,
   functionScale,
@@ -16,9 +15,9 @@ import {
   minorTicksBetween,
   niceNumber,
   niceTicks,
-} from '../../../src/ext/dataviz/scale'
-import { axes } from '../../../src/ext/dataviz/frame'
-import { chart } from '../../../src/ext/dataviz/chart'
+} from '../src/scale'
+import { axes } from '../src/frame'
+import { chart } from '../src/chart'
 
 const at = point(50, 200)
 

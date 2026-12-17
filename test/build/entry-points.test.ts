@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { outputOf, SUBPATHS } from '../../scripts/aliases'
+import { outputOf, PACKAGES, sourceNames, SUBPATHS } from '../../scripts/aliases'
 import { isoscelesTriangle, point, Polygon, regularPolygon, Triangle } from '../../src/index'
 import * as shapes from '../../src/shapes'
 
@@ -31,9 +31,33 @@ describe('every subpath is declared', () => {
     expect(pkg.main).toBe('./dist/index.js')
   })
 
-  it('in tsconfig paths', () => {
-    const expected = Object.entries(SUBPATHS).map(([sub, file]) => [`jikz/${sub}`, [`./${file}`]])
-    expect(json('tsconfig.json').compilerOptions.paths).toEqual({ jikz: ['./src/index.ts'], ...Object.fromEntries(expected) })
+  it('in tsconfig paths, by every name the source answers to here', () => {
+    const expected = Object.entries(sourceNames()).map(([name, file]) => [name, [`./${file}`]])
+    expect(json('tsconfig.json').compilerOptions.paths).toEqual(Object.fromEntries(expected))
+  })
+})
+
+describe('packages of their own', () => {
+  it.each(Object.entries(PACKAGES))('%s: its package.json, one ES module entry, jikz as a peer', (name, file) => {
+    const own = json(`${file.replace(/\/src\/index\.ts$/, '')}/package.json`)
+    expect(own.name).toBe(name)
+    expect(own.type).toBe('module')
+    expect(own.exports).toEqual({
+      '.': { types: './dist/index.d.ts', default: './dist/index.js' },
+      './package.json': './package.json',
+    })
+    expect(Object.keys(own.peerDependencies)).toEqual(['@ozan.e/jikz'])
+    expect(own.dependencies).toBeUndefined()
+    expect(own.engines).toEqual(json('package.json').engines)
+  })
+
+  it.each(Object.values(PACKAGES))('%s: its declarations are compiled against those of every jikz entry', (file) => {
+    const dir = file.replace(/\/src\/index\.ts$/, '')
+    const expected = Object.entries({ '': 'src/index.ts', ...SUBPATHS }).map(([sub, f]) => [
+      sub ? `@ozan.e/jikz/${sub}` : '@ozan.e/jikz',
+      [`../../dist/${outputOf(f)}.d.ts`],
+    ])
+    expect(json(`${dir}/tsconfig.build.json`).compilerOptions.paths).toEqual(Object.fromEntries(expected))
   })
 })
 

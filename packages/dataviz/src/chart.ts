@@ -21,12 +21,15 @@
  * stacks count their totals). Pass an explicit `[min, max]` per axis
  * to override. Bar series that are not stacked group side by side.
  */
-import { point, type Point } from '../../core/Point'
-import type { PointLike } from '../../core/types'
-import type { ShapeSet } from '../../geometry/ShapeKind'
-import type { ItemContainer } from '../../picture/Container'
-import type { StyleSpec } from '../../render/StyleMapper'
-import type { PlotMark } from '../../geometry/PlotMark'
+import {
+  type ItemContainer,
+  type PlotMark,
+  point,
+  type Point,
+  type PointLike,
+  type ShapeSet,
+  type StyleSpec,
+} from '@ozan.e/jikz'
 import {
   axes,
   axisDomain,

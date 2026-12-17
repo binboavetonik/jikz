@@ -17,16 +17,19 @@
  * `chart()` places its legend for you — inside a corner or outside
  * the axes ({@link LegendPlacement}); this function takes a point.
  */
-import { point } from '../../core/Point'
-import type { PointLike } from '../../core/types'
-import type { ShapeSet } from '../../geometry/ShapeKind'
-import type { ItemContainer } from '../../picture/Container'
-import type { RenderStyle, StyleSpec } from '../../render/StyleMapper'
-import type { TextStyle } from '../../text/Label'
-import { estimateLabelSize } from '../../text/placeText'
-import { line } from '../../geometry/Line'
-import { rect } from '../../geometry/Rectangle'
-import type { PlotMark } from '../../geometry/PlotMark'
+import {
+  type ItemContainer,
+  line,
+  measureLabel,
+  type PlotMark,
+  point,
+  type PointLike,
+  rect,
+  type RenderStyle,
+  type ShapeSet,
+  type StyleSpec,
+  type TextStyle,
+} from '@ozan.e/jikz'
 import { drawMarks, type ChartFrame } from './frame'
 import { resolveTheme, type ChartTheme, type ThemeSpec } from './theme'
 
@@ -159,7 +162,7 @@ function columnWidths(o: ResolvedLegendOptions): number[] {
   const widths = new Array<number>(o.columns).fill(0)
   o.entries.forEach((e, i) => {
     const { column } = cellOf(o, i)
-    const w = estimateLabelSize(e.label, { fontSize: o.fontSize }).width
+    const w = measureLabel(e.label, { fontSize: o.fontSize }).width
     widths[column] = Math.max(widths[column]!, w)
   })
   return widths.map((w) => o.sampleLength + o.gap + w)

@@ -16,6 +16,7 @@
     ]
   },
   "include": [
-    "test"
+    "test",
+    "packages/dataviz/test"
   ]
 }

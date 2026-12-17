@@ -77,7 +77,7 @@ generated API (`npm run docs:api` → `docs/api/`):
 - [layout](reference/layout.md) — chain, matrix, tree, layered, graph
 - [text & math](reference/text.md) — measurement, KaTeX
 - [ext/circuits](reference/ext-circuits.md) — the circuits extension
-- [ext/dataviz](reference/ext-dataviz.md) — axes, series, legends, `chart()`
+- [Charts](reference/ext-dataviz.md) — `@ozan.e/jikz-dataviz`, a package of its own: axes, series, legends, `chart()`
 - [ext/gates](reference/ext-gates.md) — logic gates and their typed ports
 - [ext/petri](reference/ext-petri.md) — Petri net places, transitions and tokens
 - [ext/angles](reference/ext-angles.md) — angle and right-angle marks

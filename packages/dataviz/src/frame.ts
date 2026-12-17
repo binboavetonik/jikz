@@ -26,24 +26,28 @@
  * interaction layer (tooltips, crosshairs, legend toggles) reads; the
  * SVG never has to be re-derived from the DOM.
  */
-import { JikzError } from '../../core/errors'
-import { Point, point } from '../../core/Point'
-import type { PointLike } from '../../core/types'
-import type { ShapeSet } from '../../geometry/ShapeKind'
-import type { ItemContainer, DrawOptions } from '../../picture/Container'
-import type { RenderStyle, StyleSpec } from '../../render/StyleMapper'
-import { resolveStyle, styleList } from '../../render/StyleMapper'
-import type { TextStyle } from '../../text/Label'
-import { estimateLabelSize } from '../../text/placeText'
-import { line } from '../../geometry/Line'
-import { rect } from '../../geometry/Rectangle'
-import { pathFromSVG } from '../../path/svgPath'
 import {
-  plotMarkPath,
-  plotMarkFilled,
+  type DrawOptions,
+  type ItemContainer,
+  type SVGAnimation,
+  JikzError,
+  line,
+  measureLabel,
+  pathFromSVG,
   type PlotMark,
+  plotMarkFilled,
+  plotMarkPath,
   type PlotMarkSpec,
-} from '../../geometry/PlotMark'
+  point,
+  Point,
+  type PointLike,
+  rect,
+  type RenderStyle,
+  resolveStyle,
+  type ShapeSet,
+  type StyleSpec,
+  type TextStyle,
+} from '@ozan.e/jikz'
 import {
   linearScale,
   bandScale,
@@ -427,7 +431,7 @@ export function seriesColor(record: Pick<SeriesRecord, 'style'>): string {
  * stroke given" can be told from the default black one.
  */
 function ownStyle(style: StyleSpec | undefined): Partial<RenderStyle> {
-  return Object.assign({}, ...styleList(style))
+  return style === undefined ? {} : resolveStyle(style)
 }
 
 /** The colour a series style paints with: its stroke, else its fill. */
@@ -1199,7 +1203,7 @@ export class ChartFrame {
   /** Draw options with an enter animation added to the caller's own. */
   private animated(
     draw: DrawOptions,
-    animation: import('../../render/Renderer').SVGAnimation | import('../../render/Renderer').SVGAnimation[] | undefined
+    animation: SVGAnimation | SVGAnimation[] | undefined
   ): DrawOptions {
     if (!animation) return draw
     const own = draw.animate ? (Array.isArray(draw.animate) ? draw.animate : [draw.animate]) : []
@@ -1375,7 +1379,7 @@ export class ChartFrame {
   private strokeEnter(
     options: DrawOptions,
     enter: EnterKind | EnterOptions | undefined
-  ): { options: DrawOptions; animation: import('../../render/Renderer').SVGAnimation | undefined } {
+  ): { options: DrawOptions; animation: SVGAnimation | undefined } {
     const e = normalizeEnter(enter)
     if (!e) return { options, animation: undefined }
     const resolved = options.style ? resolveStyle(options.style) : undefined
@@ -2204,8 +2208,8 @@ export function axes<S extends ShapeSet>(
   const yLabelWidth =
     yo.tickLabels === false
       ? 0
-      : Math.max(0, ...ya.ticks.map((t) => estimateLabelSize(fmtY(t), { fontSize }).width))
-  const xLabelWidth = xo.label ? estimateLabelSize(xo.label, { fontSize: labelFontSize }).width : 0
+      : Math.max(0, ...ya.ticks.map((t) => measureLabel(fmtY(t), { fontSize }).width))
+  const xLabelWidth = xo.label ? measureLabel(xo.label, { fontSize: labelFontSize }).width : 0
   const margins = {
     left: yAxisX === x0 ? major.out + 4 + yLabelWidth : 0,
     top: yo.label ? (labelStyle === 'end' ? labelFontSize + 8 : fontSize + labelFontSize + 4) : 0,

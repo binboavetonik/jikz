@@ -32,6 +32,10 @@ in `/styles`: both are in `@ozan.e/jikz`. In a `<script>` tag the moved
 names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 `Jikz.svg` and `Jikz.panzoom`.
 
+**Charts are a package of their own**, at 0.x:
+`npm i @ozan.e/jikz-dataviz`, and import from `@ozan.e/jikz-dataviz`
+what came from `@ozan.e/jikz/dataviz`. The names are the same.
+
 **Names that are gone**, each a second way to write something:
 
 | 0.10 | 0.11 |
@@ -215,6 +219,11 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 
 ### Changed
 
+- **Charts moved to `@ozan.e/jikz-dataviz`**, a package of their own at
+  0.x with jikz as a peer, so that they can grow up at their own pace
+  without moving jikz's version: axis kinds, time zones, keyboard and
+  screen readers are still to come. What was `/dataviz` is there, with
+  the same names; the `/dataviz` entry, with its 142, is gone from jikz.
 - **No optional peer dependency on KaTeX**: nothing here imported it, and
   MathJax, which does the same, was never named. Install the one you hand
   to `katexAdapter()` or `mathjaxAdapter()`.
@@ -370,9 +379,15 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 
 ### Added
 
+- **For extensions: `measureLabel()` and `warn()`.** `measureLabel(text,
+  { fontSize })` is `measureText()` for text with `$…$` formulas in it,
+  measured as the picture will set them; `warn(message)` goes through
+  the handler of `setWarningHandler()`. The charts needed nothing else
+  that was not public.
 - **A script for the upgrade**, `scripts/codemod-0.11.mjs`: it moves the
   imports, renames by type, turns every `in`, makes options of arguments
-  by position, and lists the places to look at. See
+  by position, and lists the places to look at. Imports from `/dataviz`
+  it points at `@ozan.e/jikz-dataviz`. See
   [Upgrading to 0.11](https://binboavetonik.github.io/jikz/upgrading).
 - **What a version promises is written down** in
   [What you can count on](docs/concepts/stability.md): the API, the

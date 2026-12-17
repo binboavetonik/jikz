@@ -1,5 +1,5 @@
 import { picture, point } from 'jikz'
-import { axes } from 'jikz/dataviz'
+import { axes } from 'jikz-dataviz'
 
 // TikZ's `school book axes`: both axes run through the origin with
 // arrow tips, ticks are centred on the axis lines, the labels sit at

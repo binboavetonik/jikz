@@ -24,7 +24,7 @@
  * its id to ALLOWED below, WITH the reason.
  */
 import { renderExamples } from './render-examples'
-import { estimateLabelSize } from '../src/text/placeText'
+import { measureLabel } from '../src/text/labelLines'
 
 /** Examples whose findings are intentional, and why. */
 const ALLOWED: Record<string, string> = {
@@ -131,7 +131,7 @@ function textBoxes(svg: Element): { box: Box; text: string }[] {
     const y = Number(el.getAttribute('y') ?? 0)
     const text = el.textContent ?? ''
     const fontSize = Number(el.getAttribute('font-size') ?? 12)
-    const { width, height } = estimateLabelSize(text, { fontSize })
+    const { width, height } = measureLabel(text, { fontSize })
     const anchor = el.getAttribute('text-anchor') ?? 'middle'
     const x0 = anchor === 'start' ? x : anchor === 'end' ? x - width : x - width / 2
     out.push({

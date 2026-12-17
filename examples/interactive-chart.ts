@@ -1,5 +1,5 @@
 import { point } from 'jikz'
-import { chartView } from 'jikz/dataviz'
+import { chartView } from 'jikz-dataviz'
 
 // The interactive layer: chartView() renders a chart() spec, attaches
 // the adapter — tooltip and crosshair follow the pointer, active dots

@@ -159,6 +159,16 @@ export function numbered(pic: ItemContainer, at: PointLike) {
 }
 ```
 
+Text you lay out yourself is measured with `measureLabel(text, { fontSize })`,
+which counts `$…$` formulas as the picture will set them. A warning goes
+through `warn(message)`, so that it ends up where the user sends jikz's
+own (`setWarningHandler`).
+
+An extension of size is a package of its own, with jikz as a peer
+dependency, so that it draws with the user's jikz and not a copy. The
+charts are one: `@ozan.e/jikz-dataviz`, in `packages/dataviz` of the
+repository, uses nothing but what jikz exports.
+
 ## Another backend
 
 A picture draws through a `PictureRenderer`, and `SVGRenderer` is one.

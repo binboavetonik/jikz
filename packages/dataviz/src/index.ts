@@ -27,7 +27,7 @@
  *
  * ```ts
  * import { picture, point } from '@ozan.e/jikz'
- * import { chart } from '@ozan.e/jikz/dataviz'
+ * import { chart } from '@ozan.e/jikz-dataviz'
  *
  * const pic = picture()
  * chart(pic, {
@@ -41,7 +41,7 @@
  * })
  * ```
  *
- * @module @ozan.e/jikz/dataviz
+ * @module @ozan.e/jikz-dataviz
  */
 
 export { chart, chartDomains } from './chart'

@@ -14,7 +14,7 @@
  * roles stepped for a dark canvas, with the dark column of the
  * categorical palette as its style sheet.
  */
-import { freeze } from '../../core/freeze'
+import { freeze } from './freeze'
 import type { StyleSheetSpec } from './stylesheet'
 
 /** The inks of a chart, by role. */

@@ -1,5 +1,5 @@
 import { picture, point } from 'jikz'
-import { axes } from 'jikz/dataviz'
+import { axes } from 'jikz-dataviz'
 
 // Rapid rating over 12 months as a line chart with a goal line. The x
 // axis is a band of month initials; the goal is frame.referenceLine —

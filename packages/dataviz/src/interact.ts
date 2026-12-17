@@ -15,16 +15,15 @@
  * const chartUi = attachChart(svg, frame, { tooltip: true, crosshair: 'x' })
  * ```
  */
-import { point, type Point } from '../../core/Point'
-import type { PointLike } from '../../core/types'
+import { point, type Point, type PointLike } from '@ozan.e/jikz'
 import {
-  PANZOOM_VIEWPORT_CLASS,
-  screenToScene,
-  sceneToScreen,
   IDENTITY_TRANSFORM,
-  type ViewTransform,
+  PANZOOM_VIEWPORT_CLASS,
+  sceneToScreen,
+  screenToScene,
   type ViewBoxRect,
-} from '../../render/PanZoom'
+  type ViewTransform,
+} from '@ozan.e/jikz/panzoom'
 import { seriesColor, type ChartFrame, type HitResult, type HitTestOptions } from './frame'
 import { toNumber, type DataValue } from './scale'
 

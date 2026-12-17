@@ -3,9 +3,8 @@
  * through picture-space points. Pure string building; the frame
  * decides what the points are.
  */
-import type { Point } from '../../core/Point'
-import { point } from '../../core/Point'
-import { smoothThrough } from '../../path/spline'
+import { point, type Point } from '@ozan.e/jikz'
+import { smoothThrough } from './smooth'
 
 /**
  * `'linear'` joins samples with straight segments; `'smooth'` is a

@@ -6,11 +6,9 @@
  * responsive loop. jsdom has no layout, so the svg's box is stubbed.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { point } from '../../../src/core/Point'
-import { Transform } from '../../../src/core/Transform'
-import { legend } from '../../../src/ext/dataviz/legend'
-import { picture } from '../../../src/picture/Picture'
-import { chart, chartDomains, type ChartOptions } from '../../../src/ext/dataviz/chart'
+import { picture, point, Transform } from '@ozan.e/jikz'
+import { legend } from '../src/legend'
+import { chart, chartDomains, type ChartOptions } from '../src/chart'
 import {
   attachChart,
   viewBoxOf,
@@ -18,8 +16,8 @@ import {
   defaultTooltip,
   placeTooltip,
   tooltipFits,
-} from '../../../src/ext/dataviz/interact'
-import { chartView, windowSamples } from '../../../src/ext/dataviz/view'
+} from '../src/interact'
+import { chartView, windowSamples } from '../src/view'
 
 const SPEC: ChartOptions = {
   at: point(50, 200),

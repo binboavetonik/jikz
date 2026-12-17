@@ -103,7 +103,6 @@ export default defineConfig({
           { text: 'layout', link: '/reference/layout' },
           { text: 'text & math', link: '/reference/text' },
           { text: 'ext/circuits', link: '/reference/ext-circuits' },
-          { text: 'ext/dataviz', link: '/reference/ext-dataviz' },
           { text: 'ext/gates', link: '/reference/ext-gates' },
           { text: 'ext/petri', link: '/reference/ext-petri' },
           { text: 'ext/angles', link: '/reference/ext-angles' },
@@ -113,6 +112,7 @@ export default defineConfig({
           { text: 'ext/spy', link: '/reference/ext-spy' },
           { text: 'ext/projection', link: '/reference/ext-projection' },
           { text: 'ext/mindmap', link: '/reference/ext-mindmap' },
+          { text: 'charts (jikz-dataviz)', link: '/reference/ext-dataviz' },
         ],
       },
       {

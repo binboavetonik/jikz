@@ -16,7 +16,7 @@ import {
   type TextAnchor,
 } from '../core/Anchor'
 import { mathText, toLabel, type Label, type Pin, type TextStyle } from '../text/Label'
-import { estimateLabelSize, labelLines, measureFont } from '../text/labelLines'
+import { measureLabel, labelLines, measureFont } from '../text/labelLines'
 import { runSource, runsBody, type MathRenderer } from '../render/MathRenderer'
 import type { Shape, ShapeOptions, Size } from '../geometry/Shape'
 import { Rotated } from '../geometry/Rotated'
@@ -435,7 +435,7 @@ export class Node implements Anchorable {
   labelPoint(label: Label, math?: MathRenderer): Point {
     const ray = this.labelRay(label)
     if (!ray) return this.center
-    return beside(ray.from, ray.dir, ray.gap, estimateLabelSize(label.text, measureFont(label.style), math))
+    return beside(ray.from, ray.dir, ray.gap, measureLabel(label.text, measureFont(label.style), math))
   }
 
   /**

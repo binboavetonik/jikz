@@ -1,5 +1,5 @@
 import { picture, point } from 'jikz'
-import { chart } from 'jikz/dataviz'
+import { chart } from 'jikz-dataviz'
 
 // Stacked areas — traffic by source. Each area series with the same
 // `stack` sits on the one before it and its samples are increments,

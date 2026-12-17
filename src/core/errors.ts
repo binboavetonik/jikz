@@ -60,7 +60,11 @@ export function setWarningHandler(next?: WarningHandler | null): void {
 
 const defaultHandler: WarningHandler = handler
 
-/** Emit a warning through the current {@link WarningHandler}. */
+/**
+ * Emit a warning through the current {@link WarningHandler}, the one
+ * {@link setWarningHandler} sets. For extensions: their warnings then
+ * go where the user sends jikz's.
+ */
 export function warn(message: string, detail?: unknown): void {
   handler?.(message, detail)
 }

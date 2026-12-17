@@ -2,7 +2,7 @@ import { JikzError } from '../core/errors'
 import { Point, point } from '../core/Point'
 import type { ShapeSet } from '../geometry/ShapeKind'
 import { Transform } from '../core/Transform'
-import { estimateLabelSize, measureFont } from '../text/labelLines'
+import { measureLabel, measureFont } from '../text/labelLines'
 import type { Node } from '../node/Node'
 import { Edge } from '../node/Edge'
 import type { TextStyle } from '../text/Label'
@@ -734,7 +734,7 @@ function growBounds(
     for (const sub of item.scope.items) growBounds(sub, grow, inside)
   } else {
     let center = textCenter(item, math)
-    const { width, height } = estimateLabelSize(item.text, measureFont(item.options?.style), math)
+    const { width, height } = measureLabel(item.text, measureFont(item.options?.style), math)
     // Text with an anchor runs from its point: measured as centred, half
     // of every label begun at the edge of a fitted view would be cut off.
     const { side, level } = textPlace(item.options?.anchor)

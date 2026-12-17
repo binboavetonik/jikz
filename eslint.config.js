@@ -6,10 +6,10 @@
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist/', 'coverage/', 'api-report/', 'docs/.vitepress/', 'docs/public/api/', 'docs/api/', 'node_modules/', 'scripts/', 'etc/', 'implementation-plans/', 'parser/test/.generated/', '.claude/'] },
+  { ignores: ['dist/', 'packages/*/dist/', 'coverage/', 'api-report/', 'packages/*/api-report/', 'docs/.vitepress/', 'docs/public/api/', 'docs/api/', 'node_modules/', 'scripts/', 'etc/', 'implementation-plans/', 'parser/test/.generated/', '.claude/'] },
   ...tseslint.configs.recommended,
   {
-    files: ['src/**/*.ts', 'test/**/*.ts', 'examples/**/*.ts'],
+    files: ['src/**/*.ts', 'test/**/*.ts', 'examples/**/*.ts', 'packages/*/src/**/*.ts', 'packages/*/test/**/*.ts'],
     rules: {
       // tsc already reports unused locals/params; keep one source of truth.
       '@typescript-eslint/no-unused-vars': 'off',
@@ -18,7 +18,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['test/**/*.ts'],
+    files: ['test/**/*.ts', 'packages/*/test/**/*.ts'],
     rules: {
       // Tests deliberately feed invalid input (`applyPreset('unknown' as any)`).
       '@typescript-eslint/no-explicit-any': 'off',

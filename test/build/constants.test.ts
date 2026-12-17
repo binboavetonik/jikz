@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { SUBPATHS } from '../../scripts/aliases'
+import { PACKAGES, SUBPATHS } from '../../scripts/aliases'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -19,7 +19,7 @@ function writable(value: unknown, at: string): string[] {
 }
 
 describe('exported tables are frozen, all the way down', () => {
-  it.each(Object.entries({ '': 'src/index.ts', ...SUBPATHS }))('/%s', async (_, file) => {
+  it.each(Object.entries({ '': 'src/index.ts', ...SUBPATHS, ...PACKAGES }))('/%s', async (_, file) => {
     const entry = (await import(join(ROOT, file))) as Record<string, unknown>
     expect(Object.entries(entry).flatMap(([name, value]) => writable(value, name))).toEqual([])
   })

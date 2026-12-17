@@ -20,7 +20,8 @@ import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from '
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const DIST = resolve(dirname(fileURLToPath(import.meta.url)), '../dist')
+// The core's dist/, or the one named: `node scripts/postbuild-dts.mjs packages/dataviz/dist`.
+const DIST = process.argv[2] ? resolve(process.argv[2]) : resolve(dirname(fileURLToPath(import.meta.url)), '../dist')
 
 /** Every *.d.ts under dist (not .d.cts, not maps). */
 function declarationFiles(dir) {
