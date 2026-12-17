@@ -11,8 +11,11 @@ public container verbs, so it composes with any shape set. Full API:
 Charts are a package of their own, next to jikz, which it draws with:
 
 ```sh
-npm install @ozan.e/jikz @ozan.e/jikz-dataviz
+npm install @ozan.e/jikz@next @ozan.e/jikz-dataviz@next
 ```
+
+`@next` while jikz 1.0 is a release candidate; without it, npm takes
+jikz 0.10, which the charts do not draw with.
 
 It is at 0.x: until its 1.0, a minor version may change what a chart
 draws or takes, and its changelog says how. What jikz promises

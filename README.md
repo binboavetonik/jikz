@@ -53,8 +53,8 @@ Every name is imported from one place:
 | `/circuits`, `/gates`, `/petri`, `/angles`, `/automata`, `/er`, `/turtle`, `/spy`, `/projection`, `/mindmap` | the extensions |
 
 Charts are a package of their own, at 0.x:
-`npm install @ozan.e/jikz-dataviz`, then `import { chart } from
-'@ozan.e/jikz-dataviz'` ([reference](https://binboavetonik.github.io/jikz/reference/ext-dataviz)).
+`npm install @ozan.e/jikz-dataviz@next` while jikz 1.0 is a release
+candidate, then `import { chart } from '@ozan.e/jikz-dataviz'` ([reference](https://binboavetonik.github.io/jikz/reference/ext-dataviz)).
 
 With a `<script>` tag instead (`dist/jikz.umd.cjs`, which unpkg and
 jsDelivr serve by default) it is the global `Jikz`: `Jikz.picture`, and

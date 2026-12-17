@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0-rc.1 — 2026-12-17
+## 1.0.0-rc.1 — 2026-12-18
 
 The release candidate for 1.0, on the npm tag `next`:
 `npm i @ozan.e/jikz@next`. Names and drawings change here once, so that
@@ -38,7 +38,7 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 `Jikz.svg` and `Jikz.panzoom`.
 
 **Charts are a package of their own**, at 0.x:
-`npm i @ozan.e/jikz-dataviz`, and import from `@ozan.e/jikz-dataviz`
+`npm i @ozan.e/jikz-dataviz@next`, and import from `@ozan.e/jikz-dataviz`
 what came from `@ozan.e/jikz/dataviz`. The names are the same.
 
 **Names that are gone**, each a second way to write something:

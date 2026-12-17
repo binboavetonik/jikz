@@ -1,6 +1,6 @@
 {
   "name": "@ozan.e/jikz-dataviz",
-  "version": "0.1.0",
+  "version": "0.1.0-rc.1",
   "description": "Charts for jikz: axes, series, legends, pies and sparklines, drawn into a jikz picture",
   "type": "module",
   "main": "./dist/index.js",

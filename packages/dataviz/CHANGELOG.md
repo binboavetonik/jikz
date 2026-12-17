@@ -1,6 +1,6 @@
 # Changelog — @ozan.e/jikz-dataviz
 
-## Unreleased: 0.1.0
+## 0.1.0-rc.1 — 2026-12-18
 
 The charts of jikz as a package of their own. They were
 `@ozan.e/jikz/dataviz` in jikz 0.10; what changed since then, in names
