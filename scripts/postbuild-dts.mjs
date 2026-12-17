@@ -5,14 +5,9 @@
  * vite-plugin-dts writes one .d.ts per source file with the source's
  * extensionless relative specifiers (`from './core/Point'`). That is
  * fine for `moduleResolution: bundler` but fails under Node16/NodeNext
- * ESM resolution, which requires explicit extensions. This script:
- *
- *   1. rewrites every relative specifier in dist/**\/*.d.ts to `.js`
- *      (or `/index.js` when the target is a directory), and
- *   2. writes a `.d.cts` twin of every declaration file with `.cjs`
- *      specifiers, so the `require` export condition gets CommonJS-
- *      shaped types instead of the ESM `.d.ts` (the package is
- *      `"type": "module"`, so a bare `.d.ts` is ESM-typed).
+ * ESM resolution, which requires explicit extensions. This script
+ * rewrites every relative specifier in dist/**\/*.d.ts to `.js` (or
+ * `/index.js` when the target is a directory).
  *
  * Per-file output (not a rolled-up bundle) is deliberate: it mirrors
  * the per-module ES build, so a consumer's bundler can drop the
@@ -79,11 +74,9 @@ let rewritten = 0
 for (const file of files) {
   const original = readFileSync(file, 'utf8')
   const esm = rewrite(file, original, '.js')
-  const cjs = rewrite(file, original, '.cjs')
   if (esm !== original) {
     writeFileSync(file, esm)
     rewritten++
   }
-  writeFileSync(file.replace(/\.d\.ts$/, '.d.cts'), cjs)
 }
-console.log(`postbuild-dts: ${files.length} declaration files, ${rewritten} specifier sets rewritten, ${files.length} .d.cts twins written`)
+console.log(`postbuild-dts: ${files.length} declaration files, ${rewritten} specifier sets rewritten`)

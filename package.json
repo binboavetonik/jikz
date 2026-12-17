@@ -3,7 +3,7 @@
   "version": "0.10.2",
   "description": "TikZ-inspired coordinate and drawing library for JavaScript/TypeScript",
   "type": "module",
-  "main": "./dist/index.cjs",
+  "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "unpkg": "./dist/jikz.umd.cjs",
@@ -65,184 +65,76 @@
   },
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
-      }
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./shapes": {
-      "import": {
-        "types": "./dist/shapes.d.ts",
-        "default": "./dist/shapes.js"
-      },
-      "require": {
-        "types": "./dist/shapes.d.cts",
-        "default": "./dist/shapes.cjs"
-      }
+      "types": "./dist/shapes.d.ts",
+      "default": "./dist/shapes.js"
     },
     "./layout": {
-      "import": {
-        "types": "./dist/layout/index.d.ts",
-        "default": "./dist/layout/index.js"
-      },
-      "require": {
-        "types": "./dist/layout/index.d.cts",
-        "default": "./dist/layout/index.cjs"
-      }
+      "types": "./dist/layout/index.d.ts",
+      "default": "./dist/layout/index.js"
     },
     "./decorations": {
-      "import": {
-        "types": "./dist/decorations.d.ts",
-        "default": "./dist/decorations.js"
-      },
-      "require": {
-        "types": "./dist/decorations.d.cts",
-        "default": "./dist/decorations.cjs"
-      }
+      "types": "./dist/decorations.d.ts",
+      "default": "./dist/decorations.js"
     },
     "./styles": {
-      "import": {
-        "types": "./dist/render/presets.d.ts",
-        "default": "./dist/render/presets.js"
-      },
-      "require": {
-        "types": "./dist/render/presets.d.cts",
-        "default": "./dist/render/presets.cjs"
-      }
+      "types": "./dist/render/presets.d.ts",
+      "default": "./dist/render/presets.js"
     },
     "./panzoom": {
-      "import": {
-        "types": "./dist/panzoom.d.ts",
-        "default": "./dist/panzoom.js"
-      },
-      "require": {
-        "types": "./dist/panzoom.d.cts",
-        "default": "./dist/panzoom.cjs"
-      }
+      "types": "./dist/panzoom.d.ts",
+      "default": "./dist/panzoom.js"
     },
     "./svg": {
-      "import": {
-        "types": "./dist/svg.d.ts",
-        "default": "./dist/svg.js"
-      },
-      "require": {
-        "types": "./dist/svg.d.cts",
-        "default": "./dist/svg.cjs"
-      }
+      "types": "./dist/svg.d.ts",
+      "default": "./dist/svg.js"
     },
     "./circuits": {
-      "import": {
-        "types": "./dist/ext/circuits/index.d.ts",
-        "default": "./dist/ext/circuits/index.js"
-      },
-      "require": {
-        "types": "./dist/ext/circuits/index.d.cts",
-        "default": "./dist/ext/circuits/index.cjs"
-      }
+      "types": "./dist/ext/circuits/index.d.ts",
+      "default": "./dist/ext/circuits/index.js"
     },
     "./gates": {
-      "import": {
-        "types": "./dist/ext/gates/index.d.ts",
-        "default": "./dist/ext/gates/index.js"
-      },
-      "require": {
-        "types": "./dist/ext/gates/index.d.cts",
-        "default": "./dist/ext/gates/index.cjs"
-      }
+      "types": "./dist/ext/gates/index.d.ts",
+      "default": "./dist/ext/gates/index.js"
     },
     "./dataviz": {
-      "import": {
-        "types": "./dist/ext/dataviz/index.d.ts",
-        "default": "./dist/ext/dataviz/index.js"
-      },
-      "require": {
-        "types": "./dist/ext/dataviz/index.d.cts",
-        "default": "./dist/ext/dataviz/index.cjs"
-      }
+      "types": "./dist/ext/dataviz/index.d.ts",
+      "default": "./dist/ext/dataviz/index.js"
     },
     "./petri": {
-      "import": {
-        "types": "./dist/ext/petri/index.d.ts",
-        "default": "./dist/ext/petri/index.js"
-      },
-      "require": {
-        "types": "./dist/ext/petri/index.d.cts",
-        "default": "./dist/ext/petri/index.cjs"
-      }
+      "types": "./dist/ext/petri/index.d.ts",
+      "default": "./dist/ext/petri/index.js"
     },
     "./angles": {
-      "import": {
-        "types": "./dist/ext/angles/index.d.ts",
-        "default": "./dist/ext/angles/index.js"
-      },
-      "require": {
-        "types": "./dist/ext/angles/index.d.cts",
-        "default": "./dist/ext/angles/index.cjs"
-      }
+      "types": "./dist/ext/angles/index.d.ts",
+      "default": "./dist/ext/angles/index.js"
     },
     "./automata": {
-      "import": {
-        "types": "./dist/ext/automata/index.d.ts",
-        "default": "./dist/ext/automata/index.js"
-      },
-      "require": {
-        "types": "./dist/ext/automata/index.d.cts",
-        "default": "./dist/ext/automata/index.cjs"
-      }
+      "types": "./dist/ext/automata/index.d.ts",
+      "default": "./dist/ext/automata/index.js"
     },
     "./er": {
-      "import": {
-        "types": "./dist/ext/er/index.d.ts",
-        "default": "./dist/ext/er/index.js"
-      },
-      "require": {
-        "types": "./dist/ext/er/index.d.cts",
-        "default": "./dist/ext/er/index.cjs"
-      }
+      "types": "./dist/ext/er/index.d.ts",
+      "default": "./dist/ext/er/index.js"
     },
     "./turtle": {
-      "import": {
-        "types": "./dist/ext/turtle/index.d.ts",
-        "default": "./dist/ext/turtle/index.js"
-      },
-      "require": {
-        "types": "./dist/ext/turtle/index.d.cts",
-        "default": "./dist/ext/turtle/index.cjs"
-      }
+      "types": "./dist/ext/turtle/index.d.ts",
+      "default": "./dist/ext/turtle/index.js"
     },
     "./spy": {
-      "import": {
-        "types": "./dist/ext/spy/index.d.ts",
-        "default": "./dist/ext/spy/index.js"
-      },
-      "require": {
-        "types": "./dist/ext/spy/index.d.cts",
-        "default": "./dist/ext/spy/index.cjs"
-      }
+      "types": "./dist/ext/spy/index.d.ts",
+      "default": "./dist/ext/spy/index.js"
     },
     "./projection": {
-      "import": {
-        "types": "./dist/ext/projection/index.d.ts",
-        "default": "./dist/ext/projection/index.js"
-      },
-      "require": {
-        "types": "./dist/ext/projection/index.d.cts",
-        "default": "./dist/ext/projection/index.cjs"
-      }
+      "types": "./dist/ext/projection/index.d.ts",
+      "default": "./dist/ext/projection/index.js"
     },
     "./mindmap": {
-      "import": {
-        "types": "./dist/ext/mindmap/index.d.ts",
-        "default": "./dist/ext/mindmap/index.js"
-      },
-      "require": {
-        "types": "./dist/ext/mindmap/index.d.cts",
-        "default": "./dist/ext/mindmap/index.cjs"
-      }
+      "types": "./dist/ext/mindmap/index.d.ts",
+      "default": "./dist/ext/mindmap/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -266,7 +158,7 @@
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "prepublishOnly": "npm run lint && npm run test && npm run build && npm run check:pkg",
-    "check:pkg": "publint && attw --pack .",
+    "check:pkg": "publint && attw --pack . --profile esm-only",
     "smoke:dist": "node scripts/smoke-dist.mjs",
     "test:coverage": "vitest run --coverage",
     "api:report": "vite-node scripts/api-report.ts",
@@ -311,7 +203,7 @@
   "bugs": "https://github.com/binboavetonik/jikz/issues",
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "publishConfig": {
     "access": "public"

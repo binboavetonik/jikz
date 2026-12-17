@@ -17,11 +17,8 @@ describe('every subpath is declared', () => {
   const pkg = json('package.json')
   const outputs = Object.entries({ '': 'src/index.ts', ...SUBPATHS }).map(([sub, file]) => [sub, outputOf(file)] as const)
 
-  it.each(outputs)('"%s" in package.json exports, for import and require', (sub, out) => {
-    expect(pkg.exports[sub ? `./${sub}` : '.']).toEqual({
-      import: { types: `./dist/${out}.d.ts`, default: `./dist/${out}.js` },
-      require: { types: `./dist/${out}.d.cts`, default: `./dist/${out}.cjs` },
-    })
+  it.each(outputs)('"%s" in package.json exports, as an ES module', (sub, out) => {
+    expect(pkg.exports[sub ? `./${sub}` : '.']).toEqual({ types: `./dist/${out}.d.ts`, default: `./dist/${out}.js` })
   })
 
   it('and no others', () => {
@@ -31,7 +28,7 @@ describe('every subpath is declared', () => {
   it('in typesVersions, for resolvers that do not read exports', () => {
     const expected = outputs.filter(([sub]) => sub).map(([sub, out]) => [sub, [`./dist/${out}.d.ts`]])
     expect(pkg.typesVersions['*']).toEqual(Object.fromEntries(expected))
-    expect(pkg.main).toBe('./dist/index.cjs')
+    expect(pkg.main).toBe('./dist/index.js')
   })
 
   it('in tsconfig paths', () => {

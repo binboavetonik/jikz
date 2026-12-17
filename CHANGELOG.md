@@ -9,7 +9,13 @@ Most of this is done by a script, to run while 0.10 is still installed:
 
 <!-- #region upgrade -->
 
-**Imports first.** Every name now has one place it is imported from.
+**Node 20.19 or 22.12 first.** 0.11 is ES modules only. Those Node
+versions, and later ones, load it with `import` and with `require()`;
+on older ones a CommonJS program needs `await import('@ozan.e/jikz')`.
+TypeScript checks a `require()` of an ES module from 5.8 on, with
+`module: nodenext`; before that, use `import()` or a bundler.
+
+**Imports next.** Every name now has one place it is imported from.
 TypeScript names each import that has to change, and most need only the
 other path:
 
@@ -216,9 +222,12 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
   `/svg` and `/panzoom` are new next to `/layout`, `/styles` and the
   extensions. The main one went from 589 names to 334, those a drawing
   needs, and no name is in two of them.
-- **`main` and `require('@ozan.e/jikz')` are the CommonJS modules**, not
-  the one-file build for `<script>` tags, which is
-  `dist/jikz.umd.cjs` as before and what unpkg and jsDelivr serve.
+- **ES modules only, on Node 20.19+ or 22.12+.** There is no CommonJS
+  build any more; those Node versions `require()` the ES modules, so
+  `require('@ozan.e/jikz')` keeps working there and loads the same
+  modules as `import`. The one-file build for `<script>` tags is
+  `dist/jikz.umd.cjs` as before, what unpkg and jsDelivr serve; it is no
+  longer what `require` gets.
 - **`stroke: 'blue!30'` throws**, and says to write `color('blue!30')`:
   SVG knows no such colour and drew nothing.
 - **A word means one thing.** Shapes, lines, paths and plots answer to

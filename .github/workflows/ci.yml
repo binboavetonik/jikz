@@ -1,10 +1,12 @@
 # Runs the same gates `prepublishOnly` runs before a release, plus the docs
 # build, on every push to master and every pull request.
 #
-# Two legs: Node 24 (matches .nvmrc) runs everything. Node 18 is the
-# library's engines floor (and TypeScript 5.0 that of its declarations); the dev toolchain itself needs Node 22.22+ or
-# 24.15+ (jsdom 30's engines field), so that leg builds the package and
-# runs the dist smoke test instead of the vitest suite.
+# Node 24 (matches .nvmrc) runs everything. The library's engines floor
+# is two releases, 20.19 and 22.12, the first of each line to require()
+# an ES module, and TypeScript 5.0 is that of its declarations. The dev
+# toolchain itself needs Node 22.22+ or 24.15+ (jsdom 30's engines
+# field), so those legs build the package and run the dist smoke test
+# instead of the vitest suite.
 name: CI
 
 on:
@@ -39,13 +41,16 @@ jobs:
         continue-on-error: true
 
   engines-floor:
-    name: Node 18, TypeScript 5.0 — build + dist smoke test
+    name: Node ${{ matrix.node }}, TypeScript 5.0 — build + dist smoke test
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['20.19.0', '22.12.0']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run build

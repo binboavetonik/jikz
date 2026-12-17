@@ -73,7 +73,7 @@ of what replaces it, and works until the next major one.
 
 | | from | |
 |---|---|---|
-| Node | 18 | a newer one is asked for only by a major version |
+| Node | 20.19 or 22.12 | a newer one is asked for only by a major version |
 | TypeScript | 5.0 | a minor version may ask for a newer one that has been out for two years |
 | browsers | ES2020 | a newer one is asked for only by a major version |
 

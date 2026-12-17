@@ -47,6 +47,10 @@ The ids you put on items and nodes are not changed.
 
 ## Node / SSR
 
+jikz is ES modules only and runs on Node 20.19+ or 22.12+. A CommonJS
+program there can `require('@ozan.e/jikz')` as well; it gets the same
+modules as `import`.
+
 ```ts
 import { picture, point, basicShapes } from '@ozan.e/jikz'
 

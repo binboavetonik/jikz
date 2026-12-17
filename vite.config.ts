@@ -19,8 +19,8 @@ export default defineConfig({
       // the same module graph, and scripts/postbuild-dts.mjs relies on
       // that layout.
       // scripts/postbuild-dts.mjs then adds .js extensions to the
-      // relative specifiers (Node16 resolution) and writes .d.cts twins
-      // for the require condition; `npm run check:pkg` verifies both.
+      // relative specifiers (Node16 resolution); `npm run check:pkg`
+      // verifies them.
       rollupTypes: false,
     }),
   ],
@@ -39,9 +39,14 @@ export default defineConfig({
         index: resolve(__dirname, 'src/index.ts'),
         ...Object.fromEntries(Object.values(SUBPATHS).map((file) => [outputOf(file), resolve(__dirname, file)])),
       },
-      formats: ['es', 'cjs'],
+      formats: ['es'],
     },
     rollupOptions: {
+      // ES modules only: Node 20.19+ and 22.12+ `require()` them. The
+      // UMD file, for a <script> tag, is built by vite.config.umd.ts:
+      // Rollup's name deconfliction leaks between a preserved-modules
+      // output and a single-file one in the same build, so the two
+      // cannot share a config.
       output: [
         // ES build keeps one file per source module. Together with
         // `"sideEffects": false` in package.json this is what lets a
@@ -54,22 +59,6 @@ export default defineConfig({
           preserveModulesRoot: 'src',
           entryFileNames: '[name].js',
           sourcemapExcludeSources: true,
-        },
-        // CommonJS, one file per module, for the `require` condition of
-        // every entry. The root one is among them: from the UMD file it
-        // had arrow tips, decorations and styles of its own, and what a
-        // subpath registered it did not know. The UMD file, for a
-        // <script> tag, is built by vite.config.umd.ts: Rollup's name
-        // deconfliction leaks between a preserved-modules output and a
-        // single-file one in the same build, so the two cannot share a
-        // config.
-        {
-          format: 'cjs',
-          preserveModules: true,
-          preserveModulesRoot: 'src',
-          entryFileNames: '[name].cjs',
-          exports: 'named',
-          sourcemap: false,
         },
       ],
     },

@@ -32,8 +32,9 @@ Useful scripts:
 
 CI (`.github/workflows/ci.yml`) runs lint, build, test, `check:pkg`, the
 dist smoke test and the docs build on Node 24, and build + smoke test on
-Node 18 (the `engines` floor — jsdom, which the vitest suite needs, does
-not run there) with TypeScript 5.0, the oldest the declarations are for.
+Node 20.19 and 22.12 (the `engines` floor — jsdom, which the vitest
+suite needs, does not run there) with TypeScript 5.0, the oldest the
+declarations are for.
 
 ## Layout
 
@@ -96,7 +97,8 @@ docs/         Concepts, tutorials, reference, generated cookbook
   on public seams only — `defineShape`, port anchors, `node({ rotate })`.
 - **Published declarations.** The build post-processes `dist/**/*.d.ts`
   (`scripts/postbuild-dts.mjs`), adding the extensions Node16 resolution
-  needs and writing `.d.cts` twins. Keep `rollupTypes` off in
+  needs. The package is ES modules only, with no `require` condition:
+  Node 20.19+ and 22.12+ `require()` them. Keep `rollupTypes` off in
   `vite.config.ts`: per-file declarations mirror the per-module ES build,
   so consumers can drop what they never import. `npm run check:pkg`
   (publint + attw) is the gate.

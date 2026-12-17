@@ -18,7 +18,8 @@ It takes four steps, and the first one before you install anything.
    turns every `in` of an edge, keeps `canvas` transforms what they were,
    and prints the places where you have to decide.
 
-2. **Install 0.11**: `npm i @ozan.e/jikz@0.11`.
+2. **Install 0.11**: `npm i @ozan.e/jikz@0.11`, on Node 20.19+ or
+   22.12+.
 
 3. **Let TypeScript say what is left.** A name that is gone is in the
    second table below, with what to write for it.

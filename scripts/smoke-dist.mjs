@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 /**
  * Smoke test for the BUILT package, runnable on any Node the library
- * supports (engines.node >= 18) — unlike the vitest suite, whose jsdom
- * environment needs Node 22.22+ / 24.15+. CI runs this on the Node 18 leg after
- * `npm run build`.
+ * supports (engines.node: ^20.19 or >=22.12) — unlike the vitest suite,
+ * whose jsdom environment needs Node 22.22+ / 24.15+. CI runs this on
+ * the oldest Node of each of the two lines after `npm run build`.
  *
- * Checks: the entries load with `import` and with `require` and agree on
- * their names, render a picture with a named shape and an arrow tip (the
+ * Checks: the entries load by the package's own name, through its
+ * exports, with `import` and with `require` (the package is ES modules
+ * only; those Node lines `require()` them) and agree on their names,
+ * render a picture with a named shape and an arrow tip (the
  * lazily-registered built-ins), escape text, share their registries,
- * ship sourcemaps, and have declarations that compile. The UMD file has the same in one global.
+ * ship sourcemaps, and have declarations that compile. The UMD file has
+ * the same in one global.
  */
 import { createRequire } from 'node:module'
 import { existsSync } from 'node:fs'
@@ -20,18 +23,18 @@ const require = createRequire(import.meta.url)
 const fail = (msg) => { console.error('smoke-dist: FAIL —', msg); process.exit(1) }
 
 const pkg = require(resolve(ROOT, 'package.json'))
+// By name, as a user writes it: '.' → '@ozan.e/jikz', './shapes' → '@ozan.e/jikz/shapes'.
+const named = (sub) => pkg.name + sub.slice(1)
 const load = {
-  esm: (sub) => import(resolve(ROOT, pkg.exports[sub].import.default)),
-  cjs: async (sub) => require(resolve(ROOT, pkg.exports[sub].require.default)),
+  esm: (sub) => import(named(sub)),
+  cjs: async (sub) => require(named(sub)),
 }
 const entries = Object.keys(pkg.exports).filter((sub) => sub !== './package.json')
 for (const sub of entries) {
-  const [a, b] = [await load.esm(sub), await load.cjs(sub)].map((m) => Object.keys(m).filter((k) => k !== 'default').sort())
+  const [a, b] = [await load.esm(sub), await load.cjs(sub)].map((m) => Object.keys(m).filter((k) => k !== 'default' && k !== '__esModule').sort())
   if (!a.length) fail(`${sub} exports nothing`)
   if (a.join() !== b.join()) fail(`${sub} has other names with import than with require`)
-  for (const types of [pkg.exports[sub].import.types, pkg.exports[sub].require.types]) {
-    if (!existsSync(resolve(ROOT, types))) fail(`missing ${types}`)
-  }
+  if (!existsSync(resolve(ROOT, pkg.exports[sub].types))) fail(`missing ${pkg.exports[sub].types}`)
 }
 
 const umd = require(resolve(ROOT, pkg.unpkg))
@@ -106,7 +109,7 @@ const host = ts.createCompilerHost(options)
 const { readFile, fileExists } = host
 host.readFile = (f) => (f === use ? program : readFile(f))
 host.fileExists = (f) => f === use || fileExists(f)
-const types = entries.map((sub) => resolve(ROOT, pkg.exports[sub].import.types))
+const types = entries.map((sub) => resolve(ROOT, pkg.exports[sub].types))
 const errors = ts.getPreEmitDiagnostics(ts.createProgram([use, ...types], options, host))
 if (errors.length) fail(`the declarations do not compile:\n${ts.formatDiagnostics(errors.slice(0, 10), { getCanonicalFileName: (f) => f, getCurrentDirectory: () => ROOT, getNewLine: () => '\n' })}`)
 

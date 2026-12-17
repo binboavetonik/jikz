@@ -34,6 +34,9 @@ npm install @ozan.e/jikz
 npm install katex
 ```
 
+It is ES modules only, for Node 20.19+ or 22.12+, which `require()` them
+too, and for any bundler.
+
 Every name is imported from one place:
 
 | Import | What is in it |
