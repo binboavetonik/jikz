@@ -234,34 +234,52 @@ function requiredShift(agg: ContourSeg[], contour: ContourSeg[], dist: number): 
 /**
  * Extend the running LEFT contour (the cross-min per primary interval)
  * with a newly placed child's left contour at cross offset `off`.
- * Children are placed in increasing cross order, so over primary already
- * covered the minimum stays with an earlier sibling; the new child only
- * wins past everything placed so far.
+ * Children are placed in increasing cross order, so wherever an earlier
+ * sibling reaches the minimum stays with it; the new child counts only
+ * where none does, which may be in a gap between an earlier sibling's
+ * node and its children as well as past them.
  */
 function extendUnion(union: ContourSeg[], contour: ContourSeg[], off: number): ContourSeg[] {
-  const base = union.length ? union[union.length - 1]!.end : -Infinity
-  const out = union.slice()
-  for (const seg of contour) {
-    if (seg.end <= base) continue
-    out.push({ start: Math.max(seg.start, base), end: seg.end, cross: seg.cross + off })
-  }
-  return out
+  return overlay(union, offsetContours(contour, off))
 }
 
 /**
  * Extend the running RIGHT contour (the cross-max per primary interval)
  * with a newly placed child's right contour at cross offset `off`.
  * Children are placed in increasing cross order, so the new child wins
- * over every primary interval it covers; earlier siblings only survive
- * past its far edge.
+ * wherever it reaches; earlier siblings stay where it does not, in the
+ * gaps of its contour too.
  */
 function replaceUnion(union: ContourSeg[], contour: ContourSeg[], off: number): ContourSeg[] {
-  const maxEnd = contour[contour.length - 1]!.end
-  const out = contour.map((seg) => ({ ...seg, cross: seg.cross + off }))
-  for (const seg of union) {
-    if (seg.end <= maxEnd) continue
-    out.push({ start: Math.max(seg.start, maxEnd), end: seg.end, cross: seg.cross })
+  return overlay(offsetContours(contour, off), union)
+}
+
+/**
+ * `top` with whatever of `under` it leaves uncovered: both sorted and
+ * disjoint, and so is the result. Linear in their combined length.
+ */
+function overlay(top: ContourSeg[], under: ContourSeg[]): ContourSeg[] {
+  const out: ContourSeg[] = []
+  let i = 0
+  const take = (seg: ContourSeg) => out.push(seg)
+  for (const seg of under) {
+    let start = seg.start
+    // Top segments that end before this one goes in first.
+    while (i < top.length && top[i]!.end <= start) take(top[i++]!)
+    while (start < seg.end) {
+      const t = top[i]
+      if (!t || t.start >= seg.end) {
+        take({ ...seg, start })
+        break
+      }
+      if (t.start > start) take({ ...seg, start, end: t.start })
+      start = Math.max(start, t.end)
+      // One that reaches past this segment waits for the next.
+      if (t.end > seg.end) break
+      take(top[i++]!)
+    }
   }
+  while (i < top.length) take(top[i++]!)
   return out
 }
 

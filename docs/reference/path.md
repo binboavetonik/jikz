@@ -108,6 +108,10 @@ arcs — into a `Path`. That makes an icon exported from a drawing tool
 a first-class jikz path: drawable, decoratable, measurable,
 splittable.
 
+Data with an error is read as a browser draws it: up to the last
+segment written in full. A warning says where it stopped (see
+`setWarningHandler`). Data that does not start with `M` is no path.
+
 ```ts
 import { pathFromSVG, subPath } from '@ozan.e/jikz'
 

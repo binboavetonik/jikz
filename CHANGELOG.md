@@ -493,6 +493,17 @@ what came from `@ozan.e/jikz/dataviz`. The names are the same.
 
 ### Fixed
 
+- **A tree drew one node over another.** With the default
+  `align: 'parent'` each level starts below its own parent, so the
+  levels of two branches need not line up. A tall node in one branch was
+  forgotten where it reached into the gap between a later sibling and
+  that sibling's children, and the next branch could slide over it. Such
+  trees come out wider now, with every node clear of the others.
+- **`pathFromSVG` read on past an error** in the data, skipping what it
+  could not read, and took an arc flag other than `0` or `1` for `0`. It
+  stops where a browser stops, after the last segment written in full,
+  and warns where that was; data that does not start with a move gives
+  no path.
 - **Charts.** A tooltip named values from elsewhere for a series that
   had ended, or had no bar there. Two charts in one picture hid and
   dimmed each other's series. A `chartView` showed what its legend had

@@ -738,6 +738,29 @@ describe('Tree', () => {
       expect(xs).toEqual(new Set([50]))
     })
 
+    it('remembers a sibling that reaches into the gap below a later one', () => {
+      // X is tall. Y is taller than Z, so between Y and its child there is
+      // a gap where Z's wide child sits, and where X still is. Merging
+      // Y's contour over X's forgot X in that gap, and Z's child slid
+      // over X.
+      const box = (name: string, width: number, height: number) => ({ content: { name, text: '', width, height } })
+      const result = treeFromSpec(
+        {
+          ...box('root', 20, 20),
+          children: [
+            box('X', 30, 200),
+            { ...box('Y', 30, 60), children: [box('y', 30, 20)] },
+            // Z ends at 70 and z starts at 90: in Y's gap, from 90 to 110.
+            { ...box('Z', 30, 40), children: [box('z', 400, 20)] },
+          ],
+        },
+        { at: point(0, 0), grow: 'down', levelSep: 20, siblingSep: GAP }
+      )
+      const [X, z] = [result.getNode('X')!, result.getNode('z')!]
+      expect(z.center.y - z.height / 2).toBeLessThan(X.center.y + X.height / 2)
+      expect(z.center.x - z.width / 2 - (X.center.x + X.width / 2)).toBeGreaterThanOrEqual(GAP - 1e-9)
+    })
+
     it('grows sideways with the same guarantees', () => {
       const result = treeFromSpec(
         {

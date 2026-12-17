@@ -146,6 +146,13 @@ their own.
   that was a straight line) passed the snapshot suite. Run
   `npm run check:examples` for the measurable half and
   `npm run preview:examples` for the rest.
+- **Invariants.** `test/invariants/` draws many seeded random cases and
+  checks what must hold for all of them: edges start and end on borders
+  and labels keep off their lines, decorations stay on their guides,
+  line widths keep their order, layouts do not overlap, SVG path data
+  reads as written. A failure names its seed, which reproduces it. When
+  one fails, decide first whether the rule or the code is wrong; where
+  TikZ does the same, narrow the rule and say why in the test.
 - **Bundle size.** `test/build/bundle-size.test.ts` builds small
   programs against the source (`scripts/bundles.ts`) and fails when one
   is more than 2% larger or smaller than recorded in

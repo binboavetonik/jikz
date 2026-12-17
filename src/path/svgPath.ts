@@ -16,8 +16,13 @@
  * parse time. Number tokenization follows the SVG grammar (sign-separated
  * runs, exponents, bare decimals), and arc flags are read as single
  * `0`/`1` characters so packed flags parse correctly.
+ *
+ * Data with an error is read as SVG says a browser draws it: up to the
+ * last segment written in full, with a warning that says where it
+ * stopped.
  */
 
+import { warn } from '../core/errors'
 import { Point, point } from '../core/Point'
 import { Path, type PathSegment } from './Path'
 
@@ -69,6 +74,11 @@ const COMMAND_RE = /([MLHVCSQTAZmlhvcsqtaz])([^MLHVCSQTAZmlhvcsqtaz]*)/g
  */
 export function parsePathData(d: string): PathSegment[] {
   const segments: PathSegment[] = []
+  /** What was read before an error at `at`, as a browser draws it. */
+  const stop = (at: number): PathSegment[] => {
+    warn(`SVG path data has an error at character ${at}, "${d.slice(at, at + 16)}": the path stops there, as in a browser.`)
+    return segments
+  }
   let cx = 0
   let cy = 0
   let sx = 0
@@ -84,6 +94,17 @@ export function parsePathData(d: string): PathSegment[] {
     const c = raw.toUpperCase()
     const relative = raw !== c
     const sc: Scanner = { s: m[2] ?? '', i: 0 }
+    // The first command is a move, with only separators before it; after
+    // it, a command's numbers run up to the next one.
+    if (!segments.length && (c !== 'M' || d.slice(0, m.index).trim())) return stop(0)
+    /** `n` numbers, or none read at all. */
+    const take = (n: number): number[] | null => {
+      const at = sc.i
+      const nums = readNumbers(sc, n)
+      if (!nums) sc.i = at
+      return nums
+    }
+    const before = segments.length
 
     switch (c) {
       case 'M':
@@ -91,7 +112,7 @@ export function parsePathData(d: string): PathSegment[] {
       case 'T': {
         let first = true
         for (;;) {
-          const nums = readNumbers(sc, 2)
+          const nums = take(2)
           if (!nums) break
           const x = relative ? cx + nums[0]! : nums[0]!
           const y = relative ? cy + nums[1]! : nums[1]!
@@ -125,7 +146,7 @@ export function parsePathData(d: string): PathSegment[] {
 
       case 'H': {
         for (;;) {
-          const nums = readNumbers(sc, 1)
+          const nums = take(1)
           if (!nums) break
           const x = relative ? cx + nums[0]! : nums[0]!
           segments.push({ type: 'L', points: [point(x, cy)] })
@@ -137,7 +158,7 @@ export function parsePathData(d: string): PathSegment[] {
 
       case 'V': {
         for (;;) {
-          const nums = readNumbers(sc, 1)
+          const nums = take(1)
           if (!nums) break
           const y = relative ? cy + nums[0]! : nums[0]!
           segments.push({ type: 'L', points: [point(cx, y)] })
@@ -149,7 +170,7 @@ export function parsePathData(d: string): PathSegment[] {
 
       case 'C': {
         for (;;) {
-          const nums = readNumbers(sc, 6)
+          const nums = take(6)
           if (!nums) break
           const cp1 = point(relative ? cx + nums[0]! : nums[0]!, relative ? cy + nums[1]! : nums[1]!)
           const cp2 = point(relative ? cx + nums[2]! : nums[2]!, relative ? cy + nums[3]! : nums[3]!)
@@ -165,7 +186,7 @@ export function parsePathData(d: string): PathSegment[] {
 
       case 'S': {
         for (;;) {
-          const nums = readNumbers(sc, 4)
+          const nums = take(4)
           if (!nums) break
           const cp1 =
             (prevCmd === 'C' || prevCmd === 'S') && prevCubicCp2
@@ -184,7 +205,7 @@ export function parsePathData(d: string): PathSegment[] {
 
       case 'Q': {
         for (;;) {
-          const nums = readNumbers(sc, 4)
+          const nums = take(4)
           if (!nums) break
           const cp = point(relative ? cx + nums[0]! : nums[0]!, relative ? cy + nums[1]! : nums[1]!)
           const end = point(relative ? cx + nums[2]! : nums[2]!, relative ? cy + nums[3]! : nums[3]!)
@@ -199,7 +220,8 @@ export function parsePathData(d: string): PathSegment[] {
 
       case 'A': {
         for (;;) {
-          const nums = readNumbers(sc, 3)
+          const at = sc.i
+          const nums = take(3)
           if (!nums) break
           const rx = Math.abs(nums[0]!)
           const ry = Math.abs(nums[1]!)
@@ -207,15 +229,20 @@ export function parsePathData(d: string): PathSegment[] {
 
           // Flags are single 0/1 characters (may be packed together or
           // against the following coordinate).
-          skipWs(sc)
-          const largeArc = sc.s[sc.i] === '1'
-          if (sc.i < sc.s.length) sc.i++
-          skipWs(sc)
-          const sweep = sc.s[sc.i] === '1'
-          if (sc.i < sc.s.length) sc.i++
-
-          const endNums = readNumbers(sc, 2)
-          if (!endNums) break
+          const flag = (): boolean | null => {
+            skipWs(sc)
+            const f = sc.s[sc.i]
+            if (f !== '0' && f !== '1') return null
+            sc.i++
+            return f === '1'
+          }
+          const largeArc = flag()
+          const sweep = largeArc === null ? null : flag()
+          const endNums = sweep === null ? null : take(2)
+          if (largeArc === null || sweep === null || !endNums) {
+            sc.i = at
+            break
+          }
           const x = relative ? cx + endNums[0]! : endNums[0]!
           const y = relative ? cy + endNums[1]! : endNums[1]!
 
@@ -235,6 +262,9 @@ export function parsePathData(d: string): PathSegment[] {
         break
       }
     }
+    // A command with nothing read, or with something it could not read.
+    skipWs(sc)
+    if (segments.length === before || sc.i < sc.s.length) return stop(m.index + 1 + sc.i)
   }
 
   return segments

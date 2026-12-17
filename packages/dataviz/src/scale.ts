@@ -440,7 +440,8 @@ export function niceNumber(range: number, round: boolean, about: AboutStrategy =
   } else {
     niceFraction = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10
   }
-  const step = niceFraction * 10 ** exponent
+  // Rounded against float drift: 10 × 10⁻⁶ is 0.000009999999999999999.
+  const step = Number((niceFraction * 10 ** exponent).toPrecision(12))
   return about === 'int' ? Math.max(1, Math.round(step)) : step
 }
 
@@ -524,7 +525,9 @@ export function niceTicks(
   const decade = Math.floor(Math.log10(rough))
   let best: { result: NiceTicks; score: number; plain: boolean; span: number } | undefined
   let fallback: NiceTicks | undefined
-  for (let e = decade - 1; e <= decade + 1; e++) {
+  // A count axis steps by 1 at the least, however narrow the range.
+  const lowest = about === 'int' ? Math.max(0, decade - 1) : decade - 1
+  for (let e = lowest; e <= Math.max(lowest, decade + 1); e++) {
     for (const rung of RUNGS[about]) {
       const step = Number((rung * 10 ** e).toPrecision(12))
       if (about === 'int' && !Number.isInteger(step)) continue
@@ -550,7 +553,7 @@ export function niceTicks(
       if (better) best = { result, score, plain, span }
     }
   }
-  return best?.result ?? fallback ?? ticksAt(min, max, niceNumber(span / Math.max(1, count - 1), true), exact)
+  return best?.result ?? fallback ?? ticksAt(min, max, niceNumber(span / Math.max(1, count - 1), true, about), exact)
 }
 
 /**

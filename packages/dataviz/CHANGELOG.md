@@ -11,3 +11,8 @@ and in drawings, is in
 - Imports: `@ozan.e/jikz/dataviz` → `@ozan.e/jikz-dataviz`, with the
   same names. jikz's upgrade script (`codemod-0.11.mjs`) rewrites them.
 - ES modules only, on Node 20.19+ or 22.12+, as jikz.
+- Fixed: an axis with `about: 'int'`, or `niceTicks(…, 'int')`, stepped
+  by fractions of one on a range narrower than a few units. It steps by
+  one at the least, as it says; on such a range that is two ticks round
+  it, or none inside it if `exact`. Steps also lost their float noise:
+  `niceNumber` gave `0.000009999999999999999` for `0.00001`.
