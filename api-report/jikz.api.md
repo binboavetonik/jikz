@@ -1607,7 +1607,7 @@ interface TrapeziumOptions extends BorderRotateOptions
 
 ## @ozan.e/jikz/layout
 
-36 exports
+36 exports, 6 of them experimental
 
 ```ts
 function chain(options: ChainOptions = {}): ChainBuilder;
@@ -1627,32 +1627,10 @@ interface ChainOptions extends LayoutOptions
   sep?: number
   drawEdges?: boolean
 type ChainResult = LayoutResult
-interface CircularOptions
-  radius?: number
-  startAngle?: number
-  order?: 'given' | 'degree'
 interface ClusterOptions
   padding?: number
   label?: string
   grow?: LayoutGrowth
-interface ForceOptions
-  width?: number
-  height?: number
-  iterations?: number
-  seed?: number
-  repulsion?: number
-  attraction?: number
-  nodeRadius?: number
-function graph(options: GraphOptions = {}): GraphBuilder;
-interface GraphBuilder
-  node(name: string, options?: Omit<NodeOptions, 'at'>): GraphBuilder
-  edge(from: string, to: string, options?: EdgeOptions): GraphBuilder
-  force(options?: ForceOptions): GraphBuilder
-  circular(options?: CircularOptions): GraphBuilder
-  build(): GraphResult
-interface GraphOptions extends LayoutOptions
-  anchor?: string
-type GraphResult = LayoutResult
 function layered(options?: LayeredOptions): LayeredBuilder;
 interface LayeredBuilder
   node(name: string, options?: Omit<NodeOptions, 'at'>): LayeredBuilder
@@ -1751,6 +1729,33 @@ interface TreeResult extends LayoutResult
   children(node: Node): Node[]
   parent(node: Node): Node | undefined
   readonly collapsed: readonly { node: Node; hidden: number; }[]
+```
+
+### Experimental
+
+```ts
+@experimental interface CircularOptions
+  radius?: number
+  startAngle?: number
+  order?: 'given' | 'degree'
+@experimental interface ForceOptions
+  width?: number
+  height?: number
+  iterations?: number
+  seed?: number
+  repulsion?: number
+  attraction?: number
+  nodeRadius?: number
+@experimental function graph(options: GraphOptions = {}): GraphBuilder;
+@experimental interface GraphBuilder
+  node(name: string, options?: Omit<NodeOptions, 'at'>): GraphBuilder
+  edge(from: string, to: string, options?: EdgeOptions): GraphBuilder
+  force(options?: ForceOptions): GraphBuilder
+  circular(options?: CircularOptions): GraphBuilder
+  build(): GraphResult
+@experimental interface GraphOptions extends LayoutOptions
+  anchor?: string
+@experimental type GraphResult = LayoutResult
 ```
 
 ## @ozan.e/jikz/decorations

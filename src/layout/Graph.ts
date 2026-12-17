@@ -30,7 +30,13 @@ import { edge, type EdgeOptions } from '../node/Edge'
 import { fan } from './fan'
 import { layoutNode, layoutResult, place, unknownNode, type LayoutOptions, type LayoutResult } from './shared'
 
-/** Options for the force-directed engine. */
+/**
+ * Options for the force-directed engine.
+ *
+ * @experimental With {@link graph}: these are the knobs of a small
+ * spring embedder, and a real one (TikZ's spring-electrical layouts)
+ * takes others.
+ */
 export interface ForceOptions {
   /** Width of the area the nodes spread over, px (default 400). */
   width?: number
@@ -48,7 +54,11 @@ export interface ForceOptions {
   nodeRadius?: number
 }
 
-/** Options for the circular engine. */
+/**
+ * Options for the circular engine.
+ *
+ * @experimental With {@link graph}.
+ */
 export interface CircularOptions {
   /** Radius of the ring, px. Default: large enough to keep the nodes apart. */
   radius?: number
@@ -58,7 +68,11 @@ export interface CircularOptions {
   order?: 'given' | 'degree'
 }
 
-/** Options for {@link graph}. */
+/**
+ * Options for {@link graph}.
+ *
+ * @experimental With {@link graph}.
+ */
 export interface GraphOptions extends LayoutOptions {
   /**
    * The point of the graph that sits at `at` — see
@@ -69,10 +83,18 @@ export interface GraphOptions extends LayoutOptions {
   anchor?: string
 }
 
-/** A built graph. */
+/**
+ * A built graph.
+ *
+ * @experimental With {@link graph}.
+ */
 export type GraphResult = LayoutResult
 
-/** Builder for {@link graph}. */
+/**
+ * Builder for {@link graph}.
+ *
+ * @experimental With {@link graph}.
+ */
 export interface GraphBuilder {
   /** Declare a node. Its text is its name unless the options say otherwise. */
   node(name: string, options?: Omit<NodeOptions, 'at'>): GraphBuilder
@@ -254,6 +276,12 @@ class GraphBuilderImpl implements GraphBuilder {
 /**
  * Start a graph layout — declare nodes and edges, pick an engine, and
  * `build()` into positioned nodes and edges.
+ *
+ * @experimental The force-directed engine works in a fixed area, has no
+ * pull toward the middle and gives every node the same radius; its
+ * options and its drawings will change when it is done properly, in
+ * any minor version. The circular engine comes with it, through the
+ * same builder. `tree`, `layered`, `chain` and `matrix` are stable.
  */
 export function graph(options: GraphOptions = {}): GraphBuilder {
   return new GraphBuilderImpl(options)

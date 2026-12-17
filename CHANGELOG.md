@@ -392,7 +392,10 @@ what came from `@ozan.e/jikz/dataviz`. The names are the same.
 - **What a version promises is written down** in
   [What you can count on](docs/concepts/stability.md): the API, the
   drawings, which interfaces you may implement, what is experimental, and
-  the oldest Node (18) and TypeScript (5.0), which CI now tries.
+  the oldest Node (20.19 or 22.12) and TypeScript (5.0), which CI now
+  tries. Experimental are `graph()` in `/layout`, with its force-directed
+  and circular layouts, and the split shapes in `/shapes`; any minor
+  version may change them. The rest, the extensions included, is stable.
 - **`definePalette({ brand: '#2563eb', soft: 'brand!20' })`** gives a
   `color()` with names of its own. `registerColor()` names a colour for
   the whole process, so also for the other requests a server answers.

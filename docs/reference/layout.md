@@ -361,9 +361,12 @@ graph({ at: point(20, 20) })
 For graphs with no hierarchy. `force()` is a spring embedder
 (Fruchterman–Reingold), the same for the same `seed`; `circular()` puts
 the nodes on a ring, by default one large enough for them. Edges that
-would cover each other are drawn apart, as in `layered`. Still
-experimental: `force()` knows nothing of the sizes of nodes, so give it
-room (`width`, `height`). Demo:
+would cover each other are drawn apart, as in `layered`.
+
+`graph()` is experimental, and any minor version may change its options
+and what it draws: `force()` works in a fixed area (`width`, `height`),
+has no pull toward the middle and gives every node the same radius, so
+give it room. `circular()` comes with it, through the same builder. Demo:
 [`examples/force-graph.ts`](../../examples/force-graph.ts).
 
 ## Placement helpers

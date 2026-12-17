@@ -64,6 +64,11 @@ They are marked `@experimental`, in the editor and in the
 minor version may change them; the changelog says how. Nothing that is
 not marked depends on them.
 
+That is `graph()` in `/layout`, with its force-directed and circular
+layouts, and in `/shapes` the shapes with parts, `rectangle split` and
+`circle split`. `tree`, `layered`, `chain` and `matrix` are stable, as
+are all the extensions of this package.
+
 ## Deprecation
 
 What is to go is marked `@deprecated` in a minor version, with the name
