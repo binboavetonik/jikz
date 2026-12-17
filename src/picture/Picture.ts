@@ -4,11 +4,11 @@ import type { ShapeSet } from '../geometry/ShapeKind'
 import { Transform } from '../core/Transform'
 import { measureLabel, measureFont } from '../text/labelLines'
 import type { Node } from '../node/Node'
-import { Edge } from '../node/Edge'
+import { arrowTips, Edge, type ArrowTipSpec } from '../node/Edge'
 import type { TextStyle } from '../text/Label'
 import { nameOf, type PictureRenderer, type Renderable, type RenderOptions, type TextOptions } from '../render/Renderer'
 import type { RenderStyle, StyleSpec } from '../render/StyleMapper'
-import type { ArrowTipDefinition } from '../render/ArrowTip'
+import { getArrowTip, layTips, resolveArrowTipKind, tipPen, type ArrowTipDefinition } from '../render/ArrowTip'
 import { SVGRenderer } from '../render/SVGRenderer'
 import type { MathRenderer } from '../render/MathRenderer'
 import type { SVGBuilder, ViewBoxSpec } from '../render/SVGBuilder'
@@ -31,6 +31,8 @@ import {
 } from './Container'
 import { mergeStyles } from '../render/StyleMapper'
 import { everyText, Paint, type StyleLevel } from './cascade'
+import { Path } from '../path/Path'
+import { toPath, type PathLike } from '../path/PathLike'
 import { pathFromSVG } from '../path/svgPath'
 import { Frame, type FrameOptions } from './Frame'
 import { Registry } from './registry'
@@ -277,9 +279,9 @@ export class Picture<S extends ShapeSet = {}> extends ItemContainer<S> {
    * Bounding box of everything in the picture, in picture space
    * (undefined when empty). Every transform is folded in but the
    * picture's own `canvas` (it is applied by `resolveViewBox`). Edges
-   * count along their whole route, with their labels. Text boxes are
-   * measured estimates; stroke widths and arrow tips are not included —
-   * pad in fit mode to cover them.
+   * count along their whole route, with their labels and arrow tips, as
+   * TikZ counts a tip's hull. Text boxes are measured estimates; stroke
+   * widths are not included, as in TikZ — pad in fit mode to cover them.
    */
   contentBounds(): [number, number, number, number] | undefined {
     let minX = Infinity
@@ -295,7 +297,14 @@ export class Picture<S extends ShapeSet = {}> extends ItemContainer<S> {
     // TikZ `use as bounding box`: flagged items, if any, are the box.
     const flagged = hasBoundingBoxItems(this.itemList)
     for (const item of this.itemList) {
-      growBounds(item, grow, { levels: this.cascade, math: this.mathRenderer, onlyFlagged: flagged })
+      growBounds(item, grow, {
+        levels: this.cascade,
+        frame: this.frame,
+        resolve: (spec, frame) => this.registry.resolveStyles(spec, frame),
+        math: this.mathRenderer,
+        arrowTips: this.options.arrowTips,
+        onlyFlagged: flagged,
+      })
     }
     return minX === Infinity ? undefined : [minX, minY, maxX, maxY]
   }
@@ -658,10 +667,12 @@ function hasBoundingBoxItems(items: readonly PictureItem[]): boolean {
 }
 
 /** What an item's bounds depend on besides itself. */
-interface Around {
-  /** The styles in force: labels are measured in the font they get. */
+interface Around extends Cascade {
+  /** The styles in force: labels are measured in the font they get, tips sized by the line they end. */
   levels: readonly StyleLevel[]
   math: MathRenderer | undefined
+  /** The picture's own arrow tips, before the registered ones. */
+  arrowTips?: Readonly<Record<string, ArrowTipDefinition>>
   /** The canvas transforms of the scopes around. */
   transform?: Transform
   /** Count only what is flagged `useAsBoundingBox`. */
@@ -676,8 +687,26 @@ function growBounds(
   const { transform, onlyFlagged, math, levels } = around
   const add = (b: readonly [number, number, number, number]) =>
     grow(transform ? mapBox(b, transform) : b)
-  const addEdge = (edge: Edge, text: TextStyle | undefined) => {
+  /** The box of each tip, turned to the way the line runs at its end, as the renderer draws it. */
+  const addTips = (line: Path, tips: { start: readonly ArrowTipSpec[]; end: readonly ArrowTipSpec[] }, style: RenderStyle) => {
+    const pen = tipPen(style)
+    if (!pen || (!tips.start.length && !tips.end.length) || line.segments.some((s) => s.type === 'Z')) return
+    for (const end of ['start', 'end'] as const) {
+      const row = tips[end].map((spec) => {
+        const kind = resolveArrowTipKind(spec.tip)
+        return { spec, def: around.arrowTips?.[kind] ?? getArrowTip(kind) }
+      })
+      const known = row.filter((t): t is { spec: ArrowTipSpec; def: ArrowTipDefinition } => t.def !== undefined)
+      // An unknown tip fails when it is drawn, with the list of known ones.
+      if (row.length === 0 || known.length < row.length) continue
+      const at = line.pointAt(end === 'end' ? 1 : 0)
+      const turn = Transform.translation(at.x, at.y).compose(Transform.rotation(line.tangentAt(end === 'end' ? 1 : 0)))
+      add(mapBox(layTips(known, end, pen).ink, turn))
+    }
+  }
+  const addEdge = (edge: Edge, text: TextStyle | undefined, style: RenderStyle) => {
     add(edge.bounds)
+    addTips(edge.path, edge.tipsIn(style), style)
     for (const label of edge.labels) {
       const { at, width, height, rotate = 0 } = edge.placeLabel(label, text, math)
       const box = [at.x - width / 2, at.y - height / 2, at.x + width / 2, at.y + height / 2] as const
@@ -691,10 +720,11 @@ function growBounds(
   if (item.kind === 'node') {
     add(item.node.bounds)
   } else if (item.kind === 'edge') {
-    addEdge(item.edge, { ...everyText(levels), ...item.options?.textStyle })
+    const style = mergeStyles(paintOf({}, 'edge', item.options, around).result)
+    addEdge(item.edge, { ...everyText(levels), ...item.options?.textStyle }, style)
   } else if (item.kind === 'bare') {
     if (item.obj instanceof Edge) {
-      addEdge(item.obj, item.options?.textStyle)
+      addEdge(item.obj, item.options?.textStyle, mergeStyles(paintOf(PATH_MODE_STYLE[item.mode], 'path', item.options, around).result))
     } else if (item.obj instanceof Point) {
       add([item.obj.x, item.obj.y, item.obj.x, item.obj.y])
     } else {
@@ -710,13 +740,19 @@ function growBounds(
         )
       }
       add(b)
+      // A line, an arc or a path with tips in its style.
+      const style = mergeStyles(paintOf(PATH_MODE_STYLE[item.mode], 'path', item.options, around).result)
+      const tips = arrowTips(style)
+      const obj = item.obj as object
+      const along = obj instanceof Path || 'toSVGPath' in obj || ('start' in obj && 'end' in obj)
+      if ((tips.start.length || tips.end.length) && along) addTips(toPath(obj as PathLike), tips, style)
     }
   } else if (item.kind === 'pen') {
     for (const sub of item.pen.items()) growBounds(sub, grow, around)
   } else if (item.kind === 'scope') {
     const local = item.scope.groupOptions.transform
     const next = local && transform ? transform.compose(local) : (local ?? transform)
-    const inside: Around = { ...around, transform: next, levels: item.scope.cascade }
+    const inside: Around = { ...around, transform: next, levels: item.scope.cascade, frame: item.scope.frame }
     const clipBounds = (item.scope.groupOptions.clip as { bounds?: readonly [number, number, number, number] } | undefined)?.bounds
     if (clipBounds) {
       // Nothing outside the clip paints: fit to the content ∩ clip.

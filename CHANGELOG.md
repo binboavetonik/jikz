@@ -499,6 +499,15 @@ what came from `@ozan.e/jikz/dataviz`. The names are the same.
   forgotten where it reached into the gap between a later sibling and
   that sibling's children, and the next branch could slide over it. Such
   trees come out wider now, with every node clear of the others.
+- **A fitted picture cut off arrow tips** that stood out past
+  everything else, as at the top of a diagram whose first line has
+  an arrow: `fit` left tips out of the box. It counts each tip now, as
+  wide and as long as it is meant to be, as TikZ counts a tip's hull;
+  line widths are still left to `padding`, as in TikZ.
+- **Text set next to a formula lost its space in SVG-to-image tools.**
+  The run after `$x$` in `'$x$ in m'` begins with a space, kept by
+  `white-space: pre`, which browsers read and resvg, librsvg and
+  Inkscape do not. Those runs carry `xml:space="preserve"` as well.
 - **`pathFromSVG` read on past an error** in the data, skipping what it
   could not read, and took an arc flag other than `0` or `1` for `0`. It
   stops where a browser stops, after the last segment written in full,

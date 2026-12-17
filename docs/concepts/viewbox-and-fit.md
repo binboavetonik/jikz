@@ -28,9 +28,10 @@ viewBox that wraps them, plus `padding`. Choose this when:
 - you're iterating and tired of nudging `width`/`height`,
 - you're porting TikZ and expect TikZ's auto-sizing behavior.
 
-`fit` measures the *compiled* scene, so labels and decorations count.
-Stroke widths and arrow tips do not: leave a few px of `padding` for
-them.
+`fit` measures the *compiled* scene, so labels, decorations and arrow
+tips count, a tip as wide and as long as it is meant to be, as TikZ
+counts it. Stroke widths do not, in TikZ either: leave a few px of
+`padding` for them.
 
 ## Canvas transforms interact with fit
 

@@ -18,3 +18,6 @@ etc/
 
 # vitest --coverage output
 coverage/
+
+# Raster test output to look at; the references are the .png files beside them.
+test/raster/images/*.actual.png

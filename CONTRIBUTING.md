@@ -153,6 +153,15 @@ their own.
   reads as written. A failure names its seed, which reproduces it. When
   one fails, decide first whether the rule or the code is wrong; where
   TikZ does the same, narrow the rule and say why in the test.
+- **Pixels.** `test/raster/` renders a few pictures with resvg, where
+  SVG text can be right and the drawing wrong (open tips, dashes, double
+  lines, text with formulas, shapes round text), and compares them with
+  the reference images in `test/raster/images/`. Text is set in KaTeX's
+  sans serif from `node_modules`, so every machine draws the same
+  pixels; it is narrower than the Helvetica jikz measures, so text next
+  to a formula shows small gaps a browser does not. When a picture
+  changes, look at the `.actual.png` the test leaves; if it is right,
+  rerun with `RASTER_UPDATE=1` and commit the new reference.
 - **Bundle size.** `test/build/bundle-size.test.ts` builds small
   programs against the source (`scripts/bundles.ts`) and fails when one
   is more than 2% larger or smaller than recorded in

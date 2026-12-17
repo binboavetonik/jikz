@@ -24,6 +24,7 @@
 import { JikzError } from '../core/errors'
 import type { ArrowTipSpec } from '../node/Edge'
 import type { Path } from '../path/Path'
+import type { RenderStyle } from './StyleMapper'
 import { pathFromSVG } from '../path/svgPath'
 
 /** What a tip looks like. */
@@ -151,6 +152,17 @@ export interface TipPen {
   weight?: number
 }
 
+/**
+ * The pen of a line in `style`, which its tips are sized by; none where
+ * nothing is stroked. PGF sizes a tip on a double line by 0.6 of its
+ * full width less 0.4 of its gap.
+ */
+export function tipPen({ stroke, strokeWidth: width = 1, doubleLine }: Partial<RenderStyle>): TipPen | undefined {
+  if (stroke === 'none' || width <= 0) return undefined
+  const double = doubleLine === true ? {} : doubleLine || undefined
+  return { color: stroke ?? '#000000', width, weight: double && 1.2 * width + 0.2 * (double.gap ?? 1.5) }
+}
+
 /** A tip at its size, px: its outline, its paint, and where it meets the line. */
 export interface FittedTip {
   outline: Path
@@ -158,6 +170,8 @@ export interface FittedTip {
   tip: number
   back: number
   line: number
+  /** How wide it is meant to be, outline and all: an outlined tip is drawn inside it. */
+  width: number
 }
 
 /** Draw one tip for a line. */
@@ -172,8 +186,10 @@ export function fitTip(def: ArrowTipDefinition, spec: ArrowTipSpec, pen: TipPen)
 
   let art: ArrowTipArtwork
   let outline: Path
+  let wide: number
   if ('draw' in def) {
-    art = def.draw({ length, width: across(def.width ?? 0.75), lineWidth: pen.width, outlined, reversed })
+    wide = across(def.width ?? 0.75)
+    art = def.draw({ length, width: wide, lineWidth: pen.width, outlined, reversed })
     outline = pathFromSVG(art.d)
   } else {
     const drawn = pathFromSVG(def.d)
@@ -181,7 +197,8 @@ export function fitTip(def: ArrowTipDefinition, spec: ArrowTipSpec, pen: TipPen)
     const sx = length / ((def.tip ?? x1) - (def.back ?? x0) || 1)
     const height = y1 - y0 || 1
     const scaled = (x: number | undefined) => (x === undefined ? undefined : x * sx)
-    outline = drawn.scale(sx, across(def.width ?? (height * sx) / length) / height)
+    wide = across(def.width ?? (height * sx) / length)
+    outline = drawn.scale(sx, wide / height)
     art = { ...def, tip: scaled(def.tip), back: scaled(def.back), line: scaled(def.line) }
   }
 
@@ -209,6 +226,7 @@ export function fitTip(def: ArrowTipDefinition, spec: ArrowTipSpec, pen: TipPen)
     back,
     // Arriving at the point of a reversed tip, the line runs on until the tip is wide enough to hide it.
     line: art.line ?? (reversed ? Math.max(back, tip - 1.5 * pen.width) : back),
+    width: wide,
   }
 }
 
@@ -216,8 +234,10 @@ export function fitTip(def: ArrowTipDefinition, spec: ArrowTipSpec, pen: TipPen)
 export interface TipRow {
   /** Each tip's path data and paint. */
   parts: { d: string; paint: Record<string, string | number> }[]
-  /** [minX, minY, maxX, maxY], strokes included. */
+  /** [minX, minY, maxX, maxY], strokes included, with room for mitred corners. */
   box: [number, number, number, number]
+  /** [minX, minY, maxX, maxY] of the outlines and half their strokes: what a bounding box counts, as TikZ's hull. */
+  ink: [number, number, number, number]
   /** How far from its end the line stops. */
   cut: number
 }
@@ -233,6 +253,7 @@ export function layTips(
   pen: TipPen
 ): TipRow {
   const box: TipRow['box'] = [Infinity, Infinity, -Infinity, -Infinity]
+  const ink: TipRow['ink'] = [Infinity, Infinity, -Infinity, -Infinity]
   let at = 0
   let cut = 0
   const parts = tips.map(({ def, spec }, i) => {
@@ -251,9 +272,18 @@ export function layTips(
     box[1] = Math.min(box[1], y0 - room)
     box[2] = Math.max(box[2], x1 + room)
     box[3] = Math.max(box[3], y1 + room)
+    // The outline and half its stroke; and the size the tip is meant to
+    // have, which a mitred corner of an outlined one reaches out to:
+    // from its back to its point, its width across — TikZ's hull.
+    const half = (Number(fitted.paint['stroke-width']) || 0) / 2
+    const ends = [fitted.tip, fitted.back].map((v) => (v * turn + x) * side)
+    ink[0] = Math.min(ink[0], x0 - half, ...ends)
+    ink[1] = Math.min(ink[1], y0 - half, -fitted.width / 2)
+    ink[2] = Math.max(ink[2], x1 + half, ...ends)
+    ink[3] = Math.max(ink[3], y1 + half, fitted.width / 2)
     return { d: placed.toSVGPath(4), paint: fitted.paint }
   })
-  return { parts, box, cut }
+  return { parts, box, ink, cut }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

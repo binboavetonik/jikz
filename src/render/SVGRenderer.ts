@@ -50,6 +50,7 @@ import {
   layTips,
   registeredArrowTips,
   resolveArrowTipKind,
+  tipPen,
   type ArrowTipDefinition,
   type TipRow,
 } from './ArrowTip'
@@ -301,15 +302,11 @@ export class SVGRenderer implements PictureRenderer {
     style: RenderStyle
   ): { d: string; attrs: SVGAttributes } {
     const attrs: SVGAttributes = {}
-    const width = style.strokeWidth ?? 1
-    if ((tips.start.length === 0 && tips.end.length === 0) || style.stroke === 'none' || width <= 0) {
-      return { d, attrs }
-    }
+    const pen = tipPen(style)
+    if ((tips.start.length === 0 && tips.end.length === 0) || !pen) return { d, attrs }
     let path = pathFromSVG(d)
     if (path.segments.some((s) => s.type === 'Z')) return { d, attrs }
     const double = doubleOf(style)
-    // PGF sizes a tip by 0.6 of a double line's full width less 0.4 of its gap.
-    const pen = { color: style.stroke ?? '#000000', width, weight: double && 1.2 * width + 0.2 * double.gap }
     const faint = style.strokeOpacity ?? 1
     const together = faint !== 1 && !double && (style.fill ?? 'none') === 'none'
     if (together) Object.assign(attrs, { opacity: faint * (style.opacity ?? 1), 'stroke-opacity': 1 })
@@ -1118,10 +1115,13 @@ export class SVGRenderer implements PictureRenderer {
             ...(font.fontStyle ? { 'font-style': font.fontStyle } : {}),
             fill: ink,
             // A run after a formula starts with the space before `in`:
-            // SVG collapses a leading space unless told to keep it, and
-            // browsers take that from CSS, not from `xml:space`.
+            // SVG collapses a leading space unless told to keep it.
+            // Browsers take that from CSS, not from `xml:space`; resvg,
+            // librsvg and Inkscape, which turn SVG into images, from
+            // `xml:space`, not from CSS.
             'text-anchor': 'start',
             style: 'white-space:pre',
+            'xml:space': 'preserve',
           }
           g.el('text', attrs, run.text)
         },
