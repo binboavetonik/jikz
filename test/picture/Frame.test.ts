@@ -9,7 +9,8 @@ import { point, polar } from '../../src/core/Point'
 import { circle } from '../../src/geometry/Circle'
 import { rect } from '../../src/geometry/Rectangle'
 import { arc } from '../../src/geometry/Arc'
-import { plot } from '../../src/geometry/Plot'
+import { plot, Plot } from '../../src/geometry/Plot'
+import { triangle, Triangle } from '../../src/geometry/Triangle'
 import { line } from '../../src/geometry/Line'
 import { Transform } from '../../src/core/Transform'
 import { basicShapes } from '../../src/geometry/shapes/basic'
@@ -110,6 +111,23 @@ describe('math frame', () => {
   it('a plot is written in the frame: y up, in units', () => {
     const svg = pic().draw(plot((x) => x * x, { domain: [0, 2], samples: 3 })).toSVG({ width: 100, height: 100 })
     expect(svg).toContain('M 0 0 L 10 -10 L 20 -40')
+  })
+
+  it('a triangle is written in the frame and stays a triangle', () => {
+    const p = pic()
+    const mapped = p.frame.renderable(triangle(point(0, 0), point(2, 0), point(0, 1)))
+    expect(mapped).toBeInstanceOf(Triangle)
+    expect(mapped.vertices).toEqual([point(0, 0), point(20, 0), point(0, -10)])
+    expect(p.draw(triangle(point(0, 0), point(2, 0), point(0, 1))).toSVG({ width: 100, height: 100 })).toContain(
+      'M 0 0 L 20 0 L 0 -10 Z'
+    )
+  })
+
+  it('a plot keeps its marks when mapped', () => {
+    const mapped = pic().frame.renderable(plot((x) => x, { domain: [0, 1], samples: 2, marks: { name: 'x' } }))
+    expect(mapped).toBeInstanceOf(Plot)
+    expect(mapped.marks).toEqual({ name: 'x' })
+    expect(mapped.points).toEqual([point(0, 0), point(10, -10)])
   })
 
   it('a text turns the way a node does', () => {

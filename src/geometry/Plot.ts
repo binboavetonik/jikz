@@ -78,6 +78,11 @@ export class Plot {
     this.marks = options.marks
   }
 
+  /** The same plot written in `frame`, in screen px — see `Frame`. Marks keep their size. */
+  mapFrame(frame: { point(p: Point): Point }): Plot {
+    return new Plot(this.points.map((p) => frame.point(p)), this)
+  }
+
   /**
    * Check if plot is empty
    */

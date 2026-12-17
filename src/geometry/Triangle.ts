@@ -9,7 +9,7 @@ import { scaling } from './scaling'
 /**
  * A triangle with specialized geometric properties.
  * Inherits the {@link Shape} contract from {@link Polygon}; only the
- * `type` tag is narrowed — moveTo/resize return Polygon instances, which
+ * `kind` tag is narrowed — moveTo/resize return Polygon instances, which
  * satisfies the interface (triangles are not preserved across resize).
  */
 export class Triangle extends Polygon {
@@ -17,6 +17,11 @@ export class Triangle extends Polygon {
 
   constructor(p1: PointLike, p2: PointLike, p3: PointLike) {
     super([p1, p2, p3])
+  }
+
+  /** The same triangle written in `frame`, in screen px — see `Frame`. */
+  mapFrame(frame: { point(p: Point): Point }): Triangle {
+    return new Triangle(frame.point(this.A), frame.point(this.B), frame.point(this.C))
   }
 
   // ─────────────────────────────────────────────────────────────────────────────

@@ -893,6 +893,7 @@ class Plot
   readonly closed: boolean
   readonly marks?: PlotMarkSpec
   constructor(points: Point[], options: Pick<PlotOptions, "closed" | "marks"> = {})
+  mapFrame(frame: { point(p: Point): Point; }): Plot
   get isEmpty(): boolean
   get bounds(): [ number, number, number, number ]
   translate(dx: number, dy: number): Plot
@@ -1330,6 +1331,7 @@ function triangle(p1: PointLike, p2: PointLike, p3: PointLike): Triangle;
 class Triangle extends Polygon
   override readonly kind: string = 'triangle'
   constructor(p1: PointLike, p2: PointLike, p3: PointLike)
+  mapFrame(frame: { point(p: Point): Point; }): Triangle
   get A(): Point
   get B(): Point
   get C(): Point

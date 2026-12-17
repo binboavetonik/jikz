@@ -30,10 +30,8 @@ import { Line } from '../geometry/Line'
 import { Circle } from '../geometry/Circle'
 import { Rectangle } from '../geometry/Rectangle'
 import { Polygon } from '../geometry/Polygon'
-import { Triangle } from '../geometry/Triangle'
 import { Arc } from '../geometry/Arc'
 import { Ellipse } from '../geometry/Ellipse'
-import { Plot } from '../geometry/Plot'
 import { Transform } from '../core/Transform'
 import { Path } from '../path/Path'
 import { isEven, mapRadii } from '../path/arcMath'
@@ -269,9 +267,6 @@ export class Frame {
       if (!this.upright) return new Polygon([p, q, r, s])
       return new Rectangle(Math.min(p.x, r.x), Math.min(p.y, r.y), Math.abs(r.x - p.x), Math.abs(r.y - p.y))
     }
-    if (obj instanceof Triangle) {
-      return new Triangle(this.point(obj.A), this.point(obj.B), this.point(obj.C))
-    }
     if (obj instanceof Polygon) return new Polygon(obj.vertices.map((v) => this.point(v)))
     if (obj instanceof Arc && this.even) {
       return new Arc(
@@ -281,7 +276,6 @@ export class Frame {
         this.angle(obj.endAngle)
       )
     }
-    if (obj instanceof Plot) return new Plot(obj.points.map((p) => this.point(p)), obj)
     if (obj instanceof Path) return this.path(obj)
     if ('toSVGPath' in obj && !isPaintable(obj)) return this.path(toPath(obj))
     throw new JikzError(
