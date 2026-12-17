@@ -149,7 +149,10 @@ describe('text measurement', () => {
     const text = div.querySelector('text') as SVGTextElement
     expect(text.getAttribute('font-family')).toBe('Georgia, serif')
     const measured = measureText('Quick brown fox, 1234', { fontFamily: 'Georgia, serif' }).width
-    expect(text.getComputedTextLength()).toBeCloseTo(measured, 2)
+    // Within 0.5%: on macOS the two agree to the hundredth of a px; on
+    // Linux Chrome lays out SVG text and canvas text 0.1% apart. Another
+    // face or size would be 5% off or more.
+    expect(Math.abs(text.getComputedTextLength() - measured) / measured).toBeLessThan(0.005)
   })
 
   it('agrees with Chrome on a face its tables are for', (ctx) => {
