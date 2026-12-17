@@ -21,6 +21,7 @@ import { SVG } from 'mathjax-full/js/output/svg.js'
 import { liteAdaptor } from 'mathjax-full/js/adaptors/liteAdaptor.js'
 import { RegisterHTMLHandler } from 'mathjax-full/js/handlers/html.js'
 import { AllPackages } from 'mathjax-full/js/input/tex/AllPackages.js'
+import { SafeHandler } from 'mathjax-full/js/ui/safe/SafeHandler.js'
 import { mathjaxAdapter, type MathRenderer } from '../src/index'
 
 let cached: MathRenderer | undefined
@@ -36,7 +37,9 @@ export function nodeMathJax(): MathRenderer {
   if (cached) return cached
 
   const adaptor = liteAdaptor()
-  RegisterHTMLHandler(adaptor)
+  // `safe` keeps \href{javascript:…}, \class, \style and the like out
+  // of the markup, as a page that sets its users' TeX needs.
+  SafeHandler(RegisterHTMLHandler(adaptor))
   const doc = mathjax.document('', {
     InputJax: new TeX({ packages: AllPackages }),
     OutputJax: new SVG({ fontCache: 'none' }),

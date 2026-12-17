@@ -234,4 +234,16 @@ describe('KaTeX in the browser', () => {
     const bases = [...div.querySelectorAll('.katex-html .base')].map((b) => Math.round(b.getBoundingClientRect().top))
     expect(new Set(bases).size).toBe(1)
   })
+
+  it('sets a formula in the colour and size of the text it stands for', () => {
+    setDefaultMathRenderer(katexAdapter(katex))
+    const pic = picture()
+    pic.node('a', { at: point(0, 0), text: '$x$', textStyle: { fill: '#7c3aed', fontSize: 22 } })
+    const div = box()
+    pic.mount(div, { fit: true })
+    const set = getComputedStyle(div.querySelector('.katex')!)
+    expect(set.color).toBe('rgb(124, 58, 237)')
+    // KaTeX sets its formulas at 1.21 em.
+    expect(Number.parseFloat(set.fontSize)).toBeCloseTo(22 * 1.21, 1)
+  })
 })

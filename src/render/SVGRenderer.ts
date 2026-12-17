@@ -1023,7 +1023,9 @@ export class SVGRenderer implements PictureRenderer {
       return nested
     }
 
-    const fo = container.el('foreignObject', { width, height, x, y, overflow: 'visible' })
+    // Colour and size as attributes, which the HTML inherits: a value
+    // there is one value, where in `style` it could add a declaration.
+    const fo = container.el('foreignObject', { width, height, x, y, overflow: 'visible', color: ink, 'font-size': fontSize })
     // white-space:nowrap is essential: KaTeX emits MULTIPLE `.base`
     // spans (e.g. for `A \\cap B`), and katex.css applies nowrap only
     // per `.base` — without a container-level nowrap the second base
@@ -1035,7 +1037,7 @@ export class SVGRenderer implements PictureRenderer {
     fo.raw(
       `<div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;` +
       `justify-content:center;align-items:center;width:100%;height:100%;` +
-      `white-space:nowrap;font-size:${fontSize}px;color:${escape(ink)}">${markup}</div>`
+      `white-space:nowrap">${markup}</div>`
     )
     return fo
   }

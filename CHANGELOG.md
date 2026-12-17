@@ -508,6 +508,27 @@ what came from `@ozan.e/jikz/dataviz`. The names are the same.
   The run after `$x$` in `'$x$ in m'` begins with a space, kept by
   `white-space: pre`, which browsers read and resvg, librsvg and
   Inkscape do not. Those runs carry `xml:space="preserve"` as well.
+- **A colour could add a CSS declaration to a KaTeX formula.** The
+  formula's colour and size were written into its `style`, where
+  `'red;background-image:url(…)'` became a second declaration, and
+  with it a request to any address. They are presentation attributes
+  on its `foreignObject` now, which hold one value each; the HTML
+  inherits them as before.
+- **Some input made the SVG string invalid XML**, so that a file or an
+  `<img>` holding it did not load, though `mount` drew it:
+  - a control character in a formula's TeX, which KaTeX and MathJax pass
+    on: raw fragments drop what XML cannot hold, as text does;
+  - an error in MathJax's output, `title="Misplaced &"`: the adapter
+    escapes the `&` and `<` MathJax's serializers leave, and writes a
+    browser's `&nbsp;` as `&#160;`;
+  - an attribute name with a prefix, `xlink:href` among them, which no
+    picture declares: it throws now, and the message says to write
+    `href`. `xmlns` may only say SVG.
+- **The string and the DOM could differ on whitespace.** XML reads a
+  carriage return in text as a line break, and a tab or a line break
+  in an attribute as a space, where `mount` kept them; `toSVG` writes
+  them as character references now. A label of nothing XML can hold
+  makes no empty text node in the DOM.
 - **A fill pattern given by its TikZ name** (`fillPattern: 'north east
   lines'`, from JavaScript) failed with a bare `TypeError`. It names
   the value to use now: `fillPatterns['north east lines']`.

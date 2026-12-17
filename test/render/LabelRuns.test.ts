@@ -182,7 +182,7 @@ describe('a node with a mixed label', () => {
       .toSVG()
     expect(textRuns(svg)[0]!.attrs).toContain('font-style="italic"')
     expect(textRuns(svg)[0]!.attrs).toContain('font-size="20"')
-    expect(svg).toContain('font-size:20px')
+    expect(svg).toMatch(/<foreignObject [^>]*font-size="20"/)
   })
 })
 
@@ -194,8 +194,8 @@ describe('math on edges', () => {
 
   it('is set at the size of any other edge label', () => {
     for (const text of ['$k$', 'rate $k$']) {
-      expect(edge({ text }), text).toContain('font-size:14px')
-      expect(edge({ text, style: { fontSize: 9 } }), text).toContain('font-size:9px')
+      expect(edge({ text }), text).toMatch(/<foreignObject [^>]*font-size="14"/)
+      expect(edge({ text, style: { fontSize: 9 } }), text).toMatch(/<foreignObject [^>]*font-size="9"/)
     }
     expect(textRuns(edge({ text: 'rate $k$' }))[0]!.attrs).toContain('font-size="14"')
   })

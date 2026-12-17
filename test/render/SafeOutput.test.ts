@@ -24,8 +24,18 @@ describe('names and values', () => {
     c.el('g><script')
     expect(() => c.toSVG()).toThrow('is not a name')
     const ok = new SVGBuilder()
-    ok.el('circle', { 'xlink:href': '#a', 'data-x.y': 1, _own: 1 })
+    ok.el('circle', { 'xml:space': 'preserve', 'data-x.y': 1, _own: 1 })
     expect(() => ok.toSVG()).not.toThrow()
+    // No prefix but xml's is declared: one of any other makes no XML.
+    const xlink = new SVGBuilder()
+    xlink.el('use', { 'xlink:href': '#a' })
+    expect(() => xlink.toSVG()).toThrow('"xlink:href": an SVG attribute has no "xlink:" prefix now; write href.')
+    const other = new SVGBuilder()
+    other.el('g', { 'a:b': 1 })
+    expect(() => other.toSVG()).toThrow('has no "a:" prefix')
+    const elsewhere = new SVGBuilder()
+    elsewhere.el('g', { xmlns: 'http://www.w3.org/1999/xhtml' })
+    expect(() => elsewhere.toSVG()).toThrow('an element in a picture is SVG')
   })
 
   it.each([

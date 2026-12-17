@@ -151,7 +151,16 @@ function mathjaxSvg(out: { outerHTML?: string } | string): string {
   const markup = typeof out === 'string' ? out : (out.outerHTML ?? '')
   const start = markup.indexOf('<svg')
   const end = markup.lastIndexOf('</svg>')
-  return start === -1 || end === -1 ? markup : markup.slice(start, end + '</svg>'.length)
+  const svg = start === -1 || end === -1 ? markup : markup.slice(start, end + '</svg>'.length)
+  // MathJax's serializers are HTML's. An error message comes out as
+  // `title="Misplaced &"` and `<title>Misplaced &</title>`, which is no
+  // XML, and an SVG file holding it does not load: a `&` that starts no
+  // reference is escaped, and so is a `<` in an attribute. A browser
+  // writes a no-break space by a name XML does not have.
+  return svg
+    .replace(/&(?!(?:[a-z][\w.-]*|#\d+|#x[\da-f]+);)/gi, '&amp;')
+    .replace(/="[^"]*"/g, (v) => v.replace(/</g, '&lt;'))
+    .replace(/&nbsp;/g, '&#160;')
 }
 
 /**
@@ -179,6 +188,13 @@ function mathjaxSvg(out: { outerHTML?: string } | string): string {
  * `svg: { fontCache: 'none' }` (or `'local'`): the default global
  * cache draws glyphs through `<use>` references into a page-level
  * sprite, which a standalone SVG does not carry.
+ *
+ * With TeX from your users, load MathJax's `safe` extension
+ * (`SafeHandler` from `mathjax-full/js/ui/safe/SafeHandler.js`, or
+ * `ui/safe` in the browser loader). Without it MathJax follows
+ * `\href{javascript:…}` into a link, and `\class`, `\cssId` and
+ * `\style` into markup; the adapter passes on what MathJax returns.
+ * KaTeX refuses those unless its `trust` option is set.
  */
 export function mathjaxAdapter(mathjax: MathJaxLike): MathRenderer {
   const cache = new Map<string, string>()

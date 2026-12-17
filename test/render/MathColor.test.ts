@@ -22,7 +22,7 @@ const node = (mathRenderer: MathRenderer | undefined, extra: Record<string, unkn
 
 /** The colour a math embedding carries, whichever kind it is. */
 const inkOf = (svg: string): string | undefined =>
-  svg.match(/<svg color="([^"]+)"[^>]*overflow="visible"/)?.[1] ?? svg.match(/font-size:\d+px;color:([^"]+)"/)?.[1]
+  svg.match(/<(?:svg|foreignObject) color="([^"]+)"[^>]*overflow="visible"/)?.[1]
 
 describe('math takes the colour plain text would', () => {
   it('a node: the text fill, else the node stroke, else black — in both embeddings', () => {
@@ -43,8 +43,8 @@ describe('math takes the colour plain text would', () => {
   })
 
   it('a node keeps the font size it was measured with', () => {
-    expect(node(html, { textStyle: { fontSize: 22 } })).toContain('font-size:22px')
-    expect(node(html)).toContain('font-size:14px')
+    expect(node(html, { textStyle: { fontSize: 22 } })).toMatch(/<foreignObject [^>]*font-size="22"/)
+    expect(node(html)).toMatch(/<foreignObject [^>]*font-size="14"/)
   })
 
   it('an edge label: its own style, else the edge textStyle, else the pen', () => {
@@ -67,7 +67,7 @@ describe('math takes the colour plain text would', () => {
       return pic.toSVG({ width: 100, height: 100 })
     }
     expect(inkOf(bare({ fill: '#be123c', fontSize: 18 }))).toBe('#be123c')
-    expect(bare({ fill: '#be123c', fontSize: 18 })).toContain('font-size:18px')
+    expect(bare({ fill: '#be123c', fontSize: 18 })).toMatch(/<foreignObject [^>]*font-size="18"/)
     expect(inkOf(bare())).toBe('#000000')
   })
 

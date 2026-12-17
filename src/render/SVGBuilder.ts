@@ -215,13 +215,20 @@ const ATTR_DECIMALS = 6
 const LONG_DECIMAL = /-?\d+(\.\d{7,}(e[-+]?\d+)?|(\.\d+)?e-\d+)/g
 
 /** Attributes whose text is made of coordinates, or animates them; any other is left as it is written. */
+const SVG_NS = 'http://www.w3.org/2000/svg'
+
 const COORDINATES = /^(d|points|viewBox|stroke-dasharray|(gradientT|patternT|t)ransform|values|from|to|by)$/
 
 /** Attributes that are a colour. */
 const PAINTS = /^(fill|stroke|color|stop-color|flood-color)$/
 
-/** What the XML names of elements and attributes look like, so that nobody's data ends up as markup. */
-const XML_NAME = /^[A-Za-z_][\w:.-]*$/
+/**
+ * What the XML names of elements and attributes look like, so that
+ * nobody's data ends up as markup. An attribute may be in the namespace
+ * every document has, as `xml:space` is; no other prefix is declared.
+ */
+const XML_NAME = /^[A-Za-z_][\w.-]*$/
+const ATTRIBUTE_NAME = /^(xml:)?[A-Za-z_][\w.-]*$/
 
 /** What XML cannot have in it, not even escaped: control characters and halves of a pair. */
 const NOT_XML = /[\0-\x08\v\f\x0e-\x1f￾￿\p{Cs}]/gu
@@ -233,8 +240,13 @@ function roundAttrNumber(n: number): string {
 }
 
 /** Throws on a name that is not one. */
-function checkName(name: string): void {
-  if (!XML_NAME.test(name)) throw new JikzError('invalid-argument', `${JSON.stringify(name)} is not a name for an SVG element or attribute.`)
+function checkName(name: string, pattern = XML_NAME): void {
+  if (!pattern.test(name)) {
+    const prefix = /^(\w+):/.exec(name)?.[1]
+    throw new JikzError('invalid-argument', prefix && pattern === ATTRIBUTE_NAME
+      ? `${JSON.stringify(name)}: an SVG attribute has no "${prefix}:" prefix${prefix === 'xlink' ? ' now; write href' : ''}.`
+      : `${JSON.stringify(name)} is not a name for an SVG element or attribute.`)
+  }
 }
 
 /**
@@ -249,7 +261,9 @@ function attributes(el: SVGNode): [name: string, value: string][] {
   return Object.entries(el.attrs)
     .filter(([, v]) => v !== undefined && v !== null)
     .map(([name, v]) => {
-      checkName(name)
+      checkName(name, ATTRIBUTE_NAME)
+      // A namespace of its own would take the element out of SVG.
+      if (name === 'xmlns' && v !== SVG_NS) throw new JikzError('invalid-argument', `<${el.tag}> would have xmlns="${String(v)}": an element in a picture is SVG.`)
       const numeric = typeof v === 'number' ? !/^(data|aria)-/.test(name) : COORDINATES.test(name)
       const text = String(v).replace(NOT_XML, '')
       if (text.includes('!') && PAINTS.test(name)) {
@@ -271,36 +285,51 @@ export function serialize(el: SVGNode): string {
     .join('')
   // Text content and children (e.g. <animate>) coexist: text first.
   const inner =
-    escape(el.text ?? '') + el.children.map((c) => ('raw' in c ? c.raw : serialize(c))).join('')
+    escapeText(el.text ?? '') + el.children.map((c) => ('raw' in c ? c.raw.replace(NOT_XML, '') : serialize(c))).join('')
   const open = el.tag + attrs
   return inner || el.text !== undefined ? `<${open}>${inner}</${el.tag}>` : `<${open}/>`
 }
 
-/** Text made safe to stand in markup, between tags or in an attribute. */
-export function escape(s: string): string {
+/**
+ * Text made safe to stand between tags: what XML cannot hold dropped,
+ * markup escaped, and a carriage return written out, which XML would
+ * read as a line break.
+ */
+function escapeText(s: string): string {
   return s
     .replace(NOT_XML, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+    .replace(/\r/g, '&#13;')
+}
+
+/**
+ * Text made safe to stand in markup, between tags or in an attribute,
+ * where XML would read a tab or a line break as a space.
+ */
+export function escape(s: string): string {
+  return escapeText(s).replace(/\t/g, '&#9;').replace(/\n/g, '&#10;')
 }
 
 // ─────────────────────────────────────────────────────────────────
 // DOM construction (browser-only)
 // ─────────────────────────────────────────────────────────────────
 
-const SVG_NS = 'http://www.w3.org/2000/svg'
 const XHTML_NS = 'http://www.w3.org/1999/xhtml'
+const XML_NS = 'http://www.w3.org/XML/1998/namespace'
 
 function createDOM(node: SVGNode): globalThis.Element {
   const el = document.createElementNS(SVG_NS, node.tag)
-  for (const [name, value] of attributes(node)) el.setAttribute(name, value)
+  for (const [name, value] of attributes(node)) {
+    if (name.startsWith('xml:')) el.setAttributeNS(XML_NS, name, value)
+    else el.setAttribute(name, value)
+  }
   // Text first (a text node — assigning textContent would wipe children),
   // then children such as <animate>.
-  if (node.text !== undefined) {
-    el.appendChild(document.createTextNode(node.text.replace(NOT_XML, '')))
-  }
+  const text = node.text?.replace(NOT_XML, '')
+  if (text) el.appendChild(document.createTextNode(text))
   for (const child of node.children) {
     if ('raw' in child) {
       // Parse the markup in an element of the namespace it is written
@@ -309,7 +338,7 @@ function createDOM(node: SVGNode): globalThis.Element {
         node.tag === 'foreignObject'
           ? document.createElementNS(XHTML_NS, 'div')
           : document.createElementNS(SVG_NS, 'g')
-      tmp.innerHTML = child.raw
+      tmp.innerHTML = child.raw.replace(NOT_XML, '')
       while (tmp.firstChild) el.appendChild(tmp.firstChild)
     } else {
       el.appendChild(createDOM(child))

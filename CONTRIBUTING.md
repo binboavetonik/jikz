@@ -169,6 +169,12 @@ their own.
   KaTeX formulas on the baseline of the text beside them. It drives the
   Chrome you have installed, so it downloads no browser; `npm test`
   leaves these out.
+- **Security.** `test/security/` puts hostile text, ids, classes,
+  attribute names and values, colours and TeX everywhere they reach the
+  output, through `toSVG` and `mount` (see [SECURITY.md](SECURITY.md)
+  for what it promises), and lays every example and a thousand random
+  pictures side by side on one page to check that no two definitions
+  share an id. A failure names the seed that reproduces it.
 - **Bundle size.** `test/build/bundle-size.test.ts` builds small
   programs against the source (`scripts/bundles.ts`) and fails when one
   is more than 2% larger or smaller than recorded in

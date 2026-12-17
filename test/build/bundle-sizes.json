@@ -8,19 +8,19 @@
     "gzip": 2134
   },
   "picture": {
-    "minified": 133439,
-    "gzip": 46571
+    "minified": 134156,
+    "gzip": 46850
   },
   "picture with allShapes": {
-    "minified": 159267,
-    "gzip": 55618
+    "minified": 159984,
+    "gzip": 55905
   },
   "decoration": {
     "minified": 27476,
     "gzip": 10154
   },
   "everything in jikz": {
-    "minified": 181786,
-    "gzip": 61735
+    "minified": 182639,
+    "gzip": 62083
   }
 }

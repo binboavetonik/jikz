@@ -131,7 +131,7 @@ describe('MathRenderer injection', () => {
     expect(last![1]).toBeGreaterThan(first![1])
     // Ink: both the text runs and the formula take the label's fill.
     expect((svg.match(/fill="#336699"/g) ?? []).length).toBe(2)
-    expect(svg).toContain('color:#336699')
+    expect(svg).toMatch(/<foreignObject color="#336699"/)
   })
 
   it('a label that is one formula still takes the single-math path', () => {
