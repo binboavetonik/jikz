@@ -77,7 +77,7 @@ export default defineConfig({
           { text: 'Node, SSR & browser', link: '/concepts/node-ssr-browser' },
           { text: 'Writing an extension', link: '/concepts/extending' },
           { text: 'What you can count on', link: '/concepts/stability' },
-          { text: 'Upgrading to 0.11', link: '/upgrading' },
+          { text: 'Upgrading to 1.0', link: '/upgrading' },
         ],
       },
       {

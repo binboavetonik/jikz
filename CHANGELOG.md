@@ -1,15 +1,20 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.1 — 2026-12-17
 
-### Upgrading to 0.11
+The release candidate for 1.0, on the npm tag `next`:
+`npm i @ozan.e/jikz@next`. Names and drawings change here once, so that
+they do not change again within 1.x; until 1.0.0 a later candidate may
+still change them, if trying this one shows they are wrong.
+
+### Upgrading to 1.0
 
 Most of this is done by a script, to run while 0.10 is still installed:
 [how to upgrade](https://binboavetonik.github.io/jikz/upgrading).
 
 <!-- #region upgrade -->
 
-**Node 20.19 or 22.12 first.** 0.11 is ES modules only. Those Node
+**Node 20.19 or 22.12 first.** 1.0 is ES modules only. Those Node
 versions, and later ones, load it with `import` and with `require()`;
 on older ones a CommonJS program needs `await import('@ozan.e/jikz')`.
 TypeScript checks a `require()` of an ES module from 5.8 on, with
@@ -38,7 +43,7 @@ what came from `@ozan.e/jikz/dataviz`. The names are the same.
 
 **Names that are gone**, each a second way to write something:
 
-| 0.10 | 0.11 |
+| 0.10 | 1.0 |
 |---|---|
 | `nodeRight(a, 40, opts)`, `nodeLeft`, `nodeAbove`, `nodeBelow`, `nodeAt` | `a.rightOf(40, opts)`, `leftOf`, `above`, `below`; in a picture `{ rightOf: 'A', distance: 40 }` |
 | `nodeAboveLeft`, `nodeAboveRight`, `nodeBelowLeft`, `nodeBelowRight` | `{ aboveLeft: 'A' }` and so on, in a picture |
@@ -66,7 +71,7 @@ what came from `@ozan.e/jikz/dataviz`. The names are the same.
 
 **Names that changed**, so that a word means the same thing everywhere:
 
-| 0.10 | 0.11 |
+| 0.10 | 1.0 |
 |---|---|
 | `shape.type`, and `readonly type = 'house'` in a shape of your own | `kind`, as points, lines, paths and nodes have it. Gradients, fadings and animations keep their `type` |
 | `bendAngle` on an edge | `bend`: degrees, or `'left'` and `'right'`, as `to()` has it |
@@ -98,7 +103,7 @@ what came from `@ozan.e/jikz/dataviz`. The names are the same.
 
 **Then what drawings do:**
 
-| 0.10 | 0.11 |
+| 0.10 | 1.0 |
 |---|---|
 | `arc(c, r, 300, 60)` wrapped through east | angles are taken as written, so that goes 240° back; write `300, 420` (or `-60, 60`) |
 | `arc(c, r, 90, 0, true)`, the `clockwise` flag | `arc(c, r, 90, 0)` — the angles say which way; `arc(c, r, 0, 270, true)` is `0, -90` |
@@ -384,11 +389,11 @@ what came from `@ozan.e/jikz/dataviz`. The names are the same.
   measured as the picture will set them; `warn(message)` goes through
   the handler of `setWarningHandler()`. The charts needed nothing else
   that was not public.
-- **A script for the upgrade**, `scripts/codemod-0.11.mjs`: it moves the
+- **A script for the upgrade**, `scripts/codemod-1.0.mjs`: it moves the
   imports, renames by type, turns every `in`, makes options of arguments
   by position, and lists the places to look at. Imports from `/dataviz`
   it points at `@ozan.e/jikz-dataviz`. See
-  [Upgrading to 0.11](https://binboavetonik.github.io/jikz/upgrading).
+  [Upgrading to 1.0](https://binboavetonik.github.io/jikz/upgrading).
 - **What a version promises is written down** in
   [What you can count on](docs/concepts/stability.md): the API, the
   drawings, which interfaces you may implement, what is experimental, and

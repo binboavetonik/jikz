@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Rewrites a program written for jikz 0.10 to 0.11, as far as that can be
+ * Rewrites a program written for jikz 0.10 to 1.0, as far as that can be
  * done without looking at the drawing.
  *
- *   node codemod-0.11.mjs [--dry] [--project tsconfig.json] [file…]
+ *   node codemod-1.0.mjs [--dry] [--project tsconfig.json] [file…]
  *
  * Run it once, on a clean working tree: a second run would turn every
- * `in` again. Run it BEFORE installing 0.11, where `@ozan.e/jikz` 0.10 and
+ * `in` again. Run it BEFORE installing 1.0, where `@ozan.e/jikz` 0.10 and
  * `typescript` are installed: it reads the types of 0.10 to tell a
  * circle's `pointAt` from a line's. Without files it takes those of the
  * project. JavaScript is read too, as far as types can be inferred.
@@ -14,7 +14,7 @@
  * It writes what keeps its meaning (`in: 45` becomes `in: 225`), and
  * prints the places where a person has to look. What TypeScript reports
  * after the upgrade is not repeated here; the tables in CHANGELOG.md,
- * "Upgrading to 0.11", have the rest.
+ * "Upgrading to 1.0", have the rest.
  */
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -157,16 +157,16 @@ const home = (() => {
   }
 })()
 if (!home) {
-  console.error('codemod-0.11: no file imports @ozan.e/jikz, or 0.10 is not installed here.')
+  console.error('codemod-1.0: no file imports @ozan.e/jikz, or 0.10 is not installed here.')
   process.exit(1)
 }
 const version = JSON.parse(readFileSync(join(home, 'package.json'), 'utf8')).version
 if (version && !version.startsWith('0.10.')) {
-  console.error(`codemod-0.11: reads the types of 0.10, and ${version} is installed. Run it before the upgrade.`)
+  console.error(`codemod-1.0: reads the types of 0.10, and ${version} is installed. Run it before the upgrade.`)
   process.exit(1)
 }
 if (files.some((f) => f.statements.some((st) => ts.isImportDeclaration(st) && /jikz(\/(shapes|decorations|svg|panzoom)|-dataviz)$/.test(st.moduleSpecifier.text)))) {
-  console.error('codemod-0.11: has been run here already: there are imports from entries that are new in 0.11.')
+  console.error('codemod-1.0: has been run here already: there are imports from entries that are new in 1.0.')
   process.exit(1)
 }
 const isOurs = (decl) => !!decl && decl.getSourceFile().fileName.startsWith(home)
@@ -623,5 +623,5 @@ for (const sf of files) {
     notes += lines.size
   }
 }
-console.log(`codemod-0.11: ${changed} files${dry ? ' would be' : ''} changed, ${notes} places to look at (line numbers as before the change).`)
+console.log(`codemod-1.0: ${changed} files${dry ? ' would be' : ''} changed, ${notes} places to look at (line numbers as before the change).`)
 if (charts) console.log('Charts are a package of their own now: npm i @ozan.e/jikz-dataviz')

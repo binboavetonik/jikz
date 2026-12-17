@@ -3,7 +3,9 @@
 From 1.0 jikz follows [semantic versioning](https://semver.org): a
 program that works with 1.2 works with every later 1.x. This page says
 what that covers. Before 1.0 a minor version may break things, and its
-changelog begins with how to upgrade; a patch does not.
+changelog begins with how to upgrade; a patch does not. A release
+candidate, `1.0.0-rc.1` and on, is what 1.0 is meant to be, on the npm
+tag `next`; the next candidate may still change it.
 
 ## The API
 

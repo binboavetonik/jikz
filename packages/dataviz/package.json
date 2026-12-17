@@ -19,7 +19,7 @@
   ],
   "sideEffects": false,
   "peerDependencies": {
-    "@ozan.e/jikz": "^0.11.0"
+    "@ozan.e/jikz": "^1.0.0-rc.1"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

@@ -23,6 +23,11 @@
 # packages/dataviz/CHANGELOG.md, `npm version` run in packages/dataviz,
 # a commit "release: jikz-dataviz x.y.z" and the tag dataviz-vx.y.z. Its
 # peer range must take the jikz that is on npm.
+#
+# A prerelease, x.y.z-rc.n, goes to the dist-tag `next`, so that a plain
+# `npm i` keeps the last release; anything else to `latest`. npm refuses
+# a prerelease without a tag, and a staged version keeps the tag it was
+# staged with.
 name: Release
 
 on:
@@ -52,16 +57,18 @@ jobs:
           esac
           pkg="$(node -p "require('./$dir/package.json').version")"
           test "$tag" = "$pkg" || { echo "tag $GITHUB_REF_NAME != $dir/package.json $pkg"; exit 1; }
+          case "$pkg" in *-*) dist=next ;; *) dist=latest ;; esac
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "dist=$dist" >> "$GITHUB_OUTPUT"
       # staged publishing needs npm >= 11.15; the runner's bundled npm may lag
       - run: npm install -g npm@latest && npm --version
       - run: npm ci --no-audit --no-fund
       # jikz: prepublishOnly runs lint, test, build and check:pkg before staging
       - if: steps.which.outputs.dir == '.'
-        run: npm stage publish --provenance --access public
+        run: npm stage publish --provenance --access public --tag ${{ steps.which.outputs.dist }}
       # the charts have no scripts of their own: the same gates, from the root
       - if: steps.which.outputs.dir != '.'
         run: npm run lint && npm test && npm run build && npm run check:pkg && npm run smoke:dist
       - if: steps.which.outputs.dir != '.'
         working-directory: packages/dataviz
-        run: npm stage publish --provenance --access public
+        run: npm stage publish --provenance --access public --tag ${{ steps.which.outputs.dist }}

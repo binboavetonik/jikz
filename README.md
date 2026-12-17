@@ -536,9 +536,10 @@ lives in `examples/` (one self-contained module per card, registered in
 
 ## Status
 
-0.11 settles names and drawings for 1.0, and
-[Upgrading to 0.11](https://binboavetonik.github.io/jikz/upgrading) says
-how to follow. The public surface is recorded in
+1.0 is a release candidate, `npm i @ozan.e/jikz@next`: it settles
+names and drawings, and
+[Upgrading to 1.0](https://binboavetonik.github.io/jikz/upgrading) says
+how to follow from 0.10. The public surface is recorded in
 `api-report/jikz.api.md` and diffed in CI. From 1.0 the
 package follows semver, drawings included:
 [What you can count on](https://binboavetonik.github.io/jikz/concepts/stability).

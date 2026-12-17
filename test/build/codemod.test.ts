@@ -1,5 +1,5 @@
 /**
- * scripts/codemod-0.11.mjs, run as a user runs it: from a folder with the
+ * scripts/codemod-1.0.mjs, run as a user runs it: from a folder with the
  * types of 0.10 installed, here as many of them as the cases need.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
@@ -39,7 +39,7 @@ export declare function defineColor(name: string, value: string): void
 let dir = ''
 const run = (code: string): { code: string; log: string } => {
   writeFileSync(join(dir, 'a.ts'), code)
-  const log = execFileSync('node', [join(ROOT, 'scripts/codemod-0.11.mjs'), 'a.ts'], { cwd: dir, encoding: 'utf8' })
+  const log = execFileSync('node', [join(ROOT, 'scripts/codemod-1.0.mjs'), 'a.ts'], { cwd: dir, encoding: 'utf8' })
   return { code: readFileSync(join(dir, 'a.ts'), 'utf8'), log }
 }
 /** The rewritten form of statements, without the imports. */
@@ -61,7 +61,7 @@ beforeAll(() => {
 })
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
-describe('codemod-0.11', () => {
+describe('codemod-1.0', () => {
   test('imports go to their new homes, and what is not jikz stays as it is', () => {
     const { code } = run(`// first\nimport fs from 'fs'\nimport { picture, snakePath as wave, defineColor } from '@ozan.e/jikz'\n\npicture(); wave; fs; defineColor('a', 'red') // last\n`)
     expect(code).toBe(

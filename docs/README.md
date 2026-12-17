@@ -27,7 +27,7 @@ Start here — each page is short and load-bearing:
    builders, objects that paint themselves, other backends.
 7. [**What you can count on**](concepts/stability.md) — versions, what
    may change in them, and what it runs on.
-8. [**Upgrading to 0.11**](upgrading.md) — a script for most of it, and
+8. [**Upgrading to 1.0**](upgrading.md) — a script for most of it, and
    tables for the rest.
 
 ## Tutorials
