@@ -123,6 +123,9 @@ their own.
 ## Tests
 
 - Add or extend a test in the mirrored location under `test/`.
+  `test/known/` holds values worked out by hand (an incentre, the
+  hits of a line on a circle); add one when a number is easy to know
+  and costly to get wrong.
 - Rendering changes usually move snapshots. Inspect the diff, then
   `npx vitest run -u` to accept it. A snapshot change with no
   explanation in the PR is a review blocker.

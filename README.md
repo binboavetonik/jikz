@@ -529,10 +529,6 @@ npm run build     # tsc typecheck (src + examples) + vite library build → dist
 npm run dev       # docs site with the live gallery (vitepress dev)
 ```
 
-`scripts/audit-probes*.ts` are manual numerical sanity checks (known
-values for intersections, arcs, path operations); run one with
-`npx vite-node scripts/audit-probes.ts` and read the PASS/FAIL lines.
-
 Layout: `src/{core,geometry,node,picture,path,render,layout,text,utils}`,
 with complex node shapes in `src/geometry/complex/`. The example gallery
 lives in `examples/` (one self-contained module per card, registered in
