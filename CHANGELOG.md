@@ -38,7 +38,7 @@ names are in `Jikz.shapes`, `Jikz.layout`, `Jikz.decorations`,
 `Jikz.svg` and `Jikz.panzoom`.
 
 **Charts are a package of their own**, at 0.x:
-`npm i @ozan.e/jikz-dataviz@next`, and import from `@ozan.e/jikz-dataviz`
+`npm i @ozan.e/jikz-dataviz`, and import from `@ozan.e/jikz-dataviz`
 what came from `@ozan.e/jikz/dataviz`. The names are the same.
 
 **Names that are gone**, each a second way to write something:

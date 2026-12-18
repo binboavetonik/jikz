@@ -20,8 +20,8 @@ It takes four steps, and the first one before you install anything.
 
 2. **Install 1.0**, on Node 20.19+ or 22.12+: `npm i @ozan.e/jikz@next`
    while 1.0 is a release candidate, `npm i @ozan.e/jikz@1` after. If
-   you draw charts, add `@ozan.e/jikz-dataviz` the same way, `@next`
-   and then without a tag: they are a package of their own now.
+   you draw charts, add `npm i @ozan.e/jikz-dataviz`: they are a
+   package of their own now.
 
 3. **Let TypeScript say what is left.** A name that is gone is in the
    second table below, with what to write for it.

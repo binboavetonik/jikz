@@ -11,7 +11,7 @@ public container verbs, so it composes with any shape set. Full API:
 Charts are a package of their own, next to jikz, which it draws with:
 
 ```sh
-npm install @ozan.e/jikz@next @ozan.e/jikz-dataviz@next
+npm install @ozan.e/jikz@next @ozan.e/jikz-dataviz
 ```
 
 `@next` while jikz 1.0 is a release candidate; without it, npm takes

@@ -26,8 +26,12 @@
 #
 # A prerelease, x.y.z-rc.n, goes to the dist-tag `next`, so that a plain
 # `npm i` keeps the last release; anything else to `latest`. npm refuses
-# a prerelease without a tag, and a staged version keeps the tag it was
-# staged with.
+# a prerelease without a tag, and a staged version keeps the one tag it
+# was staged with: this workflow cannot add a second (its OIDC login may
+# stage, not change tags). The charts have had no release but
+# candidates, so until one of their versions on npm is stable, their
+# prereleases go to `latest`: a plain `npm i @ozan.e/jikz-dataviz` gets
+# the newest candidate, not the placeholder npm made the package with.
 name: Release
 
 on:
@@ -58,6 +62,12 @@ jobs:
           pkg="$(node -p "require('./$dir/package.json').version")"
           test "$tag" = "$pkg" || { echo "tag $GITHUB_REF_NAME != $dir/package.json $pkg"; exit 1; }
           case "$pkg" in *-*) dist=next ;; *) dist=latest ;; esac
+          if [ "$dir" = packages/dataviz ] && [ "$dist" = next ]; then
+            versions="$(npm view @ozan.e/jikz-dataviz versions --json)"
+            stable="$(node -e 'console.log([].concat(JSON.parse(process.argv[1])).some((v) => !v.includes("-")))' "$versions")"
+            [ "$stable" = true ] || dist=latest
+          fi
+          echo "staging $dir $pkg with the tag $dist"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
           echo "dist=$dist" >> "$GITHUB_OUTPUT"
       # staged publishing needs npm >= 11.15; the runner's bundled npm may lag

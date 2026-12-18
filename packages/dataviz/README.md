@@ -6,7 +6,7 @@ scatter, bar and candlestick series, legends, pies and sparklines, drawn
 into a jikz picture, and tooltips, zoom and brushing in the browser.
 
 ```sh
-npm install @ozan.e/jikz@next @ozan.e/jikz-dataviz@next
+npm install @ozan.e/jikz@next @ozan.e/jikz-dataviz
 ```
 
 `@next` while jikz 1.0 is a release candidate; without it, npm takes
