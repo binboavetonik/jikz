@@ -47,11 +47,10 @@ export default function render(container: HTMLElement) {
   pic.draw(arc(O, 34, 0, -THETA), { style: { stroke: '#64748b' } })
   pic.text(O.add(P(THETA / 2, 50)), '$\\theta$', { style: { fontSize: 12 } })
   pic.text(point(O.x + R + 8, O.y - tanLen / 2), '$\\tan\\theta$', { anchor: 'west', style: { fontSize: 12, fill: '#dc2626' } })
-  // sec labels the hypotenuse itself, so it rides further down the ray
-  // than tan's label on the vertical — otherwise the two collide where
-  // the secant meets the tangent.
-  pic.text(O.add(P(THETA - 16, R * 0.72)), '$\\sec\\theta$', { style: { fontSize: 12, fill: '#7c3aed' } })
-  pic.text(onCircle, '$(\\cos\\theta, \\sin\\theta)$', { at: 'north west', distance: 30, style: { fontSize: 10 } })
+  pic.text(point(onCircle.x + 5, O.y - 26), '$\\sin\\theta$', { anchor: 'west', style: { fontSize: 11, fill: '#2563eb' } })
+  // sec labels the hypotenuse, on the side the sine and the angle leave free
+  pic.text(O.add(P(THETA + 16, R * 0.62)), '$\\sec\\theta$', { style: { fontSize: 12, fill: '#7c3aed' } })
+  pic.text(point(onCircle.x + 8, onCircle.y - 30), '$(\\cos\\theta, \\sin\\theta)$', { anchor: 'east', style: { fontSize: 10 } })
 
   pic.mount(container, { fit: true, padding: 10 })
 }

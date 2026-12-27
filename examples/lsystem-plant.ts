@@ -13,7 +13,7 @@ export default function render(container: HTMLElement) {
   const plant = lsystem(LSYSTEMS.plant, { iterations: 5, step: 2.6, start: point(120, 280), heading: 65 })
   pic.draw(plant.path, { style: { stroke: '#16a34a', strokeWidth: 0.8 } })
 
-  const t = turtle({ start: point(330, 200), heading: 0 })
+  const t = turtle({ start: point(410, 200), heading: 0 })
   for (let i = 0; i < 60; i++) t.forward(3 + i * 1.6).right(60)
   pic.draw(t.path(), { style: { stroke: '#7c3aed', strokeWidth: 1 } })
 

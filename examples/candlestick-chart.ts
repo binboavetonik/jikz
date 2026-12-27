@@ -30,7 +30,7 @@ export default function render(container: HTMLElement) {
     legend: { place: 'below' },
   })
 
-  frame.referenceLine({ y: 104.5, label: 'MA20' })
+  frame.referenceLine({ y: 104.5, label: 'mean close' })
 
   pic.mount(container, { fit: true, padding: 12 })
 }

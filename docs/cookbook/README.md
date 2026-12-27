@@ -95,7 +95,7 @@ Left-rule bars under a plotted curve. plot() maps y without flipping (screen coo
 
 ![3D projection — a cube under tdplot main coords](img/projection-cube.svg)
 
-tikz-3dplot's \tdplotsetmaincoords{70}{110} as a projection stage: tdplot(70, 110, unit).point(x, y, z) gives the 2D point and the picture draws that. Axes with arrows, dashed back edges, a shaded top face and the front edges — ordered by hand, as TikZ's 3D always is.
+tikz-3dplot's \tdplotsetmaincoords{70}{110} as a projection stage: tdplot(70, 110, unit).point(x, y, z) gives the 2D point and the picture draws that. Axes with arrows, the three hidden edges dashed, a shaded top face and the front edges — ordered by hand, as TikZ's 3D always is.
 
 **Source:** [`examples/projection-cube.ts`](../../examples/projection-cube.ts)
 
@@ -251,7 +251,7 @@ Pivot, rod, bob, dashed vertical reference, and the θ arc between them — ever
 
 ![Series RLC tank — ext/circuits](img/circuit-rlc.svg)
 
-AC source driving R–L–C around a loop with ground return. Same port discipline as the RC filter: every connection is a name.port spec, symbols rotate for vertical branches, grounds placed by their 'in' terminal.
+Voltage source driving R–L–C around a loop with ground return. Same port discipline as the RC filter: every connection is a name.port spec, symbols rotate for vertical branches, grounds placed by their 'in' terminal.
 
 **Source:** [`examples/circuit-rlc.ts`](../../examples/circuit-rlc.ts)
 
@@ -267,7 +267,7 @@ Two traveling waves (dashed) and their pointwise sum (solid) on shared axes — 
 
 ![Thin-lens ray diagram](img/lens-rays.svg)
 
-Principal rays from the arrow tip: parallel-then-focus, through-center-straight — and the image tip is their ACTUAL intersection via intersectLineLine, not a hand-placed point.
+The three principal rays from the arrow tip: parallel-then-focus, through-center-straight, near-focus-then-parallel — and the image tip is their ACTUAL intersection via intersectLineLine, not a hand-placed point.
 
 **Source:** [`examples/lens-rays.ts`](../../examples/lens-rays.ts)
 
@@ -396,7 +396,7 @@ The chart-library staple on ext/dataviz: a band x axis (one equal band per quart
 
 ![Logarithmic axes](img/log-axis-chart.svg)
 
-TikZ's `logarithmic` axis with `exponential steps`: both axes are linear in log10, major ticks at the decades with 2…9 as minor ticks and a minor grid, domains widened to whole decades. Three scaling laws that are one flat line and one wall on a linear axis read as three straight lines.
+TikZ's `logarithmic` axis with `exponential steps`: both axes are linear in log10, major ticks at the decades with 2…9 as minor ticks and a minor grid, domains widened to whole decades. On a linear axis these three scaling laws are one flat line and one wall; here the power laws are straight lines and n log n bends between them.
 
 **Source:** [`examples/log-axis-chart.ts`](../../examples/log-axis-chart.ts)
 
@@ -436,7 +436,7 @@ Traffic by source as stacked areas: series with the same `stack` sit on each oth
 
 ![Candlestick chart](img/candlestick-chart.svg)
 
-TikZ's `candle stick plot`: a wick from low to high and a body from open to close, hollow rising and solid falling. A stepAfter line traces the closes and a dashed reference line marks the moving average — all through chart(), whose y domain comes from the candles' lows and highs.
+TikZ's `candle stick plot`: a wick from low to high and a body from open to close, hollow rising and solid falling. A stepAfter line traces the closes and a dashed reference line marks their mean — all through chart(), whose y domain comes from the candles' lows and highs.
 
 **Source:** [`examples/candlestick-chart.ts`](../../examples/candlestick-chart.ts)
 
@@ -444,7 +444,7 @@ TikZ's `candle stick plot`: a wick from low to high and a body from open to clos
 
 ![Donut chart](img/pie-chart.svg)
 
-pie() with the style sheet's colours, a 2px canvas gap between slices, percentages inside the slices with room and outside the one without, and a legend() built from the slices pie() returns.
+pie() with the style sheet's colours, a 2px canvas gap between slices, percentages inside the slices with room and outside the ones without, and a legend() built from the slices pie() returns.
 
 **Source:** [`examples/pie-chart.ts`](../../examples/pie-chart.ts)
 
@@ -552,7 +552,7 @@ ext/petri, jikz's port of TikZ's petri library: place and transition shapes carr
 
 ![Neural network diagram](img/neural-network.svg)
 
-The ML-slide staple: layered nodes from arrays, 24 dense inter-layer edges clipped at node rims for free, and one highlighted forward-pass path picked out by name.
+The ML-slide staple: layered nodes from arrays, 39 dense inter-layer edges clipped at node rims for free, and one highlighted forward-pass path picked out by name.
 
 **Source:** [`examples/neural-network.ts`](../../examples/neural-network.ts)
 
@@ -636,7 +636,7 @@ One sub-assembly authored around its own origin and instantiated three times: ea
 
 ![Layered (DAG) layout](img/layout-layered.svg)
 
-Sugiyama-style DAG layout: nodes may have several parents — declared by name — and each rank aligns into a column. Full pipeline: network-simplex ranks and coordinates, weighted-median + transpose crossing minimization, dummy-routed long edges.
+Sugiyama-style DAG layout: nodes may have several parents — declared by name — and each rank aligns into a row. Full pipeline: network-simplex ranks and coordinates, weighted-median + transpose crossing minimization, dummy-routed long edges.
 
 **Source:** [`examples/layout-layered.ts`](../../examples/layout-layered.ts)
 
@@ -652,7 +652,7 @@ A build pipeline as a DAG: multi-parent milestones (test, package) and a config�
 
 ![Class hierarchy with interfaces](img/class-hierarchy.svg)
 
-Interfaces with multiple implementers — a DAG a tree layout cannot express. Weighted-median + transpose sweeps untangle the implements-edges; interfaces are dashed by name convention.
+Interfaces with multiple implementers — a DAG a tree layout cannot express. Weighted-median + transpose sweeps untangle the implements-edges, which point at the interface as in UML; interfaces are dashed by name convention.
 
 **Source:** [`examples/class-hierarchy.ts`](../../examples/class-hierarchy.ts)
 
@@ -696,7 +696,7 @@ Feature tours of the node/anchor/label and edge-routing systems.
 
 ![Auto-sized node](img/node-auto-size.svg)
 
-No width/height given — the node measures its own text (canvas in the browser) and sizes the shape to fit.
+No width/height given — the node measures its own text, the same in Node and in the browser, and sizes the shape to fit.
 
 **Source:** [`examples/node-auto-size.ts`](../../examples/node-auto-size.ts)
 
@@ -860,7 +860,7 @@ Declarative `animate` on any render call emits `<animate>`/`<animateTransform>` 
 
 ![KaTeX math labels](img/katex-math.svg)
 
-Any $...$ text renders through KaTeX (loaded from CDN on this page) inside a foreignObject — works in Node too. Without KaTeX it falls back to plain italic text.
+Any $...$ text renders through the KaTeX you hand over, inside a foreignObject — works in Node too. Without KaTeX it falls back to plain italic text.
 
 **Source:** [`examples/katex-math.ts`](../../examples/katex-math.ts)
 
@@ -896,11 +896,11 @@ Two open curves become one closed outline: a leaf from a top and bottom arc via 
 
 **Source:** [`examples/path-splice.ts`](../../examples/path-splice.ts)
 
-### hvTo stairs — step-function outline
+### vhTo stairs — step-function outline
 
-![hvTo stairs — step-function outline](img/hvto-stairs.svg)
+![vhTo stairs — step-function outline](img/hvto-stairs.svg)
 
-A histogram silhouette as ONE filldraw pen statement: hvTo is TikZ's -| (horizontal, then vertical), so steps alternate hvTo calls with zero corner coordinates computed.
+A histogram silhouette as ONE filldraw pen statement: vhTo is TikZ's |- (vertical, then horizontal), so each bin is one vhTo call with zero corner coordinates computed.
 
 **Source:** [`examples/hvto-stairs.ts`](../../examples/hvto-stairs.ts)
 

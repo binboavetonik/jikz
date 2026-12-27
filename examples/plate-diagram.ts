@@ -38,7 +38,7 @@ export default function render(container: HTMLElement) {
   const pad = 18
   pic.draw(rect(plate.x - pad, plate.y - pad, plate.width + 2 * pad, plate.height + 2 * pad),
     { style: { stroke: '#475569', strokeWidth: 1.2 } })
-  pic.text(point(plate.x + plate.width + pad - 4, plate.y + plate.height + pad - 6),
+  pic.text(point(plate.x + plate.width + pad - 5, plate.y + plate.height + pad - 11),
     '$N$', { anchor: 'east', style: { fontSize: 13 } })
 
   pic.mount(container, { fit: true, padding: 12 })

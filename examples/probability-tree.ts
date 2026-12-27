@@ -27,5 +27,5 @@ export default function render(container: HTMLElement) {
   for (const [a, b] of branches)
     pic.edge(a, b, { arrowEnd: 'stealth', label: { text: '1/2', pos: 0.62 }, style: { stroke: '#64748b', strokeWidth: 1.2 } })
 
-  pic.mount(container, { width: 340, height: 240 })
+  pic.mount(container, { fit: true, padding: 12 })
 }

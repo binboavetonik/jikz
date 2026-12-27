@@ -2,7 +2,7 @@ import { picture, point } from '@ozan.e/jikz'
 import { allShapes } from '@ozan.e/jikz/shapes'
 import { circuit, circuitShapes, junctionDot, wire } from '@ozan.e/jikz/circuits'
 
-// A series RLC tank driven by an AC source: source on the left rail,
+// A series RLC tank driven by a voltage source: source on the left rail,
 // R–L–C across the top and down the right, ground return on the
 // bottom. Same port discipline as the RC filter card — every
 // connection is a name.port spec, not a coordinate.

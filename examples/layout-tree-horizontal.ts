@@ -12,12 +12,12 @@ export default function render(container: HTMLElement) {
     levelSep: 24,
     siblingSep: 22,
   })
-    .root('1.e4')
+    .root('1.e4 e5')
       .child('2.Nf3 Nc6')
         .children(['3.Bb5', '3.Bc4'])
         .parent()
       .parent()
-      .child('2... Nf6')
+      .child('2.Nf3 Nf6')
         .child('3.d4 exd4')
     .build()
 

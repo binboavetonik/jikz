@@ -6,9 +6,10 @@ export default function render(container: HTMLElement) {
   // Class hierarchy with interfaces: every interface is a parent, so
   // most classes have several — a DAG, not a tree. The crossing
   // minimizer (weighted median + transpose sweeps) untangles the
-  // implements-edges automatically.
+  // implements-edges automatically. The arrow points at the interface,
+  // as in UML: a class knows what it implements, not the reverse.
   const { nodes, edges } = layered({
-    edgeOptions: { arrowEnd: 'stealth' },
+    edgeOptions: { arrowStart: 'latex' },
     at: point(24, 16),
     grow: 'down',
     levelSep: 36,
@@ -32,7 +33,7 @@ export default function render(container: HTMLElement) {
     .build()
 
   const r = new SVGRenderer()
-  for (const e of edges) r.renderEdge(e, { style: { stroke: '#94a3b8', strokeWidth: 1.2 } })
+  for (const e of edges) r.renderEdge(e, { style: { stroke: '#94a3b8', strokeWidth: 1.2, strokeDasharray: '4 3' } })
   for (const n of nodes) {
     const isInterface = n.text?.startsWith('«')
     r.renderNode(n, {

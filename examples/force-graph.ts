@@ -14,11 +14,11 @@ export default function render(container: HTMLElement) {
   const links: [string, string][] = [
     ['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'e'],
     ['e', 'f'], ['f', 'g'], ['g', 'h'], ['h', 'a'],
-    ['a', 'd'], ['b', 'e'], ['c', 'f'], ['d', 'g'],
+    ['a', 'c'], ['c', 'e'], ['e', 'g'],
   ]
   for (const [from, to] of links) g.edge(from, to, { arrowEnd: 'none' })
 
-  const ring = g.force({ seed: 5, width: 280, height: 200, iterations: 200 }).build()
+  const ring = g.force({ seed: 14, width: 320, height: 200, iterations: 200 }).build()
 
   picture()
     .add(ring, {

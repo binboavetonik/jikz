@@ -5,7 +5,7 @@ import { mindmap } from '@ozan.e/jikz/mindmap'
 // Concepts are circles sized by level (4cm root, 2.25cm level 1, …),
 // children fan out at the level's sibling angle, and each connection
 // is the circle connection bar filled with a gradient from the parent's
-// concept color to the child's. Everything scaled by 0.45 to fit a card.
+// concept color to the child's. Everything scaled by 0.6 to fit a card.
 
 export default function render(container: HTMLElement) {
   const pic = picture()
@@ -18,7 +18,7 @@ export default function render(container: HTMLElement) {
       { text: 'Measuring\nComplexity', color: '#d97706', children: [{ text: 'Complexity\nMeasures' }, { text: 'Classifying\nComplexity' }] },
       { text: 'Solving\nProblems', color: '#7c3aed' },
     ],
-  }, { at: point(300, 300), scale: 0.45, grow: 200 })
+  }, { at: point(300, 300), scale: 0.6, grow: 200 })
 
   pic.mount(container, { fit: true, padding: 12 })
 }

@@ -1,8 +1,8 @@
 import { picture, point } from '@ozan.e/jikz'
 
-// hvTo stairs: a step-function outline as ONE pen statement. hvTo is
-// TikZ's -| (horizontal then vertical), so a histogram silhouette is
-// just alternating hvTo/vhTo calls — no corner coordinates computed.
+// vhTo stairs: a step-function outline as ONE pen statement. vhTo is
+// TikZ's |- (vertical then horizontal), so a histogram silhouette is
+// one vhTo per bin — no corner coordinates computed.
 
 const SAMPLES = [30, 55, 42, 70, 61, 85, 50]
 
@@ -10,12 +10,12 @@ export default function render(container: HTMLElement) {
   const pic = picture()
   const x0 = 40, yBase = 190, binW = 52, yScale = 1.8
 
-  // the step outline: horizontal run, then vertical rise, repeat
+  // the step outline: up or down to the bin's height, then across it
   const pen = pic.pen({ style: { stroke: '#2563eb', strokeWidth: 2, fill: '#dbeafe', fillOpacity: 0.6 }, mode: 'filldraw' })
     .moveTo(x0, yBase)
   let x = x0
   for (const v of SAMPLES) {
-    pen.hvTo(point(x + binW, yBase - v * yScale)) // right to next bin, then up/down
+    pen.vhTo(point(x + binW, yBase - v * yScale))
     x += binW
   }
   pen.lineTo(x, yBase).close() // back down to the axis and close

@@ -3,9 +3,10 @@ import { picture, plotSin, plotCos, plotRose } from '@ozan.e/jikz'
 export default function render(container: HTMLElement) {
   const pic = picture()
 
-  pic.draw(plotSin({ domain: [0, 2 * Math.PI], xScale: 40, yScale: 30, xOffset: 20, yOffset: 80 }),
+  // The screen's y grows downward: a negative yScale turns the plot up
+  pic.draw(plotSin({ domain: [0, 2 * Math.PI], xScale: 40, yScale: -30, xOffset: 20, yOffset: 80 }),
     { style: { stroke: '#2563eb', strokeWidth: 2 } })
-  pic.draw(plotCos({ domain: [0, 2 * Math.PI], xScale: 40, yScale: 30, xOffset: 20, yOffset: 80 }),
+  pic.draw(plotCos({ domain: [0, 2 * Math.PI], xScale: 40, yScale: -30, xOffset: 20, yOffset: 80 }),
     { style: { stroke: '#dc2626', strokeWidth: 1.5, dash: 'dashed' } })
 
   // 4-petal rose in the right panel

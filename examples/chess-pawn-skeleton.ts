@@ -27,8 +27,8 @@ export default function render(container: HTMLElement) {
         ? { fill: '#f8fafc', stroke: '#0f172a', strokeWidth: 1.25 }
         : { fill: '#0f172a', stroke: '#94a3b8', strokeWidth: 1.25 },
     })
-  const whitePawns: [file: number, rank: number][] = [[1, 2], [2, 3], [3, 4], [4, 5]]
-  const blackPawns: [file: number, rank: number][] = [[0, 7], [2, 7], [3, 5], [4, 6], [5, 7], [6, 7], [7, 7]]
+  const whitePawns: [file: number, rank: number][] = [[0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [5, 2], [6, 2], [7, 2]]
+  const blackPawns: [file: number, rank: number][] = [[0, 7], [1, 7], [2, 7], [3, 5], [4, 6], [5, 7], [6, 7], [7, 7]]
   for (const [f, r] of whitePawns) pawn(f, r, true)
   for (const [f, r] of blackPawns) pawn(f, r, false)
 
@@ -42,7 +42,7 @@ export default function render(container: HTMLElement) {
   // Chain-base annotation (TikZ: attack the base of the chain)
   // Below the board, clear of the pawn it points at (the chain base is
   // on b2, and a label hung off that square covered the disc).
-  pic.text(sq(1, 1), 'chain base — attack it', { at: 'south', distance: 16, anchor: 'west', style: { fontSize: 10, fill: '#7c3aed' } })
+  pic.text(sq(1, 1), 'chain base — attack it', { at: 'south', distance: 24, anchor: 'west', style: { fontSize: 10, fill: '#7c3aed' } })
 
   pic.mount(container, { fit: true, padding: 10 })
 }

@@ -12,7 +12,7 @@ export default function render(container: HTMLElement) {
 
   // axes
   pic.edge(point(20, yBase), point(400, yBase), { arrowEnd: 'stealth', style: { stroke: '#334155' } })
-  pic.edge(point(xOff, 245), point(xOff, 15), { arrowEnd: 'stealth', style: { stroke: '#334155' } })
+  pic.edge(point(xOff, yBase), point(xOff, 15), { arrowEnd: 'stealth', style: { stroke: '#334155' } })
 
   // the shaded tail first (under the curve), down to the axis at both ends
   const tail = plot((x) => -PHI(x), { domain: [1.5, 3.5], samples: 60, xScale, yScale, xOffset: xOff, yOffset: yBase })

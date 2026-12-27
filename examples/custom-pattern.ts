@@ -8,11 +8,11 @@ import { definePattern, fillPatterns, picture, rect, point } from '@ozan.e/jikz'
 
 const herringbone = definePattern('herringbone', {
   width: 16,
-  height: 16,
+  height: 8,
   defaultLineWidth: 1.2,
   createContent: (color: string, lw: number) =>
-    `<path d="M0 8 L8 0 M0 16 L16 0 M8 16 L16 8" stroke="${color}" stroke-width="${lw}" fill="none"/>` +
-    `<path d="M0 8 L8 16 M8 0 L16 8" stroke="${color}" stroke-width="${lw}" fill="none" opacity="0.45"/>`,
+    // rising ribs in the left half, falling ones in the right, half a rib lower
+    `<path d="M0 0 L8 -8 M0 8 L8 0 M0 16 L8 8 M8 -4 L16 4 M8 4 L16 12" stroke="${color}" stroke-width="${lw}" fill="none"/>`,
 })
 
 export default function render(container: HTMLElement) {

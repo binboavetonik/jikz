@@ -25,11 +25,11 @@ export default function render(container: HTMLElement) {
       },
     })
 
-    // right triangle on the top edge q0→q1 with apex angle split 30/60:
-    // apex divides so the legs make 30°/60° with the top edge
+    // right triangle standing on the top edge q0→q1, its legs at 30° and
+    // 60° to it: the longer one is the edge, turned up by 30° and cos 30° long
     const apex = q0.add(point(
-      (q1.x - q0.x) * 0.75 - (q1.y - q0.y) * Math.sqrt(3) / 4,
-      (q1.x - q0.x) * Math.sqrt(3) / 4 + (q1.y - q0.y) * 0.75,
+      (q1.x - q0.x) * 0.75 + (q1.y - q0.y) * Math.sqrt(3) / 4,
+      (q1.y - q0.y) * 0.75 - (q1.x - q0.x) * Math.sqrt(3) / 4,
     ))
 
     grow(q0, apex, depth - 1)

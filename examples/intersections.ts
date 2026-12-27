@@ -12,6 +12,7 @@ export default function render(container: HTMLElement) {
 
   const hits = [
     ...intersectLineCircle(l, c1).points,
+    ...intersectLineCircle(l, c2).points,
     ...intersectCircleCircle(c1, c2).points,
   ]
   for (const p of hits) {

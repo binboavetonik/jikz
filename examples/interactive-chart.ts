@@ -24,7 +24,7 @@ export default function render(container: HTMLElement) {
       width: 380,
       height: 160,
       x: { time: true, ticks: 6, grid: true },
-      y: { label: 'per day', grid: true, includeValue: 0 },
+      y: { label: 'per day', grid: true, domain: [0, 800] },
       series: [
         { data: { rows, x: 'day', y: 'sessions' }, label: 'sessions', kind: 'area' },
         { data: { rows, x: 'day', y: 'signups' }, label: 'signups', style: { strokeWidth: 2 } },

@@ -46,9 +46,10 @@ export default function render(container: HTMLElement) {
     const Y = (v: number) => frame.y(v)
     const color = i === 0 ? '#2563eb' : '#16a34a'
 
-    // whiskers: center line + caps, one pen statement
+    // whiskers: from the box out to the extremes, with caps, one pen statement
     pic.pen({ style: { stroke: color, strokeWidth: 1.5 } })
-      .moveTo(cx, Y(hi)).lineTo(cx, Y(lo))
+      .moveTo(cx, Y(hi)).lineTo(cx, Y(q3))
+      .moveTo(cx, Y(q1)).lineTo(cx, Y(lo))
       .moveTo(cx - 12, Y(hi)).lineTo(cx + 12, Y(hi))
       .moveTo(cx - 12, Y(lo)).lineTo(cx + 12, Y(lo))
 

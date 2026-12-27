@@ -13,7 +13,7 @@ export default function render(container: HTMLElement) {
   const n = 10, dx = 3.8 / n
   for (let i = 0; i < n; i++) {
     const h = f(i * dx)
-    pic.filldraw(rect(xOff + i * dx * xScale, yBase - h * yScale, dx * xScale - 3, h * yScale),
+    pic.filldraw(rect(xOff + i * dx * xScale, yBase - h * yScale, dx * xScale, h * yScale),
       { style: { stroke: '#2563eb', fill: '#2563eb', fillOpacity: 0.15, strokeWidth: 1 } })
   }
 
@@ -23,7 +23,7 @@ export default function render(container: HTMLElement) {
 
   // one bar gets a Δx annotation
   const bx = xOff + 3 * dx * xScale
-  pic.edge(point(bx, 252), point(bx + dx * xScale - 3, 252),
+  pic.edge(point(bx, 252), point(bx + dx * xScale, 252),
     { arrowStart: 'stealth', arrowEnd: 'stealth', style: { stroke: '#64748b', strokeWidth: 1 } })
   pic.text(point(bx + dx * xScale / 2, 270), '$\\Delta x$', { style: { fontSize: 11 } })
   pic.text(point(388, 26), '$f(x)$', { style: { fontSize: 12 } })

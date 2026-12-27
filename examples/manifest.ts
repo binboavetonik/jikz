@@ -137,7 +137,7 @@ const meta: DemoMeta[] = [
     id: "log-axis-chart",
     category: "statistics-data",
     title: "Logarithmic axes",
-    description: "TikZ's `logarithmic` axis with `exponential steps`: both axes are linear in log10, major ticks at the decades with 2…9 as minor ticks and a minor grid, domains widened to whole decades. Three scaling laws that are one flat line and one wall on a linear axis read as three straight lines.",
+    description: "TikZ's `logarithmic` axis with `exponential steps`: both axes are linear in log10, major ticks at the decades with 2…9 as minor ticks and a minor grid, domains widened to whole decades. On a linear axis these three scaling laws are one flat line and one wall; here the power laws are straight lines and n log n bends between them.",
   },
   {
     id: "animated-chart",
@@ -167,13 +167,13 @@ const meta: DemoMeta[] = [
     id: "candlestick-chart",
     category: "statistics-data",
     title: "Candlestick chart",
-    description: "TikZ's `candle stick plot`: a wick from low to high and a body from open to close, hollow rising and solid falling. A stepAfter line traces the closes and a dashed reference line marks the moving average — all through chart(), whose y domain comes from the candles' lows and highs.",
+    description: "TikZ's `candle stick plot`: a wick from low to high and a body from open to close, hollow rising and solid falling. A stepAfter line traces the closes and a dashed reference line marks their mean — all through chart(), whose y domain comes from the candles' lows and highs.",
   },
   {
     id: "pie-chart",
     category: "statistics-data",
     title: "Donut chart",
-    description: "pie() with the style sheet's colours, a 2px canvas gap between slices, percentages inside the slices with room and outside the one without, and a legend() built from the slices pie() returns.",
+    description: "pie() with the style sheet's colours, a 2px canvas gap between slices, percentages inside the slices with room and outside the ones without, and a legend() built from the slices pie() returns.",
   },
   {
     id: "sparklines",
@@ -227,7 +227,7 @@ const meta: DemoMeta[] = [
     id: "node-auto-size",
     category: "nodes-edges",
     title: "Auto-sized node",
-    description: "No width/height given — the node measures its own text (canvas in the browser) and sizes the shape to fit.",
+    description: "No width/height given — the node measures its own text, the same in Node and in the browser, and sizes the shape to fit.",
   },
   {
     id: "anchors",
@@ -395,7 +395,7 @@ const meta: DemoMeta[] = [
     id: "layout-layered",
     category: "diagram-layout",
     title: "Layered (DAG) layout",
-    description: "Sugiyama-style DAG layout: nodes may have several parents — declared by name — and each rank aligns into a column. Full pipeline: network-simplex ranks and coordinates, weighted-median + transpose crossing minimization, dummy-routed long edges.",
+    description: "Sugiyama-style DAG layout: nodes may have several parents — declared by name — and each rank aligns into a row. Full pipeline: network-simplex ranks and coordinates, weighted-median + transpose crossing minimization, dummy-routed long edges.",
   },
   {
     id: "dependency-graph",
@@ -407,13 +407,13 @@ const meta: DemoMeta[] = [
     id: "class-hierarchy",
     category: "diagram-layout",
     title: "Class hierarchy with interfaces",
-    description: "Interfaces with multiple implementers — a DAG a tree layout cannot express. Weighted-median + transpose sweeps untangle the implements-edges; interfaces are dashed by name convention.",
+    description: "Interfaces with multiple implementers — a DAG a tree layout cannot express. Weighted-median + transpose sweeps untangle the implements-edges, which point at the interface as in UML; interfaces are dashed by name convention.",
   },
   {
     id: "katex-math",
     category: "paths-decorations",
     title: "KaTeX math labels",
-    description: "Any $...$ text renders through KaTeX (loaded from CDN on this page) inside a foreignObject — works in Node too. Without KaTeX it falls back to plain italic text.",
+    description: "Any $...$ text renders through the KaTeX you hand over, inside a foreignObject — works in Node too. Without KaTeX it falls back to plain italic text.",
   },
   {
     id: "named-graph",
@@ -455,7 +455,7 @@ const meta: DemoMeta[] = [
     id: "circuit-rlc",
     category: "physics-engineering",
     title: "Series RLC tank — ext/circuits",
-    description: "AC source driving R–L–C around a loop with ground return. Same port discipline as the RC filter: every connection is a name.port spec, symbols rotate for vertical branches, grounds placed by their 'in' terminal.",
+    description: "Voltage source driving R–L–C around a loop with ground return. Same port discipline as the RC filter: every connection is a name.port spec, symbols rotate for vertical branches, grounds placed by their 'in' terminal.",
   },
   {
     id: "wave-superposition",
@@ -467,7 +467,7 @@ const meta: DemoMeta[] = [
     id: "lens-rays",
     category: "physics-engineering",
     title: "Thin-lens ray diagram",
-    description: "Principal rays from the arrow tip: parallel-then-focus, through-center-straight — and the image tip is their ACTUAL intersection via intersectLineLine, not a hand-placed point.",
+    description: "The three principal rays from the arrow tip: parallel-then-focus, through-center-straight, near-focus-then-parallel — and the image tip is their ACTUAL intersection via intersectLineLine, not a hand-placed point.",
   },
   {
     id: "complete-graph",
@@ -509,7 +509,7 @@ const meta: DemoMeta[] = [
     id: "projection-cube",
     category: "geometry-math",
     title: "3D projection — a cube under tdplot main coords",
-    description: "tikz-3dplot's \\tdplotsetmaincoords{70}{110} as a projection stage: tdplot(70, 110, unit).point(x, y, z) gives the 2D point and the picture draws that. Axes with arrows, dashed back edges, a shaded top face and the front edges — ordered by hand, as TikZ's 3D always is.",
+    description: "tikz-3dplot's \\tdplotsetmaincoords{70}{110} as a projection stage: tdplot(70, 110, unit).point(x, y, z) gives the 2D point and the picture draws that. Axes with arrows, the three hidden edges dashed, a shaded top face and the front edges — ordered by hand, as TikZ's 3D always is.",
   },
   {
     id: "mindmap",
@@ -545,7 +545,7 @@ const meta: DemoMeta[] = [
     id: "neural-network",
     category: "cs-automata",
     title: "Neural network diagram",
-    description: "The ML-slide staple: layered nodes from arrays, 24 dense inter-layer edges clipped at node rims for free, and one highlighted forward-pass path picked out by name.",
+    description: "The ML-slide staple: layered nodes from arrays, 39 dense inter-layer edges clipped at node rims for free, and one highlighted forward-pass path picked out by name.",
   },
   {
     id: "git-branch-graph",
@@ -712,8 +712,8 @@ const meta: DemoMeta[] = [
   {
     id: "hvto-stairs",
     category: "paths-decorations",
-    title: "hvTo stairs — step-function outline",
-    description: "A histogram silhouette as ONE filldraw pen statement: hvTo is TikZ's -| (horizontal, then vertical), so steps alternate hvTo calls with zero corner coordinates computed.",
+    title: "vhTo stairs — step-function outline",
+    description: "A histogram silhouette as ONE filldraw pen statement: vhTo is TikZ's |- (vertical, then horizontal), so each bin is one vhTo call with zero corner coordinates computed.",
   },
   {
     id: "chess-transposition-dag",
