@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress'
 import { resolve } from 'node:path'
 import { jikzAliases } from '../../scripts/aliases'
+import { playgroundFrame } from './playground/plugin'
 
 /** Where the site is published: search engines and link previews want whole URLs. */
 const SITE = 'https://binboavetonik.github.io/jikz/'
@@ -22,6 +23,7 @@ export default defineConfig({
   // The gallery renders examples/ against the live library source, exactly
   // as the examples import it, by its published name (`from '@ozan.e/jikz'`).
   vite: {
+    plugins: [playgroundFrame(resolve(__dirname, '../..'))],
     // The gallery refers to every thumbnail: as files, not inlined in its script.
     build: { assetsInlineLimit: (file) => (file.endsWith('.svg') ? false : undefined) },
     resolve: {
@@ -76,6 +78,7 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: 'Home', link: '/' },
+      { text: 'Playground', link: '/playground' },
       { text: 'Concepts', link: '/concepts/tikz-mapping' },
       { text: 'Tutorials', link: '/tutorials/01-first-picture' },
       { text: 'Reference', link: '/reference/picture' },
@@ -83,6 +86,7 @@ export default defineConfig({
     ],
     sidebar: [
       { text: 'Gallery', link: '/' },
+      { text: 'Playground', link: '/playground' },
       {
         text: 'Start here',
         items: [

@@ -119,6 +119,7 @@ const sourceUrl = (d: Demo) => `${REPO}/blob/master/examples/${d.id}.ts`
       </div>
       <div class="jz-actions">
         <a class="jz-btn jz-btn-primary" :href="withBase('/tutorials/01-first-picture')">Get started</a>
+        <a class="jz-btn" :href="withBase('/playground')">Playground</a>
         <a class="jz-btn" :href="REPO" target="_blank" rel="noopener">GitHub</a>
       </div>
     </header>
@@ -169,6 +170,7 @@ const sourceUrl = (d: Demo) => `${REPO}/blob/master/examples/${d.id}.ts`
             title="Show the code"
             @click="toggleCode(d.id)"
           >&lt;/&gt;</button>
+          <a class="jz-src" :href="withBase(`/playground#example=${d.id}`)" :aria-label="`Edit ${d.title} in the playground`">edit</a>
           <a class="jz-src" :href="sourceUrl(d)" target="_blank" rel="noopener">source ↗</a>
         </footer>
       </article>

@@ -8,7 +8,8 @@ SVG output, no LaTeX and no DOM needed.
 
 [![Six diagrams drawn with jikz: a cube on three axes, a neural network, TCP states, an op-amp circuit, a Riemann sum and a mind map](https://raw.githubusercontent.com/binboavetonik/jikz/master/docs/public/gallery.png)](https://binboavetonik.github.io/jikz/)
 
-**[Gallery](https://binboavetonik.github.io/jikz/)** ·
+**[Playground](https://binboavetonik.github.io/jikz/playground)** ·
+[Gallery](https://binboavetonik.github.io/jikz/) ·
 [First picture](https://binboavetonik.github.io/jikz/tutorials/01-first-picture) ·
 [Coming from TikZ](https://binboavetonik.github.io/jikz/concepts/tikz-mapping) ·
 [Reference](https://binboavetonik.github.io/jikz/reference/picture)
@@ -36,6 +37,8 @@ const svg = picture({
 ```
 
 <img src="https://raw.githubusercontent.com/binboavetonik/jikz/master/docs/public/quick-start.png" width="218" alt="Two circles, idle and busy, joined by two curved arrows labelled start and done">
+
+[Change it in the playground](https://binboavetonik.github.io/jikz/playground), with nothing to install.
 
 `toSVG()` returns a string, in Node, a worker or the browser. In a page,
 `.mount(element, { fit: true })` draws into an element instead.
