@@ -153,6 +153,13 @@ give a built-in of that name its place again;
 `setDefaultMathRenderer(undefined)` and `setWarningHandler()` go back to
 what was there at first, and `'metrics'` is the first backend.
 
+## From a `<script>` tag
+
+unpkg and jsDelivr serve `dist/jikz.umd.cjs` by default. It is the global
+`Jikz`: `Jikz.picture`, and `Jikz.shapes`, `Jikz.layout`,
+`Jikz.decorations`, `Jikz.panzoom` and `Jikz.svg` for those subpaths. The
+extensions are not in it.
+
 ## Workers & edge runtimes
 
 `toSVG` has zero runtime dependencies and touches no platform APIs

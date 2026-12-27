@@ -1,7 +1,7 @@
 {
   "name": "@ozan.e/jikz",
   "version": "1.0.0-rc.1",
-  "description": "TikZ-inspired coordinate and drawing library for JavaScript/TypeScript",
+  "description": "Precise diagrams in TypeScript: TikZ's model, SVG output, no LaTeX and no DOM needed",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -149,6 +149,7 @@
     "docs:api": "typedoc",
     "docs:check": "vite-node scripts/check-doc-snippets.ts",
     "docs:cookbook": "vite-node scripts/build-cookbook.ts",
+    "docs:social": "vite-node scripts/build-social.ts",
     "check:examples": "vite-node scripts/check-examples.ts",
     "preview:examples": "vite-node scripts/preview-examples.ts",
     "docs:dev": "vitepress dev docs",
@@ -188,10 +189,24 @@
   "keywords": [
     "tikz",
     "svg",
+    "diagram",
+    "diagrams",
+    "drawing",
     "graphics",
     "geometry",
-    "coordinates",
-    "drawing"
+    "typescript",
+    "ssr",
+    "latex",
+    "math",
+    "graph",
+    "flowchart",
+    "tree",
+    "automata",
+    "state-machine",
+    "circuit",
+    "logic-gates",
+    "petri-net",
+    "mindmap"
   ],
   "author": "ozan.erdemir <erdemirozan@gmail.com>",
   "repository": {

@@ -8,11 +8,17 @@
  *
  * Rendering is lazy: a card renders the first time it scrolls near the
  * viewport (100 examples, some animated or with pan/zoom controllers).
+ * Until then, and in the HTML the server sends, it shows the cookbook's
+ * thumbnail of the same example, so the page has its pictures and texts
+ * for crawlers, link previews and readers without scripts.
  * Category chips hide and show cards; they never re-render them.
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { demos, CATEGORY_INFO, type Demo, type DemoCategory } from '../../../examples/manifest'
+
+const thumbnails = import.meta.glob<string>('../../cookbook/img/*.svg', { query: '?url', import: 'default', eager: true })
+const thumbnail = (id: string) => thumbnails[`../../cookbook/img/${id}.svg`]
 
 const REPO = 'https://github.com/binboavetonik/jikz'
 
@@ -36,7 +42,7 @@ const visible = (d: Demo) => selected.value === 'all' || d.category === selected
 
 // ── lazy rendering ──────────────────────────────────────────────────────
 const containers = new Map<string, HTMLElement>()
-const rendered = new Set<string>()
+const rendered = reactive(new Set<string>())
 let observer: IntersectionObserver | undefined
 
 function setContainer(id: string, el: unknown) {
@@ -108,8 +114,8 @@ const sourceUrl = (d: Demo) => `${REPO}/blob/master/examples/${d.id}.ts`
   <div class="jz-gallery">
     <header class="jz-hero">
       <div>
-        <span class="jz-wordmark">jikz</span>
-        <p class="jz-tagline">TikZ-style diagrams in TypeScript, rendered to SVG.</p>
+        <h1 class="jz-wordmark">jikz</h1>
+        <p class="jz-tagline">Precise diagrams in TypeScript. TikZ’s model, SVG output, no LaTeX.</p>
       </div>
       <div class="jz-actions">
         <a class="jz-btn jz-btn-primary" :href="withBase('/tutorials/01-first-picture')">Get started</a>
@@ -139,6 +145,7 @@ const sourceUrl = (d: Demo) => `${REPO}/blob/master/examples/${d.id}.ts`
         :class="{ 'is-code': showingCode.has(d.id) }"
       >
         <div v-show="!showingCode.has(d.id)" class="jz-preview" :title="d.description">
+          <img v-if="!rendered.has(d.id)" class="jz-thumb" :src="thumbnail(d.id)" :alt="d.description" loading="lazy" />
           <div :ref="(el) => setContainer(d.id, el)" :data-demo="d.id" class="jz-canvas"></div>
           <pre v-if="errors.get(d.id)" class="jz-error">{{ errors.get(d.id) }}</pre>
         </div>
@@ -154,7 +161,7 @@ const sourceUrl = (d: Demo) => `${REPO}/blob/master/examples/${d.id}.ts`
           </p>
         </div>
         <footer class="jz-foot">
-          <h3 class="jz-title">{{ d.title }}</h3>
+          <h2 class="jz-title">{{ d.title }}</h2>
           <button
             class="jz-toggle"
             :class="{ active: showingCode.has(d.id) }"

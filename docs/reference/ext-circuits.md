@@ -98,6 +98,11 @@ wire(pic, [r1.out, u1.minus])    // port typos are compile errors
 Both styles produce the same objects and mix freely — see
 [`examples/circuit-typed-api.ts`](../../examples/circuit-typed-api.ts).
 
+The typed ports read the instance you built, and `rotate` on the node
+turns a *copy*: `r1.out` keeps its place from before the rotation, while
+`pic.resolve('R1.out')`, or `'R1.out'` as an edge's end, gives the turned
+one. On a rotated node, go through the picture.
+
 ## Wiring
 
 ```ts

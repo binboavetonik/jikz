@@ -72,6 +72,8 @@ objects; introspect via `PRESET_OBJECTS`.
 |---|---|---|---|---|---|---|
 | 0.25 | 0.5 | 1 | 1.5 | 2 | 3 | 4 |
 
+`DASH_PATTERN_NAMES` and `PRESET_OBJECTS`, from `/styles`, list the names.
+
 **Dashes** are TikZ's patterns, in px on a 1px line: `dashed` is 3 on,
 3 off. On a wider line they grow with it, so `['thick', 'dashed']` is 6
 on, 6 off (TikZ keeps 3pt whatever the width). Round caps are allowed

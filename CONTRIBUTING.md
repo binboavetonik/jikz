@@ -27,6 +27,7 @@ Useful scripts:
 | `npm run build` | `npm run typecheck`, Vite library build, declaration post-processing |
 | `npm run check:pkg` | publint + arethetypeswrong against the packed tarball |
 | `npm run docs:cookbook` | Regenerate `docs/cookbook/` from `examples/manifest.ts` |
+| `npm run docs:social` | Rebuild the README and link-preview pictures in `docs/public/` from the cookbook thumbnails |
 | `npm run check:examples` | Measure every rendered example for label collisions and viewBox clipping |
 | `npm run preview:examples` | Contact sheets of the gallery in `.preview/`, for eyeballing |
 | `npm run docs:check` | Type-check every TypeScript block in the docs and the READMEs (see below) |
