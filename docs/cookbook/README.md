@@ -476,7 +476,7 @@ f and f' on shared axes; the tangent at x=3.5 comes from the derivative — the 
 
 ![Normal curve with shaded tail](img/normal-curve.svg)
 
-The statistics-textbook figure: P(X > 1.5) as a closed plot on [1.5, 3.5] — sample the density, close the path, and the fill lands between curve and axis with no polygon stitching.
+The statistics-textbook figure: P(X > 1.5) as a polygon — the density sampled on [1.5, 3.5] by plot(), and the two points on the axis below its ends, so the fill lands between curve and axis.
 
 **Source:** [`examples/normal-curve.ts`](../../examples/normal-curve.ts)
 

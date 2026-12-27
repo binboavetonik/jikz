@@ -197,7 +197,7 @@ const meta: DemoMeta[] = [
     id: "normal-curve",
     category: "statistics-data",
     title: "Normal curve with shaded tail",
-    description: "The statistics-textbook figure: P(X > 1.5) as a closed plot on [1.5, 3.5] — sample the density, close the path, and the fill lands between curve and axis with no polygon stitching.",
+    description: "The statistics-textbook figure: P(X > 1.5) as a polygon — the density sampled on [1.5, 3.5] by plot(), and the two points on the axis below its ends, so the fill lands between curve and axis.",
   },
   {
     id: "scatter-marks",

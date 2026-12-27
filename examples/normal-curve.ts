@@ -1,9 +1,8 @@
-import { picture, plot, line, point } from '@ozan.e/jikz'
+import { picture, plot, polygon, line, point } from '@ozan.e/jikz'
 
 // The statistics textbook figure: a normal curve with the right tail
-// shaded — P(X > 1.5). The tail is a CLOSED plot: sample the density
-// on [1.5, 3.5], close the path, and the fill lands between curve and
-// axis with no manual polygon stitching.
+// shaded — P(X > 1.5). The tail is a polygon: the density sampled on
+// [1.5, 3.5], and the two points on the axis below its ends.
 
 const PHI = (x: number) => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI)
 
@@ -15,9 +14,10 @@ export default function render(container: HTMLElement) {
   pic.edge(point(20, yBase), point(400, yBase), { arrowEnd: 'stealth', style: { stroke: '#334155' } })
   pic.edge(point(xOff, 245), point(xOff, 15), { arrowEnd: 'stealth', style: { stroke: '#334155' } })
 
-  // the shaded tail first (under the curve): closed plot on [1.5, 3.5]
+  // the shaded tail first (under the curve), down to the axis at both ends
+  const tail = plot((x) => -PHI(x), { domain: [1.5, 3.5], samples: 60, xScale, yScale, xOffset: xOff, yOffset: yBase })
   pic.filldraw(
-    plot((x) => -PHI(x), { domain: [1.5, 3.5], samples: 60, xScale, yScale, xOffset: xOff, yOffset: yBase, closed: true }),
+    polygon([point(xOff + 1.5 * xScale, yBase), ...tail.points, point(xOff + 3.5 * xScale, yBase)]),
     { style: { stroke: 'none', fill: '#2563eb', fillOpacity: 0.3 } },
   )
 

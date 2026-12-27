@@ -24,7 +24,7 @@ export default function render(container: HTMLElement) {
   pic.filldraw(triangle(A, B, C), { style: { stroke: '#111827', fill: '#fbbf24', fillOpacity: 0.5, strokeWidth: 2 } })
 
   // Right-angle marker at C — one corner pen statement (TikZ |-)
-  pic.pen({ style: { stroke: '#111827' } }).moveTo(198, 230).vhTo(210, 218)
+  pic.pen({ style: { stroke: '#111827' } }).moveTo(210, 218).hvTo(222, 230)
 
   pic.text(center4(sqA), '$a^2$')
   pic.text(center4(sqB), '$b^2$')

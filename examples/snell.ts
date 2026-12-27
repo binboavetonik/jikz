@@ -29,7 +29,7 @@ export default function render(container: HTMLElement) {
     const t2 = Math.asin(n1 * Math.sin(t1) / n2)
 
     const P1 = point(O.x - 130 * Math.sin(t1), O.y - 130 * Math.cos(t1))
-    const P2 = point(O.x - 95 * Math.sin(t2),  O.y + 95 * Math.cos(t2))
+    const P2 = point(O.x + 95 * Math.sin(t2),  O.y + 95 * Math.cos(t2))
     pic.edge(P1, O, { arrowEnd: 'stealth', style: { stroke: '#dc2626', strokeWidth: 2 } })
     pic.edge(O, P2, { arrowEnd: 'stealth', style: { stroke: '#7c3aed', strokeWidth: 2 } })
 
@@ -37,13 +37,13 @@ export default function render(container: HTMLElement) {
     const a1 = O.angleTo(P1)
     const a2 = O.angleTo(P2)
     pic.draw(arc(O, 40, a1, 270), { style: { stroke: '#dc2626' } })
-    pic.draw(arc(O, 30, 90, a2),  { style: { stroke: '#7c3aed' } })
+    pic.draw(arc(O, 30, a2, 90),  { style: { stroke: '#7c3aed' } })
     pic.text(O.add(polar((a1 + 270) / 2, 56)), '$\\theta_1$', { style: { fontSize: 12 } })
     pic.text(O.add(polar((90 + a2) / 2, 46)), '$\\theta_2$', { style: { fontSize: 12 } })
 
     pic.text(point(368, 60), 'air',   { style: { fontSize: 11 } })
     pic.text(point(356, 195), 'water', { style: { fontSize: 11 } })
-    pic.text(point(24, 24),
+    pic.text(point(24, 221),
       'incidence: ' + deg + '°  →  refraction: ' + (t2 * 180 / Math.PI).toFixed(1) + '°',
       { anchor: 'west', style: { fontSize: 10, fill: '#475569' } })
 
