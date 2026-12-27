@@ -114,6 +114,13 @@ describe('FillPattern', () => {
         expect((content.match(/<polygon/g) || []).length).toBe(2)
       })
 
+      it('the two triangles of a sixpointed star point opposite ways', () => {
+        const content = fillPatterns['sixpointed stars'].createContent('#000', 0)
+        const ys = [...content.matchAll(/points="([^"]*)"/g)].map((m) => m[1]!.split(' ').map((p) => Number(p.split(',')[1])))
+        expect(Math.min(...ys[0]!)).toBeCloseTo(2) // the tip of one, 5 above the middle
+        expect(Math.max(...ys[1]!)).toBeCloseTo(12) // and of the other, 5 below
+      })
+
       it('crosshatch dots produces 4 circles', () => {
         const content = fillPatterns['crosshatch dots'].createContent('#000', 0)
         expect((content.match(/<circle/g) || []).length).toBe(4)

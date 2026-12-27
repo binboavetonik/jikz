@@ -131,12 +131,12 @@ export const fillPatterns = /* @__PURE__ */ freeze({
     height: 14,
     defaultLineWidth: 0,
     createContent(color: string): string {
-      // 6-pointed star (Star of David) as two overlapping triangles
+      // 6-pointed star (Star of David) as two triangles, one upside down
       const tri1: string[] = []
       const tri2: string[] = []
       for (let i = 0; i < 3; i++) {
         const a1 = (i * 120 - 90) * (Math.PI / 180)
-        const a2 = (i * 120 + 30) * (Math.PI / 180)
+        const a2 = (i * 120 + 90) * (Math.PI / 180)
         tri1.push(`${7 + 5 * Math.cos(a1)},${7 + 5 * Math.sin(a1)}`)
         tri2.push(`${7 + 5 * Math.cos(a2)},${7 + 5 * Math.sin(a2)}`)
       }

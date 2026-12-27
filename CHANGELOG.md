@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The fill pattern `sixpointed stars` drew triangles: the two that make
+  the star lay on top of each other. The second now stands upside down,
+  as in TikZ.
+
 ## 1.0.0-rc.1 — 2026-12-18
 
 The release candidate for 1.0, on the npm tag `next`:
