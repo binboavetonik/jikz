@@ -8,6 +8,8 @@ Collects statements, resolves names, compiles to SVG. Full API:
 
 Conceptual intro: [Two API levels](../concepts/two-api-levels.md).
 
+<a id="scopes"></a>
+
 ## Scopes — `pic.scope(options, build)`
 
 TikZ's `\begin{scope}[…] … \end{scope}`. The callback receives the

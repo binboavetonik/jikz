@@ -144,7 +144,7 @@ children. Two edges between the same nodes bend apart by themselves.
 
 Group nodes with `.cluster('backend', ['db', 'cache'], { label: 'Backend' })`:
 `add()` draws the box, and `pic.edge('web', 'backend')` stops at it. More
-in the [reference](../reference/layout.md#clusters--clustername-members-options).
+in the [reference](../reference/layout.md#clusters).
 
 ## Without a builder
 

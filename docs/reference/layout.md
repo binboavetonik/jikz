@@ -253,6 +253,8 @@ Measured on a chain-like DAG (n nodes, ~2n edges) on a laptop:
 Keep the default for hand-authored diagrams. Switch to
 `'brandes-koepf'` for generated graphs past a couple of hundred nodes.
 
+<a id="clusters"></a>
+
 ### Clusters — `.cluster(name, members, options?)`
 
 Group nodes into a subgraph box, Graphviz's `subgraph cluster_x`:

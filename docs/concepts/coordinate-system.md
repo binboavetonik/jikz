@@ -90,7 +90,7 @@ same place in screen px; `pic.point(x, y)` maps a frame coordinate by
 hand and `pic.length(v)` a coordinate length.
 
 A scope's `transform` works the same way: the scope gets a frame of its
-own. See [Scopes](../reference/picture.md#scopes--picscopeoptions-build).
+own. See [Scopes](../reference/picture.md#scopes).
 
 Three rules follow. Lengths given as *options* — `width`, `innerSep`,
 `distance`, `strokeWidth` — are px, not units, as TikZ keeps `line

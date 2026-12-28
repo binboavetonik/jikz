@@ -1,10 +1,25 @@
 import { defineConfig } from 'vitepress'
-import { resolve } from 'node:path'
+import { posix, resolve } from 'node:path'
 import { jikzAliases } from '../../scripts/aliases'
 import { playgroundFrame } from './playground/plugin'
 
 /** Where the site is published: search engines and link previews want whole URLs. */
 const SITE = 'https://binboavetonik.github.io/jikz/'
+
+const REPO = 'https://github.com/binboavetonik/jikz'
+
+/**
+ * The pages are read on GitHub too, where `../../examples/geometry.ts` is
+ * a file; the site has only what is in docs/. A link that leaves docs/
+ * goes to the repository. `page` is relative to docs/.
+ */
+function repoLink(href: string, page: string): string | undefined {
+  if (/^([a-z][a-z\d+.-]*:|[/#])/i.test(href)) return
+  const path = posix.join('docs', posix.dirname(page), href)
+  if (path.startsWith('docs/')) return
+  // GitHub has files under blob/ and directories under tree/.
+  return `${REPO}/${/\.\w+(#.*)?$/.test(path) ? 'blob' : 'tree'}/master/${path}`
+}
 
 export default defineConfig({
   // GitHub Pages serves a project site under /jikz/; the docs workflow sets
@@ -16,6 +31,17 @@ export default defineConfig({
   rewrites: {
     'README.md': 'overview.md',
     'cookbook/README.md': 'cookbook/index.md',
+  },
+  markdown: {
+    config(md) {
+      md.core.ruler.push('repo-links', (state) => {
+        for (const token of state.tokens.flatMap((t) => t.children ?? [])) {
+          const href = token.type === 'link_open' && token.attrGet('href')
+          const link = href && repoLink(href, state.env.relativePath)
+          if (link) token.attrSet('href', link)
+        }
+      })
+    },
   },
   // KaTeX for the gallery's math labels is bundled and injected by the
   // theme (theme/math.ts) — jikz takes a renderer, never a global, so
@@ -68,13 +94,10 @@ export default defineConfig({
   //     explicit file is the form that works everywhere.
   // The href stays RELATIVE so it is correct under the project base
   // (/jikz/ on Pages) with no withBase() plumbing.
-  // Cookbook/tutorial pages link to ../../examples/*.ts, which live
-  // outside the VitePress root — they're repo links, not site pages.
   // The TypeDoc landing page (typedoc.json's `readme`) lives in the
   // docs root so it sits next to what it describes, but it is not a
   // page of THIS site — it is only ever rendered into /api/.
   srcExclude: ['api-readme.md'],
-  ignoreDeadLinks: true,
   themeConfig: {
     nav: [
       { text: 'Home', link: '/' },
