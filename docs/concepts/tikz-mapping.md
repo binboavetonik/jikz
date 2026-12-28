@@ -201,7 +201,7 @@ the idiom.
 
 | TikZ | jikz |
 |---|---|
-| `\path [name intersections={of=a and b}]` | `intersectLineCircle(l, c).points` |
+| `\path [name intersections={of=a and b}]` | `intersect(a, b).points`, for any two shapes, paths or nodes |
 | circle ∩ circle | `intersectCircleCircle(c1, c2).points` |
 | line ∩ line | `intersectLineLine(l1, l2).points[0]` |
 

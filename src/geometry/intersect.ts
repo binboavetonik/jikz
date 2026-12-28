@@ -4,6 +4,9 @@ import { Line } from './Line'
 import { Circle } from './Circle'
 import { Arc } from './Arc'
 import { Rectangle } from './Rectangle'
+import { meet } from '../path/meet'
+import type { Path } from '../path/Path'
+import { toPath, type PathLike } from '../path/PathLike'
 
 /**
  * Result of an intersection calculation
@@ -400,10 +403,23 @@ export function intersectCircleRect(
 // Generic Intersection Helper
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type IntersectableShape = Line | Circle | Arc | Rectangle
+/** Anything with an outline: a shape, a path, a plot, a node, an edge. */
+export type IntersectableShape = PathLike
 
 /**
- * Find intersection between any two supported shapes
+ * Where two shapes meet, whatever they are: lines, circles, conics,
+ * polygons, plots, paths with curves in them, nodes (`pic.getNode('a')`)
+ * and their borders. TikZ's `name intersections`:
+ *
+ * ```ts
+ * const [a, b] = intersect(ellipse(c, 60, 30), path().moveTo(p).curveTo(q, r, s)).points
+ * ```
+ *
+ * A `Line` goes on for ever, unless `segmentMode` keeps it between its
+ * ends. A touch counts as a meeting. Where the two run along each other,
+ * `coincident` is true and the points are where the shared stretches of
+ * their segments begin and end. Points of anything but lines, circles
+ * and arcs come in order along `shape1`.
  */
 export function intersect(
   shape1: IntersectableShape,
@@ -486,15 +502,17 @@ export function intersect(
     return intersectCircleRect(shape2, shape1, epsilon)
   }
 
-  // Rectangle-Rectangle handled differently (not boundary intersection)
-  if (shape1 instanceof Rectangle && shape2 instanceof Rectangle) {
-    // Return corners of intersection rectangle
-    const intersection = shape1.intersection(shape2)
-    if (intersection) {
-      return { points: [...intersection.corners], coincident: false }
-    }
-    return { points: [], coincident: false }
-  }
+  const [path1, path2] = [toPath(shape1), toPath(shape2)]
+  const endless = (shape: IntersectableShape, own: Path, other: Path): Path =>
+    shape instanceof Line && !segmentMode ? across(shape, other) : own
+  return meet(endless(shape1, path1, path2), endless(shape2, path2, path1))
+}
 
-  return { points: [], coincident: false }
+/** As much of an endless line as it takes to get past everything in `other`. */
+function across(line: Line, other: Path): Path {
+  if (other.isEmpty || line.length < EPSILON) return toPath(line)
+  const [x0, y0, x1, y1] = other.bounds
+  const middle = point((x0 + x1) / 2, (y0 + y1) / 2).project(line.start, line.end)
+  const way = line.direction.scale((Math.hypot(x1 - x0, y1 - y0) + 1) / line.direction.length)
+  return toPath({ start: middle.sub(way), end: middle.add(way) })
 }

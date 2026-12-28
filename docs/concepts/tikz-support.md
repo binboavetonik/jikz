@@ -24,7 +24,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `(A \|- B)`, `(A -\| B)` | `A.withYOf(B)`, `A.withXOf(B)` | ✅ |
 | `++(dx,dy)` relative | `rel(dx, dy)` as the point of any pen verb; `+(dx,dy)` (no pen move) is `pen.position.add(…)` | ✅ |
 | `\coordinate (P) at …` | `pic.coordinate('P', p)`; mid-path `pen.coordinate('P')` | ✅ |
-| `xyz`, `canvas polar`, `node cs`, `intersection cs`, `tangent cs` | intersections via `intersect*()` functions; the rest have no analogue | 🟡 |
+| `xyz`, `canvas polar`, `node cs`, `intersection cs`, `tangent cs` | intersections via `intersect()`; the rest have no analogue | 🟡 |
 | lengths `1cm`, `10pt`, `2em` | `cm(1)`, `pt(10)`, `em(2, fontSize)`, `length('3mm')`; `picture({ unit: cm(1) })` for coordinates | ✅ |
 | colours `blue!30!white` | `color('blue!30!white')`, `mix(a, b, t)`, `definePalette`, `registerColor`, the 19 xcolor names, then the CSS ones | ✅ |
 | y up, counter-clockwise, `A.90` = top | `picture({ frame: 'math' })`, 1 unit = 1 cm unless `unit` says otherwise — mapped at insertion; geometry stays screen space, `resolve()` reads back in the frame | ✅ |
@@ -152,7 +152,7 @@ Legend: ✅ supported · 🟡 partial (note says what is missing) ·
 | `datavisualization.polar` | — | 🔴 planned |
 | *(beyond TikZ)* tooltips, crosshair, legend toggles, zoom, brush, responsive, enter animations | `@ozan.e/jikz-dataviz` — `attachChart()`, `chartView()`, `enter` | ✅ |
 | `calc`, `through`, `positioning`, `fit`, `patterns`, `shadings`, `shadows`, `arrows` (legacy set), `svg.path`, `plotmarks` | core | ✅ |
-| `intersections` (`name path`, `name intersections`) | `intersect(a, b)` and the `intersect*()` pairs, in core: lines, segments, circles, arcs and rectangles. Not any two paths, curves and node borders among them; planned after 1.0 | 🟡 |
+| `intersections` (`name path`, `name intersections`, `sort by`) | `intersect(a, b)`, in core: any two shapes, paths, plots or node borders, in order along the first; name them with `const [p, q] = …` | ✅ |
 | `angles` | `@ozan.e/jikz/angles` — `angle()`, `rightAngle()` as one paintable value | ✅ |
 | `automata` | `@ozan.e/jikz/automata` — `state`, `accepting`, `state with output`, `initialArrow()` | ✅ |
 | `er` | `@ozan.e/jikz/er` — `entity`, `relationship`, `attribute`, `key attribute` | ✅ |

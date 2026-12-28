@@ -16,9 +16,14 @@ export type PathLike =
 /** The guide as a {@link Path}. */
 export function toPath(guide: PathLike): Path {
   if (guide instanceof Path) return guide
-  if ('toSVGPath' in guide) return pathFromSVG(guide.toSVGPath())
-  if (!('start' in guide && 'end' in guide)) {
-    throw new JikzError('invalid-argument', 'Expected a path to follow: a path, a shape, or a line such as line(a, b).')
+  const given: unknown = guide
+  const known = typeof given === 'object' && given !== null
+  if (known && 'toSVGPath' in guide) return pathFromSVG(guide.toSVGPath())
+  if (!known || !('start' in guide && 'end' in guide)) {
+    throw new JikzError(
+      'invalid-argument',
+      "Expected a path: a path, a shape, a line such as line(a, b), or a node, pic.getNode('a')."
+    )
   }
   return new Path([
     { type: 'M', points: [new Point(guide.start.x, guide.start.y)] },

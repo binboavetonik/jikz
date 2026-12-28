@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- **`intersect()` takes any two outlines**: paths with curves in them,
+  conics, polygons, plots, edges and nodes (`pic.getNode('a')`), besides
+  lines, circles, arcs and rectangles. The points come in order along
+  the first of the two.
+
 ### Changed
 
 - **A node fits its formula.** It was as wide as the TeX: for
@@ -17,6 +24,13 @@
 
 ### Fixed
 
+- `intersect()` of two rectangles gives the points where their borders
+  cross. It gave the corners of the area they share.
+- `intersect()` of an arc and a rectangle found nothing, and in JavaScript
+  so did any shape it did not know; now they work, and something without
+  an outline is an error.
+- An unknown `dash` name is a `JikzError` that lists the known ones, not a
+  `TypeError`.
 - A math renderer that throws when it measures no longer stops the
   drawing: the TeX is painted, as when it throws on rendering.
 - Lines of text with tall formulas on them, `$\frac{a}{b}$` say, were drawn

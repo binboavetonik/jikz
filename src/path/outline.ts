@@ -94,6 +94,22 @@ function clockwise(border: Path): boolean {
   return area > 0
 }
 
+/** The place on a piece that is nearest to `p`, and how far off it is, px. */
+export function nearest(piece: Piece, p: PointLike): { t: number; miss: number } {
+  const miss = (t: number): number => piece.at(t).distanceTo(p)
+  let best = 0
+  if (piece.straight) {
+    const along = piece.to.sub(piece.from)
+    best = ((p.x - piece.from.x) * along.x + (p.y - piece.from.y) * along.y) / piece.length ** 2
+  } else {
+    for (let k = 1; k <= STEPS; k++) if (miss(k / STEPS) < miss(best)) best = k / STEPS
+  }
+  const t = piece.straight
+    ? Math.min(1, Math.max(0, best))
+    : least(miss, Math.max(0, best - 1 / STEPS), Math.min(1, best + 1 / STEPS))
+  return { t, miss: miss(t) }
+}
+
 /**
  * The directions straight out of a closed path where it passes through
  * `p`: two at a corner, none when it passes elsewhere.
@@ -103,18 +119,8 @@ export function normalsAt(border: Path, p: PointLike): Point[] {
   const out = clockwise(border) ? 1 : -1
   for (const piece of Track.of(border).pieces) {
     if (piece.length < EPSILON) continue
-    const miss = (t: number): number => piece.at(t).distanceTo(p)
-    let best = 0
-    if (piece.straight) {
-      const along = piece.to.sub(piece.from)
-      best = ((p.x - piece.from.x) * along.x + (p.y - piece.from.y) * along.y) / piece.length ** 2
-    } else {
-      for (let k = 1; k <= STEPS; k++) if (miss(k / STEPS) < miss(best)) best = k / STEPS
-    }
-    const t = piece.straight
-      ? Math.min(1, Math.max(0, best))
-      : least(miss, Math.max(0, best - 1 / STEPS), Math.min(1, best + 1 / STEPS))
-    if (miss(t) > 1e-4) continue
+    const { t, miss } = nearest(piece, p)
+    if (miss > 1e-4) continue
     const a = piece.at(Math.max(0, t - 1e-4))
     const b = piece.at(Math.min(1, t + 1e-4))
     const run = out * a.distanceTo(b)

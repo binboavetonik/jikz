@@ -190,7 +190,7 @@ describe('bracePath', () => {
 
   it('says what it wants when given two points', () => {
     // @ts-expect-error the signature up to 0.10
-    expect(() => bracePath(point(0, 0), point(100, 0), 20)).toThrow(/Expected a path to follow/)
+    expect(() => bracePath(point(0, 0), point(100, 0), 20)).toThrow(/Expected a path/)
   })
 })
 

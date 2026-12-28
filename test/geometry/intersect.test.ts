@@ -385,7 +385,7 @@ describe('intersect', () => {
       const r2 = rect(50, 25, 100, 50)
       const result = intersect(r1, r2)
 
-      expect(result.points).toHaveLength(4) // corners of intersection
+      expect(result.points.map((p) => [p.x, p.y])).toEqual([[100, 25], [50, 50]])
     })
   })
 })

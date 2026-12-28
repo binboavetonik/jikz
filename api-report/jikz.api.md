@@ -410,7 +410,7 @@ function hyperbolaFromFoci(focus1: PointLike, focus2: PointLike, a: number): Hyp
 function hyperbolaFromFociAndPoint(focus1: PointLike, focus2: PointLike, pointOnCurve: PointLike): Hyperbola;
 const inch: (v: number) => number
 function intersect(shape1: IntersectableShape, shape2: IntersectableShape, options: { segmentMode?: boolean; epsilon?: number; } = {}): IntersectionResult;
-type IntersectableShape = Line | Circle | Arc | Rectangle
+type IntersectableShape = PathLike
 function intersectArcArc(arc1: Arc, arc2: Arc, epsilon = EPSILON): IntersectionResult;
 function intersectCircleCircle(circle1: Circle, circle2: Circle, epsilon = PIXEL_EPSILON): IntersectionResult;
 function intersectCircleRect(circle: Circle, rect: Rectangle, epsilon = EPSILON): IntersectionResult;

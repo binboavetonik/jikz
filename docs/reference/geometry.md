@@ -108,14 +108,32 @@ for math-convention plots. See
 
 | function | computes |
 |---|---|
-| `intersect(a, b)` | dispatch on any supported pair |
+| `intersect(a, b)` | any two outlines: shapes, paths, plots, edges, node borders |
 | `intersectLineLine` / `intersectSegmentSegment` | line ∩ line |
 | `intersectLineCircle` / `intersectSegmentCircle` | line ∩ circle |
 | `intersectCircleCircle` | circle ∩ circle |
 | `intersectLineArc` / `intersectSegmentArc` / `intersectArcArc` | arc variants |
 | `intersectLineRect` | line ∩ rectangle |
 
-All return `{ points: Point[] }` — empty when disjoint. Demoed by
+All return `{ points, coincident }`; `points` is empty when the two do not
+meet, and `coincident` says that they run along each other somewhere, in
+which case the points are where the shared stretches begin and end.
+
+`intersect()` is TikZ's `name intersections`, for curves too:
+
+```ts
+const wave = path().moveTo(point(0, 50)).curveTo(point(40, 130), point(60, -30), point(100, 50))
+const [first, second] = intersect(wave, ellipse(point(50, 50), 30, 15)).points
+const onBorder = intersect(pic.getNode('a')!, wave).points
+```
+
+The points come in order along the first of the two (TikZ `sort by`),
+except between two lines, circles or arcs. A touch counts, once. A
+`line()` goes on past its ends; `{ segmentMode: true }` keeps it between
+them. In a `frame: 'math'` picture a node's outline is in screen px, not
+in the units of the picture.
+
+Demoed by
 [`examples/intersections.ts`](../../examples/intersections.ts) and
 [perp-bisectors](../../examples/perp-bisectors.ts).
 
