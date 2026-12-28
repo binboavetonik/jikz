@@ -10,21 +10,20 @@ export default function render(container: HTMLElement) {
     .node('route', { shape: allShapes['rectangle'], text: 'route', minWidth: 66 })
     .node('svc', { shape: allShapes['rectangle'], text: 'service', minWidth: 74 })
     .node('log', { shape: allShapes['rectangle'], text: 'audit log', minWidth: 74 })
-    .edge('req', 'auth')
     .edge('auth', 'rate')
     .edge('rate', 'route')
     .edge('route', 'svc')
     .edge('req', 'log') // bypasses the gateway entirely
     .edge('log', 'svc')
-    // An endpoint may name a cluster: this one stops at the box.
     .cluster('policy', ['auth', 'rate'], { label: 'policy', grow: 'right' })
     // Clusters nest: name a cluster in another's member list.
     .cluster('gateway', ['policy', 'route'], { label: 'gateway' })
+    // An edge may end at a cluster declared before it: this one stops at the box.
+    .edge('req', 'gateway')
     .build()
 
   // add() draws the clusters first, outermost at the bottom, each with
-  // its label; then the edges, and the nodes on top. A cluster goes by
-  // its name like a node: edge('log', 'gateway') would stop at the box.
+  // its label; then the edges, and the nodes on top.
   picture()
     .add(g, {
       clusters: {
