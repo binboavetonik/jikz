@@ -231,6 +231,22 @@ Companion to the derivative-of-sine card: tan θ as the segment where the ray me
 
 Optics and circuit schematics — ports, typed symbols, and wires instead of coordinates.
 
+### Electric field lines
+
+![Electric field lines](img/field-lines.svg)
+
+Two charges and the field between them. Each line is followed step by step in the direction of the field, with an arrow on it where it is clear of the charge. Change a charge or add one, and the lines follow.
+
+**Source:** [`examples/field-lines.ts`](../../examples/field-lines.ts)
+
+### Feynman diagram
+
+![Feynman diagram](img/feynman-diagram.svg)
+
+An electron and a positron become a quark, an antiquark and a gluon. The kinds of line are decorations: a snake for the photon, a coil for the gluon, and an arrow marked on the path for matter.
+
+**Source:** [`examples/feynman-diagram.ts`](../../examples/feynman-diagram.ts)
+
 ### Snell's law — interactive refraction
 
 ![Snell's law — interactive refraction](img/snell.svg)
@@ -238,6 +254,14 @@ Optics and circuit schematics — ports, typed symbols, and wires instead of coo
 LIVE: drag the slider to change the incidence angle — the whole card (slider + redraw) is the code below, re-rendering on every input. n1 sin(θ1) = n2 sin(θ2) computed in code; angle arcs and KaTeX \theta labels derive from the actual ray directions via angleTo.
 
 **Source:** [`examples/snell.ts`](../../examples/snell.ts)
+
+### Projectile motion
+
+![Projectile motion](img/projectile-motion.svg)
+
+Drag the slider to change the launch angle: the path, the velocity arrows at equal times and the figures follow. The dashed curve is the other angle that lands in the same place.
+
+**Source:** [`examples/projectile-motion.ts`](../../examples/projectile-motion.ts)
 
 ### Free-body diagram on an incline
 
@@ -286,6 +310,22 @@ The three principal rays from the arrow tip: parallel-then-focus, through-center
 The circuits extension (jikz's \usetikzlibrary{circuits.ee} analogue) ships symbols built ONLY on public seams: defineShape, port anchors, rotate. They come in two standards with the same names and ports: circuit and circuitShapes draw them as ANSI/IEEE does, iecCircuit and iecCircuitShapes as IEC 60617 does, so a picture changes its standard by changing one word. Every symbol has an intrinsic size and never stretches to fit text.
 
 **Source:** [`examples/circuit-symbols.ts`](../../examples/circuit-symbols.ts)
+
+### Feedback control loop
+
+![Feedback control loop](img/control-loop.svg)
+
+A block diagram: blocks placed to the right of one another, summing points with their signs, and the way back drawn with a pen that works out its corners. The blocks are as wide as their formulas need.
+
+**Source:** [`examples/control-loop.ts`](../../examples/control-loop.ts)
+
+### Digital timing diagram
+
+![Digital timing diagram](img/timing-diagram.svg)
+
+Signals from strings, one letter for each clock cycle: levels, values on a bus, and stretches nobody may read. The cycles in which a value moves are found from valid and ready.
+
+**Source:** [`examples/timing-diagram.ts`](../../examples/timing-diagram.ts)
 
 ### Logic gates — ext/gates
 
@@ -448,6 +488,14 @@ Traffic by source as stacked areas: series with the same `stack` sit on each oth
 
 **Source:** [`examples/stacked-area-chart.ts`](../../examples/stacked-area-chart.ts)
 
+### Gantt chart
+
+![Gantt chart](img/gantt-chart.svg)
+
+A schedule from a list of tasks: each says how long it takes and what it waits for, and its start follows. A task that takes longer pushes everything behind it to the right.
+
+**Source:** [`examples/gantt-chart.ts`](../../examples/gantt-chart.ts)
+
 ### Candlestick chart
 
 ![Candlestick chart](img/candlestick-chart.svg)
@@ -579,6 +627,22 @@ ext/petri, jikz's port of TikZ's petri library: place and transition shapes carr
 The boxes and arrows of a design document. Only what talks to what is written down: the layered layout places services, databases and the queue, and draws each group round its members.
 
 **Source:** [`examples/system-architecture.ts`](../../examples/system-architecture.ts)
+
+### Insertion sort, step by step
+
+![Insertion sort, step by step](img/insertion-sort.svg)
+
+Drag the slider through the sort, one swap at a time. The algorithm runs in the example and writes down its states; each drawing is a function of one.
+
+**Source:** [`examples/insertion-sort.ts`](../../examples/insertion-sort.ts)
+
+### Hash table with linked lists
+
+![Hash table with linked lists](img/hash-table.svg)
+
+Buckets, cells and pointers. The keys are hashed in the example, so the collisions are real: add a word and it is appended to the list of its bucket.
+
+**Source:** [`examples/hash-table.ts`](../../examples/hash-table.ts)
 
 ### Git branch graph
 

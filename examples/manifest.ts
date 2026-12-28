@@ -101,6 +101,18 @@ const meta: DemoMeta[] = [
     description: "Drag the slider to settle one node at a time: distances fall as shorter ways are found, and the red route appears once the goal is settled. The algorithm runs in the example, and each drawing is a function of its state.",
   },
   {
+    id: "field-lines",
+    category: "physics-engineering",
+    title: "Electric field lines",
+    description: "Two charges and the field between them. Each line is followed step by step in the direction of the field, with an arrow on it where it is clear of the charge. Change a charge or add one, and the lines follow.",
+  },
+  {
+    id: "feynman-diagram",
+    category: "physics-engineering",
+    title: "Feynman diagram",
+    description: "An electron and a positron become a quark, an antiquark and a gluon. The kinds of line are decorations: a snake for the photon, a coil for the gluon, and an arrow marked on the path for matter.",
+  },
+  {
     id: "geometry",
     category: "geometry-math",
     title: "Bare geometry — draw / filldraw",
@@ -183,6 +195,12 @@ const meta: DemoMeta[] = [
     category: "statistics-data",
     title: "Stacked area chart",
     description: "Traffic by source as stacked areas: series with the same `stack` sit on each other and their samples are increments, so the top edge is the total and chart() widens the y domain to it. Smooth edges, a reference area marking the campaign weeks, the legend outside to the east.",
+  },
+  {
+    id: "gantt-chart",
+    category: "statistics-data",
+    title: "Gantt chart",
+    description: "A schedule from a list of tasks: each says how long it takes and what it waits for, and its start follows. A task that takes longer pushes everything behind it to the right.",
   },
   {
     id: "candlestick-chart",
@@ -461,6 +479,12 @@ const meta: DemoMeta[] = [
     description: "LIVE: drag the slider to change the incidence angle — the whole card (slider + redraw) is the code below, re-rendering on every input. n1 sin(θ1) = n2 sin(θ2) computed in code; angle arcs and KaTeX \\theta labels derive from the actual ray directions via angleTo.",
   },
   {
+    id: "projectile-motion",
+    category: "physics-engineering",
+    title: "Projectile motion",
+    description: "Drag the slider to change the launch angle: the path, the velocity arrows at equal times and the figures follow. The dashed curve is the other angle that lands in the same place.",
+  },
+  {
     id: "free-body",
     category: "physics-engineering",
     title: "Free-body diagram on an incline",
@@ -597,6 +621,18 @@ const meta: DemoMeta[] = [
     category: "cs-automata",
     title: "System architecture",
     description: "The boxes and arrows of a design document. Only what talks to what is written down: the layered layout places services, databases and the queue, and draws each group round its members.",
+  },
+  {
+    id: "insertion-sort",
+    category: "cs-automata",
+    title: "Insertion sort, step by step",
+    description: "Drag the slider through the sort, one swap at a time. The algorithm runs in the example and writes down its states; each drawing is a function of one.",
+  },
+  {
+    id: "hash-table",
+    category: "cs-automata",
+    title: "Hash table with linked lists",
+    description: "Buckets, cells and pointers. The keys are hashed in the example, so the collisions are real: add a word and it is appended to the list of its bucket.",
   },
   {
     id: "git-branch-graph",
@@ -807,6 +843,18 @@ const meta: DemoMeta[] = [
     category: "physics-engineering",
     title: "Circuit symbol gallery — ext/circuits",
     description: "The circuits extension (jikz's \\usetikzlibrary{circuits.ee} analogue) ships symbols built ONLY on public seams: defineShape, port anchors, rotate. They come in two standards with the same names and ports: circuit and circuitShapes draw them as ANSI/IEEE does, iecCircuit and iecCircuitShapes as IEC 60617 does, so a picture changes its standard by changing one word. Every symbol has an intrinsic size and never stretches to fit text.",
+  },
+  {
+    id: "control-loop",
+    category: "physics-engineering",
+    title: "Feedback control loop",
+    description: "A block diagram: blocks placed to the right of one another, summing points with their signs, and the way back drawn with a pen that works out its corners. The blocks are as wide as their formulas need.",
+  },
+  {
+    id: "timing-diagram",
+    category: "physics-engineering",
+    title: "Digital timing diagram",
+    description: "Signals from strings, one letter for each clock cycle: levels, values on a bus, and stretches nobody may read. The cycles in which a value moves are found from valid and ready.",
   },
   {
     id: "logic-gates",
