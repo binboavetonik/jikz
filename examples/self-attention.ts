@@ -67,7 +67,7 @@ export default function render(container: HTMLElement) {
 
   // The weights times the values
   pic.node('mul', { at: point(365, 250), shape: 'circle', width: 22, height: 22, text: '×', style: { stroke: '#64748b', fill: '#ffffff' } })
-  pic.edge('A', 'mul', { arrowEnd: 'stealth', label: { text: '$\\mathrm{softmax}\\!\\left(\\frac{QK^{\\mathsf T}}{\\sqrt{d_k}}\\right)$', at: 'east', distance: 18 } })
+  pic.edge('A', 'mul', { arrowEnd: 'stealth', label: { text: '$\\mathrm{softmax}\\!\\left(\\frac{QK^{\\mathsf T}}{\\sqrt{d_k}}\\right)$', at: 'east', distance: 8 } })
   pic.edge('V', 'mul', { arrowEnd: 'stealth' })
   pic.edge('mul', 'Z', { arrowEnd: 'stealth' })
 

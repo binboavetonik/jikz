@@ -1,3 +1,5 @@
+import { katexSize, type FormulaSize } from './katexSize'
+
 /**
  * Pluggable math (LaTeX) rendering for labels and node text.
  *
@@ -65,11 +67,10 @@ export interface MathRenderer {
    */
   readonly output?: MathOutput
   /**
-   * Measured size of the rendered formula in px. Optional and
-   * browser-only (renders offscreen); return undefined when
-   * measurement is unavailable — callers fall back to estimates.
-   * Placement code (`placeText`, label gap math) uses this to make
-   * `distance` exact for math labels.
+   * Measured size of the rendered formula in px. Optional; return
+   * undefined when it cannot be told, and callers fall back to
+   * estimates. Nodes are sized by it, and labels placed: it makes
+   * their `distance` exact.
    *
    * `depth` is how far the box reaches below the formula's baseline,
    * px (negative when it ends above it). With it, a formula among text
@@ -87,19 +88,51 @@ export interface MathRenderer {
  */
 export interface KaTeXLike {
   renderToString(tex: string, options?: MathRendererOptions): string
+  /**
+   * KaTeX's layout, before it is HTML: what {@link katexAdapter} takes
+   * the size of a formula from. KaTeX exports it without documenting
+   * it, so it may be missing.
+   */
+  __renderToDomTree?(tex: string, options?: MathRendererOptions): unknown
 }
 
 /**
  * Wrap a KaTeX instance as a {@link MathRenderer}.
  *
- * `measure` renders into a hidden absolutely-positioned probe span and
- * reads its bounding box — browser-only; headless it returns undefined
- * and callers fall back to font-metric estimates.
+ * `measure` adds up the glyph widths of KaTeX's own layout, so a formula
+ * has the same size on a server as in a browser, and there before the
+ * fonts are loaded as after. Of an instance that does not export its
+ * layout it measures the HTML, in a hidden span: that takes a browser,
+ * and elsewhere it returns undefined and callers estimate.
  */
 export function katexAdapter(katex: KaTeXLike): MathRenderer {
+  const sizes = new Map<string, FormulaSize | undefined>()
+  /** The size from KaTeX's layout, em. */
+  const sizeOf = (tex: string, displayMode: boolean, macros: MathRendererOptions['macros']): FormulaSize | undefined => {
+    const layout = katex.__renderToDomTree
+    if (!layout) return undefined
+    const key = `${displayMode ? 'D' : 'I'}:${macros ? JSON.stringify(macros) : ''}:${tex}`
+    if (!sizes.has(key)) {
+      if (sizes.size >= FORMULA_CACHE_LIMIT) sizes.clear()
+      let size: FormulaSize | undefined
+      try {
+        // A copy of the macros: `\gdef` writes to them.
+        size = katexSize(tex, (t) => layout(t, { displayMode, throwOnError: false, ...(macros ? { macros: { ...macros } } : {}) }))
+      } catch {
+        // Not a tree we can read: measured another way.
+      }
+      sizes.set(key, size)
+    }
+    return sizes.get(key)
+  }
   return {
     renderToString: (tex, options) => katex.renderToString(tex, options),
     measure: (tex, options) => {
+      const size = sizeOf(tex, options?.displayMode ?? false, options?.macros)
+      if (size) {
+        const em = options?.fontSize ?? 14
+        return { width: size.width * em, height: size.height * em, depth: size.depth * em }
+      }
       if (typeof document === 'undefined') return undefined
       const probe = document.createElement('span')
       probe.style.position = 'absolute'
@@ -138,7 +171,7 @@ export interface MathJaxLike {
 const MATHJAX_EX_TO_EM = 0.5
 
 /** Formulas repeat (every tick, every node); convert each once. */
-const MATHJAX_CACHE_LIMIT = 500
+const FORMULA_CACHE_LIMIT = 500
 
 /**
  * The formula's own `<svg>…</svg>` out of whatever `tex2svg` returned.
@@ -203,7 +236,7 @@ export function mathjaxAdapter(mathjax: MathJaxLike): MathRenderer {
     let svg = cache.get(key)
     if (svg === undefined) {
       svg = mathjaxSvg(mathjax.tex2svg(tex, { display }))
-      if (cache.size >= MATHJAX_CACHE_LIMIT) cache.clear()
+      if (cache.size >= FORMULA_CACHE_LIMIT) cache.clear()
       cache.set(key, svg)
     }
     return svg

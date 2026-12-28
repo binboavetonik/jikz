@@ -22,7 +22,6 @@ export default function render(container: HTMLElement) {
     if (math !== null) {
       pic.node(`m-${i + 1}-${j + 1}`, {
         at: point(40 + j * COL, 30 + i * ROW + (i > 1 ? 14 : 0)), text: math, math: true, shape: 'rectangle',
-        width: math.length > 9 ? 64 : math.length > 2 ? 50 : 26, height: 26,
         style: { stroke: 'none' }, textStyle: { fontSize: 15 },
       })
     }

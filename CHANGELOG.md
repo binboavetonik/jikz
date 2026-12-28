@@ -2,8 +2,23 @@
 
 ## Unreleased
 
+### Changed
+
+- **A node fits its formula.** It was as wide as the TeX: for
+  `\operatorname{coker} a`, three times the formula. Nodes without a
+  `width` that hold math are smaller now, text with math wraps to
+  `textWidth` by the width of its formulas, and the `base` anchor of a
+  formula is on its baseline. `mathRenderer` is a node option too, for
+  nodes made outside a picture and, in `nodeOptions`, for layouts.
+- **`katexAdapter` measures without a browser**, from KaTeX's own layout.
+  Labels and nodes come out the same on a server and in the page, and do
+  not depend on whether the fonts have been loaded. A KaTeX instance that
+  does not export its layout is measured as before.
+
 ### Fixed
 
+- A math renderer that throws when it measures no longer stops the
+  drawing: the TeX is painted, as when it throws on rendering.
 - The fill pattern `sixpointed stars` drew triangles: the two that make
   the star lay on top of each other. The second now stands upside down,
   as in TikZ.

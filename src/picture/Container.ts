@@ -656,7 +656,7 @@ export abstract class ItemContainer<S extends ShapeSet = {}> {
             : {}),
         }
     const make = (more?: NodeOptions) =>
-      new Node({ ...framed, ...(shape ? { shape } : {}), name, ...more } as NodeOptions)
+      new Node({ mathRenderer: this.mathRenderer, ...framed, ...(shape ? { shape } : {}), name, ...more } as NodeOptions)
 
     // A callout is pointed once its place is known; until then the middle
     // of what it points at will do.

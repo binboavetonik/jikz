@@ -150,10 +150,10 @@ describe('a node with a mixed label', () => {
 
   it('paints the lines it was sized with', () => {
     const label = 'mass $m$ at speed $v$'
-    const node = new Node({ text: label, textWidth: 70 })
+    const node = new Node({ text: label, textWidth: 75 })
     expect(node.lines).toEqual(['mass $m$ at', 'speed $v$'])
     const svg = picture({ mathRenderer: measuredMath })
-      .node('A', { at: point(100, 50), text: label, textWidth: 70 })
+      .node('A', { at: point(100, 50), text: label, textWidth: 75 })
       .toSVG()
     const runs = textRuns(svg)
     expect(runs.map((r) => r.text)).toEqual(['mass ', ' at', 'speed '])
@@ -161,6 +161,12 @@ describe('a node with a mixed label', () => {
     // under their middles, and formulas of unknown depth on the middles.
     expect(runs.map((r) => r.y)).toEqual([45.45, 45.45, 62.95])
     expect(formulas(svg).map((f) => f.y)).toEqual([41.25, 58.75])
+  })
+
+  it('wraps by the width its renderer gives a formula', () => {
+    const wide: MathRenderer = { ...fakeMath, measure: () => ({ width: 60, height: 10 }) }
+    const options = { text: 'mass $m$ at speed $v$', textWidth: 75 }
+    expect(new Node({ ...options, mathRenderer: wide }).lines).toEqual(['mass', '$m$', 'at speed', '$v$'])
   })
 
   it('follows align, on a block as wide as its widest line', () => {

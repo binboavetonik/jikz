@@ -16,8 +16,8 @@ import {
   type TextAnchor,
 } from '../core/Anchor'
 import { mathText, toLabel, type Label, type Pin, type TextStyle } from '../text/Label'
-import { measureLabel, labelLines, measureFont } from '../text/labelLines'
-import { runSource, runsBody, type MathRenderer } from '../render/MathRenderer'
+import { formulaSize, measureLabel, measureLines, labelLines, measureFont } from '../text/labelLines'
+import { resolveMathRenderer, runSource, runsBody, splitLabelRuns, type MathRenderer } from '../render/MathRenderer'
 import type { Shape, ShapeOptions, Size } from '../geometry/Shape'
 import { Rotated } from '../geometry/Rotated'
 import { anchorBeyond } from './border'
@@ -87,6 +87,13 @@ export interface NodeOptions<S extends ShapeSpec = ShapeSpec> {
   text?: string
   /** The whole text is a formula: `{ text: '\\alpha', math: true }` is `'$\\alpha$'`. */
   math?: boolean
+  /**
+   * What the formulas in the text are sized for. Default: the
+   * picture's, for a node made with `pic.node`; else the page's, set
+   * with `setDefaultMathRenderer`. With none, a formula has the size of
+   * its TeX, which is what is painted.
+   */
+  mathRenderer?: MathRenderer
   at?: PointLike
   shape?: S
   /**
@@ -225,6 +232,8 @@ export class Node implements Anchorable {
   readonly textStyle?: TextStyle
   /** Pins (labels with a connecting line). */
   readonly pins: readonly Pin[]
+  /** The renderer its formulas are sized for, if any. */
+  readonly mathRenderer?: MathRenderer
   /** Measured size of the text block, px (0×0 when there is no text). */
   readonly textBlock: { readonly width: number; readonly height: number }
 
@@ -245,14 +254,16 @@ export class Node implements Anchorable {
     this.pins = (options.pins ?? []).map(toLabel)
     if (this.text) {
       const font = measureFont(options.textStyle)
-      const lines = labelLines(this.text, font, options.textWidth)
+      const math = (this.mathRenderer = resolveMathRenderer(options.mathRenderer))
+      const lines = labelLines(this.text, font, options.textWidth, math)
       const formula = lines.length === 1 && lines[0]!.length === 1 && lines[0]![0]!.kind === 'math'
       const source = formula ? this.text : lines.map((l) => l.map(runSource).join('')).join('\n')
       this.lines = source.split('\n')
       // Text with formulas in it is sized without the `$`s, which are
       // not painted. A label that is one formula keeps them: without a
       // math renderer it is painted as written.
-      this.textBlock = measureText(formula ? source : lines.map(runsBody).join('\n'), font)
+      this.textBlock =
+        (math && measureLines(lines, font, math)) ?? measureText(formula ? source : lines.map(runsBody).join('\n'), font)
     } else {
       this.lines = []
       this.textBlock = { width: 0, height: 0 }
@@ -351,7 +362,7 @@ export class Node implements Anchorable {
 
   // Typographic ratios for text anchors (typical sans-serif metrics).
   // measureText returns only extents, so ascent/x-height are derived
-  // from the effective em (block height / (lines × LINE_HEIGHT)).
+  // from the font size.
   private static readonly TEXT_ASCENT_RATIO = 0.8
   private static readonly TEXT_X_HEIGHT_RATIO = 0.5
 
@@ -378,10 +389,11 @@ export class Node implements Anchorable {
     const c = this.textCenter
 
     const lines = this.lines.length
-    const textH = this.textBlock.height
-    const em = textH / (lines * LINE_HEIGHT)
+    const em = this.textStyle?.fontSize ?? DEFAULT_FONT_SIZE
+    const textH = lines * LINE_HEIGHT * em
 
     const baselineY =
+      this.formulaBaseline(em) ??
       c.y -
       textH / 2 +
       (lines - 1) * LINE_HEIGHT * em +
@@ -398,6 +410,14 @@ export class Node implements Anchorable {
       x += own.anchor(side).x - (own.textCenter ?? own.center).x
     }
     return point(x, y).rotateAround(c, this.rotateText ? this.rotate : 0)
+  }
+
+  /** The baseline of a text that is one formula, where its renderer says how deep it goes. */
+  private formulaBaseline(em: number): number | undefined {
+    const [run, more] = splitLabelRuns(this.text)
+    if (!this.mathRenderer || more || run?.kind !== 'math') return undefined
+    const { height, depth } = formulaSize(run, em, this.mathRenderer)
+    return height === undefined || depth === undefined ? undefined : this.textCenter.y + height / 2 - depth
   }
 
   // Named anchor shortcuts

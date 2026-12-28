@@ -802,7 +802,7 @@ export class SVGRenderer implements PictureRenderer {
         const ink = textOpts.fill ?? style.stroke ?? '#000'
         const { fontSize, fontFamily, fontWeight, fontStyle } = textOpts
         if (isMixedLabel(node.text)) {
-          const lines = labelLines(node.text, measureFont(node.textStyle), node.textWidth)
+          const lines = labelLines(node.text, measureFont(node.textStyle), node.textWidth, node.mathRenderer)
           const font = { fontSize, fontFamily, fontWeight, fontStyle }
           this.renderRuns(lines, node.textCenter, textTarget, font, ink, node.align)
         } else {

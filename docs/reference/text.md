@@ -98,7 +98,17 @@ What counts as a formula:
 | `\$5 for $n$` | `\$` is a literal dollar sign: “$5 for” and a formula |
 
 Labels leave the room the renderer says a formula takes (its `measure`),
-or an estimate from its letters.
+and a node without a size of its own fits it. Both adapters know the size
+without a browser, so a drawing made on a server has the boxes the page
+would give it. A renderer without `measure` gets an estimate from the
+letters.
+
+A node is sized when it is made: by `mathRenderer` among its own options,
+else by the picture's, else by the default. Nodes of a
+[layout](./layout.md) are made before a picture sees them, so give theirs
+as `nodeOptions: { mathRenderer }`, or set the default. One passed to
+`toSVG()` or `mount()` paints the formulas and places the labels, but
+comes too late to size a node.
 
 Without a renderer, a formula falls back to its TeX in italics: with
 its `$`s when it is the whole label, without them among text. Works in

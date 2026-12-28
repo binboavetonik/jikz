@@ -37,3 +37,22 @@ export function fillLines(words: readonly string[], maxWidth: number, font: Text
   counts.push(count)
   return counts
 }
+
+/** {@link fillLines} for words whose widths are known, `space` px between them. */
+export function fillWidths(widths: readonly number[], maxWidth: number, space: number): number[] {
+  const counts: number[] = []
+  let line = 0
+  let count = 0
+  for (const width of widths) {
+    if (count > 0 && line + space + width > maxWidth) {
+      counts.push(count)
+      line = width
+      count = 1
+    } else {
+      line += (count > 0 ? space : 0) + width
+      count++
+    }
+  }
+  counts.push(count)
+  return counts
+}

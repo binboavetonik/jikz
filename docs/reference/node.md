@@ -18,6 +18,7 @@ text-bearing shape. Full API details: <a href="../api/index.html" target="_blank
 | `innerSep` / `outerSep` | `number` | space from the text to the border, 4 / from the border to the anchors, 0 (TikZ `inner/outer sep`) |
 | `text` | `string` | node content; `$...$` goes through KaTeX |
 | `math` | `boolean` | the whole `text` is a formula, `$`s or not |
+| `mathRenderer` | `MathRenderer` | what its formulas are sized for; default the picture's, else the [page's](./text.md) |
 | `labels` | `Label[]` | TikZ `label=<angle>:<text>` — see below |
 | `style` / `textStyle` / `className` / `id` / `animate` | `RenderOptions` | paint, in the same bag (through `pic.node`) |
 | `rightOf` / `leftOf` / `above` / `below` / `aboveLeft` / … + `distance` | `PlacementOptions` | TikZ `right=of A` (through `pic.node`) |

@@ -472,6 +472,7 @@ function joinPaths(paths: readonly Path[], options: { close?: boolean; } = {}): 
 function katexAdapter(katex: KaTeXLike): MathRenderer;
 interface KaTeXLike
   renderToString(tex: string, options?: MathRendererOptions): string
+  __renderToDomTree?(tex: string, options?: MathRendererOptions): unknown
 interface Label
   text: string
   math?: boolean
@@ -562,6 +563,7 @@ class Node implements Anchorable
   readonly align: 'left' | 'center' | 'right'
   readonly textStyle?: TextStyle
   readonly pins: readonly Pin[]
+  readonly mathRenderer?: MathRenderer
   readonly textBlock: { readonly width: number; readonly height: number; }
   constructor(options: NodeOptions = {})
   get center(): Point
@@ -595,6 +597,7 @@ interface NodeOptions<S extends ShapeSpec = ShapeSpec>
   name?: string
   text?: string
   math?: boolean
+  mathRenderer?: MathRenderer
   at?: PointLike
   shape?: S
   shapeOptions?: ShapeOptionsFor<S>

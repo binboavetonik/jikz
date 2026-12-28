@@ -214,6 +214,7 @@ export function mindmap<S extends ShapeSet>(
     const node = new Node({
       name,
       at,
+      mathRenderer: pic.mathRenderer,
       shape: conceptShapes.concept,
       width: size,
       height: size,
