@@ -99,6 +99,15 @@ describe('a node with a formula', () => {
     expect(new Node({ text: '$x$', mathRenderer: math }).height).toBeCloseTo(new Node({ text: 'x' }).height)
   })
 
+  it('keeps lines with tall formulas apart', () => {
+    // 30 high on its baseline's 5: 25 up, 5 down, and text 4.55 down
+    const pic = picture({ mathRenderer: fixed }).node('A', { at: point(0, 0), text: 'a $x$\nb $y$' })
+    const baselines = [...pic.toSVG({ width: 9, height: 9 }).matchAll(/<text[^>]*\sy="([-\d.]+)"/g)].map((m) => Number(m[1]))
+    expect(baselines[1]! - baselines[0]!).toBeCloseTo(30)
+    expect(pic.getNode('A')!.textBlock.height).toBeCloseTo(60)
+    expect(pic.getNode('A')!.anchor('base').y).toBeCloseTo(baselines[1]!)
+  })
+
   it('stands TeX that the renderer throws on', () => {
     const mathRenderer: MathRenderer = { renderToString: () => '', measure: () => { throw new Error('no') } }
     expect(new Node({ text: '$\\bad$', mathRenderer }).width).toBeGreaterThan(20)

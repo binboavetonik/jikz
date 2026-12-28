@@ -16,8 +16,9 @@ import {
   type TextAnchor,
 } from '../core/Anchor'
 import { mathText, toLabel, type Label, type Pin, type TextStyle } from '../text/Label'
-import { formulaSize, measureLabel, measureLines, labelLines, measureFont } from '../text/labelLines'
-import { resolveMathRenderer, runSource, runsBody, splitLabelRuns, type MathRenderer } from '../render/MathRenderer'
+import { formulaRise, isOneFormula, labelLines, lineReach, measureFont, measureLabel, measureLines, runSize } from '../text/labelLines'
+import { resolveMathRenderer, runSource, runsBody, type MathRenderer } from '../render/MathRenderer'
+import { BASELINE_EM } from '../text/textPlace'
 import type { Shape, ShapeOptions, Size } from '../geometry/Shape'
 import { Rotated } from '../geometry/Rotated'
 import { anchorBeyond } from './border'
@@ -256,7 +257,7 @@ export class Node implements Anchorable {
       const font = measureFont(options.textStyle)
       const math = (this.mathRenderer = resolveMathRenderer(options.mathRenderer))
       const lines = labelLines(this.text, font, options.textWidth, math)
-      const formula = lines.length === 1 && lines[0]!.length === 1 && lines[0]![0]!.kind === 'math'
+      const formula = isOneFormula(lines)
       const source = formula ? this.text : lines.map((l) => l.map(runSource).join('')).join('\n')
       this.lines = source.split('\n')
       // Text with formulas in it is sized without the `$`s, which are
@@ -360,12 +361,6 @@ export class Node implements Anchorable {
     return anchorBeyond(this.shape, spec, this.outerSep)
   }
 
-  // Typographic ratios for text anchors (typical sans-serif metrics).
-  // measureText returns only extents, so ascent/x-height are derived
-  // from the font size.
-  private static readonly TEXT_ASCENT_RATIO = 0.8
-  private static readonly TEXT_X_HEIGHT_RATIO = 0.5
-
   /**
    * Compute a text anchor ('base', 'base east', 'base west', 'mid',
    * 'mid east', 'mid west') — TikZ's typographic anchors.
@@ -388,17 +383,12 @@ export class Node implements Anchorable {
     // Worked out for upright text, then turned with it.
     const c = this.textCenter
 
-    const lines = this.lines.length
     const em = this.textStyle?.fontSize ?? DEFAULT_FONT_SIZE
-    const textH = lines * LINE_HEIGHT * em
-
     const baselineY =
       this.formulaBaseline(em) ??
-      c.y -
-      textH / 2 +
-      (lines - 1) * LINE_HEIGHT * em +
-      ((LINE_HEIGHT - 1) / 2 + Node.TEXT_ASCENT_RATIO) * em
-    const midY = baselineY - (Node.TEXT_X_HEIGHT_RATIO / 2) * em
+      c.y + ((this.lines.length - 1) * (LINE_HEIGHT / 2) + BASELINE_EM) * em
+    // Half the height of an x, in typical sans-serif metrics
+    const midY = baselineY - 0.25 * em
 
     const normalized = spec.toLowerCase().trim()
     const y = normalized.startsWith('base') ? baselineY : midY
@@ -412,12 +402,17 @@ export class Node implements Anchorable {
     return point(x, y).rotateAround(c, this.rotateText ? this.rotate : 0)
   }
 
-  /** The baseline of a text that is one formula, where its renderer says how deep it goes. */
+  /** The baseline of the last line, where there are formulas in the text and a renderer to size them. */
   private formulaBaseline(em: number): number | undefined {
-    const [run, more] = splitLabelRuns(this.text)
-    if (!this.mathRenderer || more || run?.kind !== 'math') return undefined
-    const { height, depth } = formulaSize(run, em, this.mathRenderer)
-    return height === undefined || depth === undefined ? undefined : this.textCenter.y + height / 2 - depth
+    const math = this.mathRenderer
+    const font = measureFont(this.textStyle)
+    const lines = labelLines(this.text, font, this.textWidth, math)
+    if (!math || !lines.flat().some((run) => run.kind === 'math')) return undefined
+    const sizes = lines[lines.length - 1]!.map((run) => runSize(run, font, math))
+    return (
+      this.textCenter.y +
+      (isOneFormula(lines) ? formulaRise(sizes[0]!, em) : this.textBlock.height / 2 - lineReach(sizes, em)[1])
+    )
   }
 
   // Named anchor shortcuts

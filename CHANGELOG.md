@@ -19,6 +19,8 @@
 
 - A math renderer that throws when it measures no longer stops the
   drawing: the TeX is painted, as when it throws on rendering.
+- Lines of text with tall formulas on them, `$\frac{a}{b}$` say, were drawn
+  over one another; each line now has the height of what is on it.
 - The fill pattern `sixpointed stars` drew triangles: the two that make
   the star lay on top of each other. The second now stands upside down,
   as in TikZ.

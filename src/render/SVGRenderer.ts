@@ -1,7 +1,7 @@
 import { JikzError, warn } from '../core/errors'
 import { Point } from '../core/Point'
 import { DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, LINE_HEIGHT, measureText } from '../text/measureText'
-import { formulaSize, labelLines, measureFont } from '../text/labelLines'
+import { formulaRise, formulaSize, labelLines, lineReach, measureFont } from '../text/labelLines'
 import type { Transform } from '../core/Transform'
 import { PANZOOM_VIEWPORT_CLASS } from './PanZoom'
 import { Path } from '../path/Path'
@@ -66,11 +66,10 @@ import {
   extractLaTeX,
   isMixedLabel,
   labelBody,
-  runsBody,
   type LabelRun,
 } from './MathRenderer'
 import type { GroupRenderOptions } from '../picture/Container'
-import { BASELINE_EM, textPlace, TO_BASELINE, type TextPlace } from '../text/textPlace'
+import { textPlace, TO_BASELINE, type TextPlace } from '../text/textPlace'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Arrow markers
@@ -125,15 +124,6 @@ function standing(y: number, { side, level }: TextPlace, fontSize: number, conte
       'dominant-baseline': level === 'center' ? 'middle' : level === 'north' ? 'hanging' : 'auto',
     },
   }
-}
-
-/**
- * From the baseline of a line up to the middle of a formula on it, px:
- * the two share a baseline when the renderer says where the formula's
- * is, else the formula is centred on the line.
- */
-function formulaRise({ height, depth }: { height?: number; depth?: number }, fontSize: number): number {
-  return height !== undefined && depth !== undefined ? height / 2 - depth : BASELINE_EM * fontSize
 }
 
 /** Box for a formula whose size nobody knows, px; it overflows visibly. */
@@ -1069,7 +1059,7 @@ export class SVGRenderer implements PictureRenderer {
       return {
         runs,
         width: runs.reduce((sum, run) => sum + run.width, 0),
-        height: measureText(runsBody(line), font).height,
+        reach: lineReach(runs, fontSize),
       }
     })
 
@@ -1078,22 +1068,20 @@ export class SVGRenderer implements PictureRenderer {
     const blockWidth = Math.max(...laid.map((l) => l.width))
     const left = position.x - blockWidth * LINE_SHARE[side]
 
-    const blockHeight = laid.reduce((sum, l) => sum + l.height, 0)
-    // From the top of the block to the middle of the line whose height is given.
-    const toLine = level === 'north' ? laid[0]!.height / 2 : blockHeight - laid[laid.length - 1]!.height / 2
-    let top =
-      position.y -
-      (level === 'center' ? blockHeight / 2 : toLine - (TO_BASELINE[level] - BASELINE_EM) * fontSize)
+    const blockHeight = laid.reduce((sum, { reach: [above, below] }) => sum + above + below, 0)
+    // From the top of the block to the baseline whose height is given.
+    const toBaseline = level === 'north' ? laid[0]!.reach[0] : blockHeight - laid[laid.length - 1]!.reach[1]
+    let top = position.y - (level === 'center' ? blockHeight / 2 : toBaseline - TO_BASELINE[level] * fontSize)
 
     const g = options?.rotate ? this.rotated(target, options.rotate, position) : target.group()
     for (const line of laid) {
-      const baseline = top + line.height / 2 + BASELINE_EM * fontSize
+      const baseline = top + line.reach[0]
       let x = left + (blockWidth - line.width) * LINE_SHARE[flush]
       for (const run of line.runs) {
         run.paint(g, x, baseline)
         x += run.width
       }
-      top += line.height
+      top += line.reach[0] + line.reach[1]
     }
     return this.applyOptions(g, options)
   }
@@ -1103,7 +1091,7 @@ export class SVGRenderer implements PictureRenderer {
     run: LabelRun,
     font: { fontSize: number; fontFamily: string; fontWeight?: string; fontStyle?: string },
     ink: string
-  ): { width: number; paint: (g: SVGBuilder, x: number, baseline: number) => void } {
+  ): { width: number; height?: number; depth?: number; paint: (g: SVGBuilder, x: number, baseline: number) => void } {
     const { fontSize } = font
     if (run.kind === 'text') {
       return {
@@ -1143,7 +1131,7 @@ export class SVGRenderer implements PictureRenderer {
     const { width, height } = size
     const rise = formulaRise(size, fontSize)
     return {
-      width,
+      ...size,
       paint: (g, x, baseline) => {
         const center = new Point(x + width / 2, baseline - rise)
         this.placeFormula(math, markup, center, height === undefined ? UNMEASURED_FORMULA : { width, height }, g, fontSize, ink)

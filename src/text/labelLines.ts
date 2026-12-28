@@ -13,7 +13,8 @@ import {
   type MathRenderer,
 } from '../render/MathRenderer'
 import type { TextStyle } from './Label'
-import { DEFAULT_FONT_SIZE, measureText, type TextMeasureOptions, type TextMetrics } from './measureText'
+import { DEFAULT_FONT_SIZE, LINE_HEIGHT, measureText, type TextMeasureOptions, type TextMetrics } from './measureText'
+import { BASELINE_EM } from './textPlace'
 import { fillLines, fillWidths, wrapText } from './wrapText'
 
 const SPACE: LabelRun = { kind: 'text', text: ' ' }
@@ -77,24 +78,47 @@ export function measureLines(
   renderer: MathRenderer
 ): TextMetrics | undefined {
   if (!lines.some((line) => line.some((run) => run.kind === 'math'))) return undefined
+  const fontSize = options.fontSize ?? DEFAULT_FONT_SIZE
   let width = 0
   let height = 0
   for (const line of lines) {
-    let tall = measureText('', options).height
-    for (const run of line) {
-      if (run.kind === 'math') tall = Math.max(tall, runSize(run, options, renderer).height ?? 0)
-    }
-    width = Math.max(width, runsWidth(line, options, renderer))
-    height += tall
+    const sizes = line.map((run) => runSize(run, options, renderer))
+    const [above, below] = lineReach(sizes, fontSize)
+    width = Math.max(width, sumWidths(sizes))
+    // One formula is centred as it is, not set on a line of text.
+    height += isOneFormula(lines) ? Math.max(LINE_HEIGHT * fontSize, sizes[0]!.height ?? 0) : above + below
   }
   return { width, height }
 }
 
-const runSize = (run: LabelRun, font: TextMeasureOptions, math: MathRenderer): { width: number; height?: number } =>
+/** What a run takes up, px; a formula says how deep it goes where its renderer knows. */
+export const runSize = (
+  run: LabelRun,
+  font: TextMeasureOptions,
+  math: MathRenderer
+): { width: number; height?: number; depth?: number } =>
   run.kind === 'text' ? measureText(run.text, font) : formulaSize(run, font.fontSize ?? DEFAULT_FONT_SIZE, math)
 
-const runsWidth = (runs: readonly LabelRun[], font: TextMeasureOptions, math: MathRenderer): number =>
-  runs.reduce((sum, run) => sum + runSize(run, font, math).width, 0)
+const sumWidths = (sizes: readonly { width: number }[]): number => sizes.reduce((sum, { width }) => sum + width, 0)
+
+/** Whether a label is one formula and nothing else. */
+export const isOneFormula = (lines: readonly (readonly LabelRun[])[]): boolean =>
+  lines.length === 1 && lines[0]!.length === 1 && lines[0]![0]!.kind === 'math'
+
+/** How far a line with these runs on it reaches above and below its baseline, px. */
+export function lineReach(
+  sizes: readonly { height?: number; depth?: number }[],
+  fontSize: number
+): [above: number, below: number] {
+  const reach = (sign: 1 | -1) =>
+    Math.max(...[{ height: LINE_HEIGHT * fontSize }, ...sizes].map((s) => (s.height ?? 0) / 2 + sign * formulaRise(s, fontSize)))
+  return [reach(1), reach(-1)]
+}
+
+/** From the baseline of a line up to the middle of a formula on it, px. */
+export function formulaRise({ height, depth }: { height?: number; depth?: number }, fontSize: number): number {
+  return height !== undefined && depth !== undefined ? height / 2 - depth : BASELINE_EM * fontSize
+}
 
 /**
  * Break a label into lines at `\n`, and at spaces to fit `maxWidth`
@@ -150,7 +174,7 @@ function wrapRuns(line: readonly LabelRun[], maxWidth: number, font: TextMeasure
   }
   const space = measureText(' ', font).width
   const counts = math
-    ? fillWidths(words.map((word) => runsWidth(word, font, math)), maxWidth, space)
+    ? fillWidths(words.map((word) => sumWidths(word.map((run) => runSize(run, font, math)))), maxWidth, space)
     : fillLines(words.map(runsBody), maxWidth, font)
   let from = 0
   return counts.map((count) => {
