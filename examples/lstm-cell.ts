@@ -13,6 +13,13 @@ export default function render(container: HTMLElement) {
 
   pic.filldraw(rect(70, 28, 380, 210), { style: { fill: '#f0fdf4', stroke: '#16a34a', roundedCorners: 16 } })
 
+  // Where the lines come in and go out
+  const stateIn = point(30, TOP)
+  const stateOut = point(492, TOP)
+  const hiddenIn = point(30, BUS)
+  const hiddenOut = point(492, BUS)
+  const newInput = point(95, 272)
+
   const layer = (name: string, x: number, y: number, text: string) =>
     pic.node(name, { at: point(x, y), text, shape: 'rectangle', width: 40, height: 24, style: { fill: '#fef08a' }, textStyle: { fontSize: 13 } })
   const pointwise = (name: string, x: number, y: number, text: string) =>
@@ -29,13 +36,13 @@ export default function render(container: HTMLElement) {
   pointwise('emit', 400, 140, '×')
 
   // The state
-  pic.edge(point(30, TOP), 'keep', { arrowEnd: 'stealth' })
+  pic.edge(stateIn, 'keep', { arrowEnd: 'stealth' })
   pic.edge('keep', 'add', { arrowEnd: 'stealth' })
-  pic.edge('add', point(492, TOP), { arrowEnd: 'stealth' })
+  pic.edge('add', stateOut, { arrowEnd: 'stealth' })
 
   // The last output and the new input, read by all four layers
-  pic.pen().moveTo(30, BUS).lineTo(320, BUS).lineTo('output.south')
-  pic.pen().moveTo(95, 272).lineTo(95, BUS).lineTo(115, BUS)
+  pic.pen().moveTo(hiddenIn).lineTo(320, BUS).lineTo('output.south')
+  pic.pen().moveTo(newInput).lineTo(newInput.x, BUS).lineTo(115, BUS)
   for (const name of ['forget', 'input', 'candidate', 'output']) {
     const { x } = pic.resolve(name)
     pic.edge(point(x, name === 'output' ? BUS - 14 : BUS), name, { arrowEnd: 'stealth' })
@@ -50,17 +57,18 @@ export default function render(container: HTMLElement) {
   pic.pen({ style: { arrowEnd: 'stealth' } }).moveTo('output.north').vhTo('emit.west').label('$o_t$', { pos: 0.15, at: 'west' })
 
   // The output: a squashed copy of the state, let through by its gate
-  pic.edge(point(400, TOP), 'squash', { arrowEnd: 'stealth' })
-  pic.fill(circle(point(400, TOP), 2.6), { style: { fill: '#334155' } })
+  const tap = point(400, TOP)
+  pic.edge(tap, 'squash', { arrowEnd: 'stealth' })
+  pic.fill(circle(tap, 2.6), { style: { fill: '#334155' } })
   pic.edge('squash', 'emit', { arrowEnd: 'stealth' })
-  pic.pen({ style: { arrowEnd: 'stealth' } }).moveTo('emit.south').vhTo(point(492, BUS))
+  pic.pen({ style: { arrowEnd: 'stealth' } }).moveTo('emit.south').vhTo(hiddenOut)
 
   const label = { style: { fontSize: 15 } }
-  pic.text(point(30, TOP), '$C_{t-1}$', { at: 'west', distance: 5, ...label })
-  pic.text(point(492, TOP), '$C_t$', { at: 'east', distance: 5, ...label })
-  pic.text(point(30, BUS), '$h_{t-1}$', { at: 'west', distance: 5, ...label })
-  pic.text(point(492, BUS), '$h_t$', { at: 'east', distance: 5, ...label })
-  pic.text(point(95, 272), '$x_t$', { at: 'south', distance: 5, ...label })
+  pic.text(stateIn, '$C_{t-1}$', { at: 'west', distance: 5, ...label })
+  pic.text(stateOut, '$C_t$', { at: 'east', distance: 5, ...label })
+  pic.text(hiddenIn, '$h_{t-1}$', { at: 'west', distance: 5, ...label })
+  pic.text(hiddenOut, '$h_t$', { at: 'east', distance: 5, ...label })
+  pic.text(newInput, '$x_t$', { at: 'south', distance: 5, ...label })
 
   pic.mount(container, { fit: true, padding: 12 })
 }

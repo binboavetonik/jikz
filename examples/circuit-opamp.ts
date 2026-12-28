@@ -9,12 +9,13 @@ export default function render(container: HTMLElement) {
   // Typed instances: ports are Points (u1.minus/.plus/.out) that
   // autocomplete in the IDE. Each instance doubles as its node's shape.
   const u1 = opAmp({ center: point(200, 120) })
+  const ground = point(170, 190)
   const rin = resistor({ center: point(95, 104) })
   const rf = resistor({ center: point(195, 55) })
   pic.node('U1', { shape: u1, style: sym })
   pic.node('Rin', { shape: rin, style: sym })
   pic.node('Rf', { shape: rf, style: sym })
-  pic.node('GND', { ...circuit.ground({ at: point(170, 190), anchor: 'in' }), style: sym })
+  pic.node('GND', { ...circuit.ground({ at: ground, anchor: 'in' }), style: sym })
 
   // Signal path: Vin → Rin → inverting input node J (145,104).
   // No strings: every endpoint is a Point or a typed port.
@@ -23,15 +24,16 @@ export default function render(container: HTMLElement) {
 
   // Feedback loop: from the in- junction up, through Rf, down to the output node
   const J = point(145, 104) // on the Rin→U1.minus wire
-  wire(pic, [rf.out, point(250, 55), point(250, 120), u1.out])
+  const out = point(250, 120)
+  wire(pic, [rf.out, point(250, 55), out, u1.out])
   wire(pic, [J, point(145, 55), rf.in])
-  wire(pic, [u1.out, point(250, 120)])
+  wire(pic, [u1.out, out])
 
   // Vout tap + non-inverting input to ground
-  wire(pic, [point(250, 120), point(285, 120)])
-  pic.fill(junctionDot(point(250, 120)))
+  wire(pic, [out, point(285, 120)])
+  pic.fill(junctionDot(out))
   pic.fill(junctionDot(J))
-  wire(pic, [u1.plus, point(170, 190)])
+  wire(pic, [u1.plus, ground])
 
   pic.text(point(18, 107), 'Vin', { style: { fontSize: 12 } })
   pic.text(point(95, 88), 'Rin', { style: { fontSize: 11 } })

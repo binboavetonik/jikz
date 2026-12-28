@@ -15,9 +15,10 @@ const SLICES = [
 
 export default function render(container: HTMLElement) {
   const pic = picture()
+  const center = point(110, 110)
 
   const { slices } = pie(pic, {
-    at: point(110, 110),
+    at: center,
     radius: 90,
     innerRadius: 48,
     slices: SLICES,
@@ -28,6 +29,6 @@ export default function render(container: HTMLElement) {
     entries: slices.map((s) => ({ id: s.id, label: `${s.label} · ${s.value}`, style: s.style, sample: 'box' })),
   })
 
-  pic.text(point(110, 110), '100k', { style: { fontSize: 16, fontWeight: 'bold', fill: '#334155' } })
+  pic.text(center, '100k', { style: { fontSize: 16, fontWeight: 'bold', fill: '#334155' } })
   pic.mount(container, { fit: true, padding: 12 })
 }

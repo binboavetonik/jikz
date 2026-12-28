@@ -15,7 +15,7 @@ export default function render(container: HTMLElement) {
   strings.node('G2', { shape: 'ground', at: point(240, 165), anchor: 'in', style: sym })
   wire(strings, ['V1.out', point(50, 55), 'R1.in'])
   wire(strings, ['R1.out', point(240, 55), 'D1.in'])
-  wire(strings, ['D1.out', point(240, 165), point(50, 165), 'V1.in'])
+  wire(strings, ['D1.out', 'G2.in', 'G1.in', 'V1.in'])
 
   // ── Style 2: typed builders + typed port Points ──
   const typed = picture({ shapes: { ...allShapes, ...circuitShapes } })
@@ -28,7 +28,7 @@ export default function render(container: HTMLElement) {
   typed.node('G2', { ...circuit.ground({ at: point(240, 165), anchor: 'in' }), style: sym })
   wire(typed, ['V1.out', point(50, 55), r1.in])    // Points are valid endpoints…
   wire(typed, [r1.out, point(240, 55), 'D1.in'])   // …and mix with strings
-  wire(typed, ['D1.out', point(240, 165), point(50, 165), 'V1.in'])
+  wire(typed, ['D1.out', 'G2.in', 'G1.in', 'V1.in'])
 
   strings.mount(container, { width: 300, height: 190 })
   typed.mount(container, { width: 300, height: 190 })

@@ -20,14 +20,15 @@ export default function render(container: HTMLElement) {
   // hand-computed coordinates except the two rail corners. A typo'd
   // port throws AnchorError listing the valid names; the op-amp card
   // shows the fully-typed (string-free) alternative.
+  const out = point(220, 60)
   wire(pic, ['V1.out', point(60, 60), 'R1.in'])
-  wire(pic, ['R1.out', point(220, 60), 'C1.in'])
-  wire(pic, ['V1.in', point(60, 180)])
-  wire(pic, ['C1.out', point(220, 180)])
-  wire(pic, [point(60, 180), point(220, 180)])
+  wire(pic, ['R1.out', out, 'C1.in'])
+  wire(pic, ['V1.in', 'G1.in'])
+  wire(pic, ['C1.out', 'G2.in'])
+  wire(pic, ['G1.in', 'G2.in'])
 
   // Output node: junction dot + Vout label.
-  pic.fill(junctionDot(point(220, 60)))
+  pic.fill(junctionDot(out))
   pic.text(point(240, 63), 'Vout', { anchor: 'west', style: { fontSize: 12 } })
   pic.text(point(140, 45), 'R', { style: { fontSize: 12 } })
   pic.text(point(30, 120), 'V', { style: { fontSize: 12 } })

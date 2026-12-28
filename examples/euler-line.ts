@@ -8,7 +8,8 @@ import { allShapes } from '@ozan.e/jikz/shapes'
 
 export default function render(container: HTMLElement) {
   const pic = picture({ shapes: allShapes })
-  const tri = triangle(point(60, 190), point(320, 180), point(150, 40))
+  const A = point(60, 190)
+  const tri = triangle(A, point(320, 180), point(150, 40))
 
   pic.draw(tri, { style: { stroke: '#334155', strokeWidth: 2 } })
 
@@ -23,7 +24,7 @@ export default function render(container: HTMLElement) {
   pic.draw(line(e1, e2), { style: { stroke: '#94a3b8', dash: 'dashed' } })
 
   // faint circumcircle for context (centered at O)
-  pic.draw(circle(O, O.distanceTo(point(60, 190))), { style: { stroke: '#e2e8f0' } })
+  pic.draw(circle(O, O.distanceTo(A)), { style: { stroke: '#e2e8f0' } })
 
   // Center markers as nodes with border-relative labels: the measured
   // label is pushed clear of the disc, so text can never sit under it

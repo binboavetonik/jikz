@@ -2,11 +2,12 @@ import { line, circle, point } from '@ozan.e/jikz'
 import { SVGRenderer } from '@ozan.e/jikz/svg'
 
 export default function render(container: HTMLElement) {
+  const center = point(150, 80)
   const r = new SVGRenderer()
   r.defineLayers(['background', 'main', 'foreground'])
 
   r.setLayer('background')
-  r.renderCircle(circle(point(150, 80), 60), { style: { fill: '#fef3c7', stroke: 'none' } })
+  r.renderCircle(circle(center, 60), { style: { fill: '#fef3c7', stroke: 'none' } })
 
   // main layer (default): double line through the scene
   r.renderLine(line(point(30, 80), point(270, 80)), {
@@ -14,7 +15,7 @@ export default function render(container: HTMLElement) {
   })
 
   r.onLayer('foreground', () => {
-    r.renderCircle(circle(point(150, 80), 8), { style: { fill: '#dc2626', stroke: 'none' } })
+    r.renderCircle(circle(center, 8), { style: { fill: '#dc2626', stroke: 'none' } })
   })
 
   r.builder.mount(container, { width: 300, height: 160 })
