@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.2 — 2026-12-29
+
+The second candidate for 1.0: `npm i @ozan.e/jikz@next`. Coming from
+rc.1, two things may look or come out different: nodes with formulas in
+them are the size of the formula, and `intersect()` of two rectangles
+gives other points. No name has gone or changed. Coming from 0.10, start
+at [Upgrading to 1.0](#upgrading-to-10).
 
 ### Added
 

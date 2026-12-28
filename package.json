@@ -1,6 +1,6 @@
 {
   "name": "@ozan.e/jikz",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "Precise diagrams in TypeScript: TikZ's model, SVG output, no LaTeX and no DOM needed",
   "type": "module",
   "main": "./dist/index.js",
