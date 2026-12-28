@@ -55,10 +55,16 @@ function tick(): void {
   }
 }
 
-/** The line in the editor: `new Function` puts two of its own before the code. */
+/**
+ * The line in the editor: `new Function` puts two of its own before the
+ * code. Safari leaves the file out of the stack, and has the line of code
+ * that is in no file on the error.
+ */
 function lineOf(error: unknown): string {
-  const at = /playground\.js:(\d+)/.exec((error as Error | undefined)?.stack ?? '')
-  return at && Number(at[1]) > 2 ? ` (line ${Number(at[1]) - 2})` : ''
+  if (!(error instanceof Error)) return ''
+  const { line, sourceURL } = error as Error & { line?: number; sourceURL?: string }
+  const at = Number(/playground\.js:(\d+)/.exec(error.stack ?? '')?.[1] ?? (sourceURL ? 0 : line))
+  return at > 2 ? ` (line ${at - 2})` : ''
 }
 const describe = (error: unknown) => (error instanceof Error ? error.message : String(error)) + lineOf(error)
 

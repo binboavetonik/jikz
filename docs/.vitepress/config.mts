@@ -60,6 +60,7 @@ export default defineConfig({
   description: 'Precise diagrams in TypeScript: TikZ’s model, SVG output, no LaTeX and no DOM needed.',
   sitemap: { hostname: SITE },
   head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${process.env.DOCS_BASE ?? '/'}favicon.svg` }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'jikz' }],
     ['meta', { property: 'og:image', content: `${SITE}og.png` }],

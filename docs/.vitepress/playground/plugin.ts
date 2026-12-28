@@ -41,10 +41,12 @@ export function playgroundFrame(root: string): Plugin {
         logLevel: 'warning',
       })
       for (const file of Object.keys(metafile.inputs)) if (!file.includes('node_modules')) this.addWatchFile(join(root, file))
+      // The formats left empty would each be asked for, and refused, in Safari
+      const css = () => text('.css').replace(/,url\([^)]*\)\s*format\("?(?:woff|truetype)"?\)/g, '')
       const text = (ext: string) => outputFiles.find((f) => f.path.endsWith(ext))!.text
       const html =
         `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}">` +
-        `<title>Drawing</title><style>${text('.css')}${CSS}</style></head>` +
+        `<title>Drawing</title><style>${css()}${CSS}</style></head>` +
         `<body><script>${text('.js').replace(/<\/script/gi, '<\\/script')}</script></body></html>`
       return `export default ${JSON.stringify(html)}`
     },

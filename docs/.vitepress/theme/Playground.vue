@@ -90,7 +90,10 @@ const store = {
   set: (s: string) => { try { localStorage.setItem(DRAFT, s) } catch { /* private window */ } },
 }
 
-const setHash = (hash: string) => history.replaceState(history.state, '', location.pathname + location.search + hash)
+// Safari throws at more than 100 of these in 10 seconds; the drawing goes on without.
+const setHash = (hash: string) => {
+  try { history.replaceState(history.state, '', location.pathname + location.search + hash) } catch { /* the old address stays */ }
+}
 
 function onEdit(source: string) {
   if (setting) return
@@ -142,9 +145,10 @@ function say(text: string) {
 
 async function share() {
   if (!view.value) return
-  setHash(`#code=${await encode(view.value.state.doc.toString())}`)
+  const hash = `#code=${await encode(view.value.state.doc.toString())}`
+  setHash(hash)
   try {
-    await navigator.clipboard.writeText(location.href)
+    await navigator.clipboard.writeText(location.origin + location.pathname + location.search + hash)
     say('Link copied')
   } catch {
     say('The link is in the address bar')
