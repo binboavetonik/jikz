@@ -177,6 +177,12 @@ describe('unknown style names', () => {
     expect(() => applyPreset('dasheed')).toThrow(/dasheed/)
   })
 
+  it('an unknown dash says which there are', () => {
+    for (const dash of ['dahsed', 'toString']) {
+      expect(() => styleToSVGAttributes({ dash: dash as DashPatternName })).toThrow(/Unknown dash .* Known: solid, dashed/)
+    }
+  })
+
   it('known names resolve', () => {
     expect(parseStyleString('thick, dashed, red')).toEqual({ strokeWidth: 2, dash: 'dashed', stroke: '#ff0000' })
   })

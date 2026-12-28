@@ -272,6 +272,9 @@ export const DASH_PATTERN_NAMES = /* @__PURE__ */ freeze(Object.keys(DASHES)) as
  * see has the pattern's proportions, and a dot is round.
  */
 export function dashArrayFor(name: DashPatternName, strokeWidth: number, cap: LineCap = 'butt'): string {
+  if (!(DASH_PATTERN_NAMES as readonly string[]).includes(name)) {
+    throw new JikzError('unknown-name', `Unknown dash "${name}". Known: ${DASH_PATTERN_NAMES.join(', ')}.`)
+  }
   const unit = Math.max(1, strokeWidth)
   const overhang = cap === 'butt' ? 0 : strokeWidth
   return DASHES[name]
