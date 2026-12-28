@@ -133,7 +133,8 @@
   background: #fff;
   border-radius: 6px;
 }
-.jz-canvas > svg {
+.jz-canvas > svg,
+.jz-canvas > input + div > svg {
   display: block;
   max-width: 100%;
   max-height: 216px;
@@ -145,6 +146,12 @@
   border-radius: 6px;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
+.jz-canvas:has(> input) { width: 100%; }
+/* Under a slider the drawing has what the slider leaves. */
+.jz-canvas > input + div > svg { max-height: 190px; margin: 0 auto; }
+/* Two drawings, one above the other, have half each. */
+.jz-canvas > svg:not(:only-of-type) { max-height: 106px; margin: 0 auto; }
+.jz-canvas > svg + svg { margin-top: 4px; }
 .jz-error {
   position: absolute;
   inset: 12px;

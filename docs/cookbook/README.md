@@ -83,6 +83,14 @@ The texample classic: a 3-4-5 right triangle with outward squares computed from 
 
 **Source:** [`examples/pythagoras.ts`](../../examples/pythagoras.ts)
 
+### Commutative diagram — the snake lemma
+
+![Commutative diagram — the snake lemma](img/snake-lemma.svg)
+
+What tikz-cd is for: a grid of nodes without a border, arrows with labels between them, and the connecting map winding from the kernel to the cokernel, with a gap where it crosses.
+
+**Source:** [`examples/snake-lemma.ts`](../../examples/snake-lemma.ts)
+
 ### Riemann sum
 
 ![Riemann sum](img/riemann.svg)
@@ -323,6 +331,14 @@ The op-amp is the multi-port validation of the port system — and the fully-typ
 
 Complete graphs, state machines, graphical models — named nodes and boundary-aware edges.
 
+### Shortest path — Dijkstra's algorithm
+
+![Shortest path — Dijkstra's algorithm](img/shortest-path.svg)
+
+Drag the slider to settle one node at a time: distances fall as shorter ways are found, and the red route appears once the goal is settled. The algorithm runs in the example, and each drawing is a function of its state.
+
+**Source:** [`examples/shortest-path.ts`](../../examples/shortest-path.ts)
+
 ### Named-node graph with anchored edges
 
 ![Named-node graph with anchored edges](img/named-graph.svg)
@@ -516,6 +532,14 @@ Quartiles computed in code; whiskers as one multi-subpath pen statement, boxes a
 
 State machines, trees, nets, and branch graphs — the diagrams CS textbooks run on.
 
+### Sequence diagram
+
+![Sequence diagram](img/sequence-diagram.svg)
+
+A UML sequence diagram from a list of messages: a cache miss, from request to reply. Replies are dashed, a message to oneself loops, and the bars show who is at work. A new message in the list moves the rest down.
+
+**Source:** [`examples/sequence-diagram.ts`](../../examples/sequence-diagram.ts)
+
 ### DFA acceptor (automata)
 
 ![DFA acceptor (automata)](img/dfa-acceptor.svg)
@@ -548,13 +572,13 @@ ext/petri, jikz's port of TikZ's petri library: place and transition shapes carr
 
 **Source:** [`examples/petri-net.ts`](../../examples/petri-net.ts)
 
-### Neural network diagram
+### System architecture
 
-![Neural network diagram](img/neural-network.svg)
+![System architecture](img/system-architecture.svg)
 
-The ML-slide staple: layered nodes from arrays, 39 dense inter-layer edges clipped at node rims for free, and one highlighted forward-pass path picked out by name.
+The boxes and arrows of a design document. Only what talks to what is written down: the layered layout places services, databases and the queue, and draws each group round its members.
 
-**Source:** [`examples/neural-network.ts`](../../examples/neural-network.ts)
+**Source:** [`examples/system-architecture.ts`](../../examples/system-architecture.ts)
 
 ### Git branch graph
 
@@ -563,6 +587,50 @@ The ML-slide staple: layered nodes from arrays, 39 dense inter-layer edges clipp
 main + feature branch with a merge: commit dots are Anchorable circles, fork and merge edges use out/in angles so the branch joins like railway tracks.
 
 **Source:** [`examples/git-branch-graph.ts`](../../examples/git-branch-graph.ts)
+
+## Machine learning
+
+Networks, cells, and matrices — the figures of a paper, with the arithmetic done in the drawing.
+
+### The Transformer
+
+![The Transformer](img/transformer.svg)
+
+Encoder and decoder, block by block. Blocks are named nodes, the residual connections one helper called five times, and the red line carries the encoder's output into the decoder's cross-attention.
+
+**Source:** [`examples/transformer.ts`](../../examples/transformer.ts)
+
+### Neural network diagram
+
+![Neural network diagram](img/neural-network.svg)
+
+The ML-slide staple: layered nodes from arrays, 39 dense inter-layer edges clipped at node rims for free, and one highlighted forward-pass path picked out by name.
+
+**Source:** [`examples/neural-network.ts`](../../examples/neural-network.ts)
+
+### Self-attention
+
+![Self-attention](img/self-attention.svg)
+
+Scaled dot-product attention on three words, with the matrices multiplied in the example: queries and keys give the weights, and the weights mix the values. The shades are the numbers.
+
+**Source:** [`examples/self-attention.ts`](../../examples/self-attention.ts)
+
+### LSTM cell
+
+![LSTM cell](img/lstm-cell.svg)
+
+The state runs along the top, the gates sit on the line below, and every wire turns its corners with vhTo and rounded corners. Gates are nodes, so the wires stop at their borders.
+
+**Source:** [`examples/lstm-cell.ts`](../../examples/lstm-cell.ts)
+
+### 2D convolution
+
+![2D convolution](img/convolution.svg)
+
+Drag the kernel over the input: nine products, one sum, one cell of the output. The kernel finds vertical edges, and the numbers are worked out in the example.
+
+**Source:** [`examples/convolution.ts`](../../examples/convolution.ts)
 
 ## Diagram layout
 

@@ -19,6 +19,7 @@ export type DemoCategory =
   | 'graphs-networks'
   | 'statistics-data'
   | 'cs-automata'
+  | 'machine-learning'
   | 'diagram-layout'
   | 'nodes-edges'
   | 'paths-decorations'
@@ -47,6 +48,8 @@ export const CATEGORY_INFO: [DemoCategory, string, string][] = [
     'Charts and distributions built from raw arrays — data in, diagram out, no chart library between.'],
   ['cs-automata', 'Computer science & automata',
     'State machines, trees, nets, and branch graphs — the diagrams CS textbooks run on.'],
+  ['machine-learning', 'Machine learning',
+    'Networks, cells, and matrices — the figures of a paper, with the arithmetic done in the drawing.'],
   ['diagram-layout', 'Diagram layout',
     'Chains, matrices, trees, and fit-boxes: declare structure, get coordinates.'],
   ['nodes-edges', 'Nodes & edges',
@@ -79,6 +82,24 @@ const sources = import.meta.glob<string>(
 
 // Display order and copy live here; code lives in the example files.
 const meta: DemoMeta[] = [
+  {
+    id: "transformer",
+    category: "machine-learning",
+    title: "The Transformer",
+    description: "Encoder and decoder, block by block. Blocks are named nodes, the residual connections one helper called five times, and the red line carries the encoder's output into the decoder's cross-attention.",
+  },
+  {
+    id: "sequence-diagram",
+    category: "cs-automata",
+    title: "Sequence diagram",
+    description: "A UML sequence diagram from a list of messages: a cache miss, from request to reply. Replies are dashed, a message to oneself loops, and the bars show who is at work. A new message in the list moves the rest down.",
+  },
+  {
+    id: "shortest-path",
+    category: "graphs-networks",
+    title: "Shortest path — Dijkstra's algorithm",
+    description: "Drag the slider to settle one node at a time: distances fall as shorter ways are found, and the red route appears once the goal is settled. The algorithm runs in the example, and each drawing is a function of its state.",
+  },
   {
     id: "geometry",
     category: "geometry-math",
@@ -482,6 +503,12 @@ const meta: DemoMeta[] = [
     description: "A cycle with chords: no hierarchy, no DAG — the case the layered/tree engines can't express. graph().force() runs a seeded Fruchterman–Reingold spring embedder, so the layout is reproducible and needs zero structural assumptions.",
   },
   {
+    id: "snake-lemma",
+    category: "geometry-math",
+    title: "Commutative diagram — the snake lemma",
+    description: "What tikz-cd is for: a grid of nodes without a border, arrows with labels between them, and the connecting map winding from the kernel to the cokernel, with a gap where it crosses.",
+  },
+  {
     id: "riemann",
     category: "geometry-math",
     title: "Riemann sum",
@@ -543,9 +570,33 @@ const meta: DemoMeta[] = [
   },
   {
     id: "neural-network",
-    category: "cs-automata",
+    category: "machine-learning",
     title: "Neural network diagram",
     description: "The ML-slide staple: layered nodes from arrays, 39 dense inter-layer edges clipped at node rims for free, and one highlighted forward-pass path picked out by name.",
+  },
+  {
+    id: "self-attention",
+    category: "machine-learning",
+    title: "Self-attention",
+    description: "Scaled dot-product attention on three words, with the matrices multiplied in the example: queries and keys give the weights, and the weights mix the values. The shades are the numbers.",
+  },
+  {
+    id: "lstm-cell",
+    category: "machine-learning",
+    title: "LSTM cell",
+    description: "The state runs along the top, the gates sit on the line below, and every wire turns its corners with vhTo and rounded corners. Gates are nodes, so the wires stop at their borders.",
+  },
+  {
+    id: "convolution",
+    category: "machine-learning",
+    title: "2D convolution",
+    description: "Drag the kernel over the input: nine products, one sum, one cell of the output. The kernel finds vertical edges, and the numbers are worked out in the example.",
+  },
+  {
+    id: "system-architecture",
+    category: "cs-automata",
+    title: "System architecture",
+    description: "The boxes and arrows of a design document. Only what talks to what is written down: the layered layout places services, databases and the queue, and draws each group round its members.",
   },
   {
     id: "git-branch-graph",
